@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CloseIcon, SearchIcon } from "./Icons";
-import { loadSearch } from "@/lib/data";
+import { loadSearch, unnamedLabel } from "@/lib/data";
 import type { MapRecord, SearchRow } from "@/lib/types";
 
 /** 地圖搜尋。索引裡地圖是 type "p"，一次載完在前端過濾就夠快。 */
@@ -51,7 +51,7 @@ export function MapPicker({
   }, [rows, query]);
 
   const current = value !== null ? maps[String(value)] : null;
-  const currentName = current?.zh || (value !== null ? "未開放地圖" : "");
+  const currentName = value !== null ? unnamedLabel(current) : "";
 
   return (
     <div ref={boxRef} className="relative">

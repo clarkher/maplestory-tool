@@ -26,6 +26,18 @@ const REGION_SENTINELS = {
   日本: [800020400 /* 江戶村 彎曲地獄路 */],
 };
 
+/**
+ * 各版本合理的數量範圍（量自實際建置結果再留餘裕）。
+ * V001：怪 73、任務 405、技能 373、獎勵 502 列。
+ * V002（用客戶端 1.15.2 預建）：怪 115、任務 436、技能 527、獎勵 513 列。
+ * 10/15 的客戶端會再加天空之城、冰原雪域的任務，上限放寬，免得改版當天被門檻擋下來。
+ */
+const EXPECTED = {
+  V001: { monsters: [50, 150], quests: [250, 450], skills: [250, 450], rewardRows: [150, 600] },
+  V002: { monsters: [90, 250], quests: [380, 900], skills: [450, 900], rewardRows: [150, 1500] },
+};
+const ADVANCEMENT = ["初心者", "一轉", "二轉", "三轉", "四轉"];
+
 function check(label, condition, detail = "") {
   if (condition) notes.push(`  ok   ${label}${detail ? ` — ${detail}` : ""}`);
   else failures.push(`  FAIL ${label}${detail ? ` — ${detail}` : ""}`);
@@ -43,11 +55,16 @@ function main() {
   const farming = readJson(path.join(OUT, "farming.json"));
   const search = readJson(path.join(OUT, "search.json"));
 
+  const release = meta?.release ?? {};
+  const expected = EXPECTED[release.version];
+  const advLabel = ADVANCEMENT[release.maxAdvancementOrder] ?? `${release.maxAdvancementOrder} 轉`;
+  const within = (value, [min, max]) => value >= min && value <= max;
   check("meta 有遊戲版本", Boolean(meta?.gameVersion), String(meta?.gameVersion));
-  check("怪物數量合理（僅已開放）", monsters?.length >= 50 && monsters?.length <= 150, `${monsters?.length} 隻`);
+  check("版本有對應的檢查門檻", Boolean(expected), `${release.version}（pipeline/verify.mjs 的 EXPECTED）`);
+  check(`怪物數量合理（${release.version} 已開放）`, within(monsters?.length, expected?.monsters ?? [0, -1]), `${monsters?.length} 隻`);
   check("道具數量合理", items?.length >= 10000, `${items?.length} 個`);
-  check("任務數量合理（僅已開放）", quests?.length >= 250 && quests?.length <= 450, `${quests?.length} 個`);
-  check("技能數量合理（僅到二轉）", skills?.length >= 250 && skills?.length <= 450, `${skills?.length} 個`);
+  check(`任務數量合理（${release.version} 已開放）`, within(quests?.length, expected?.quests ?? [0, -1]), `${quests?.length} 個`);
+  check(`技能數量合理（到${advLabel}）`, within(skills?.length, expected?.skills ?? [0, -1]), `${skills?.length} 個`);
   check("地圖數量合理", Object.keys(maps ?? {}).length >= 5000, `${Object.keys(maps ?? {}).length} 張`);
 
   const edges = Object.values(graph ?? {}).reduce((sum, list) => sum + list.length, 0);
@@ -68,10 +85,31 @@ function main() {
   const openRegions = meta?.release?.mapRegions ?? [];
   check("meta 有列出已開放的地區", openRegions.length > 0, openRegions.join("、"));
   for (const [region, ids] of Object.entries(REGION_SENTINELS)) {
-    if (openRegions.includes(region)) continue;
+    if (openRegions.includes(region)) {
+      // 反過來：開了的地區，代表地圖（扣掉版本設定排除的）要真的收進來，
+      // 免得上游改了地區分類、整片地圖被擋掉卻沒人發現
+      const wanted = ids.filter(id => !(meta?.release?.excludeMaps ?? []).includes(id));
+      const missing = wanted.filter(id => !maps?.[String(id)]?.zh);
+      check(`已開放的${region}有收進來`, missing.length === 0,
+        missing.length ? `缺：${missing.join("、")}` : `${wanted.length} 張代表地圖都有中文名`);
+      continue;
+    }
     const leaked = ids.filter(id => maps?.[String(id)]?.zh);
     check(`未開放的${region}沒有被當成已開放`, leaked.length === 0,
       leaked.length ? `漏進來：${leaked.map(id => `${id} ${maps[String(id)].zh}`).join("、")}` : `${ids.length} 張代表地圖都沒有中文名`);
+  }
+
+  // 地區開了但這張圖不開（V002 的殘暴炎魔祭壇）：不能帶中文名，也不能標成「名稱待更新」
+  const excludedLeaks = (release.excludeMaps ?? []).filter(id => maps?.[String(id)]?.zh || maps?.[String(id)]?.op);
+  check("版本設定排除的地圖沒有漏出來", excludedLeaks.length === 0,
+    excludedLeaks.length ? `漏進來：${excludedLeaks.join("、")}` : `${(release.excludeMaps ?? []).length} 張`);
+
+  // 新開放的地區：村莊要有名稱（不然站上會把天空之城講成「未開放地圖」），而且走得通
+  if (openRegions.includes("冰原雪域")) {
+    for (const [id, name] of [[200000000, "天空之城"], [211000000, "冰原雪域"]]) {
+      check(`${name}村莊有名稱`, Boolean(maps?.[String(id)]?.zh), maps?.[String(id)]?.zh || "空白");
+    }
+    check("天空之城走得到冰原雪域", routeExists(graph, 200000000, 211000000, 30), "經天空之城塔 1–20 層");
   }
 
   // 站上不該出現任何英文地圖名
@@ -116,13 +154,18 @@ function main() {
   check("有打怪需求的任務", withMobs >= 30, `${withMobs} 個`);
   const beginnerOnly = (quests ?? []).filter(quest => quest.jobs?.length === 1 && quest.jobs[0] === 0).length;
   check("初心者專屬任務有被標記", beginnerOnly >= 40, `${beginnerOnly} 個`);
-  const advJobs = (readJson(path.join(OUT, "jobs.json")) ?? []).filter(job => job.advOrder > 2).length;
-  check("職業選單只到二轉", advJobs === 0, `${advJobs} 個三轉以上`);
+  const jobs = readJson(path.join(OUT, "jobs.json")) ?? [];
+  const advJobs = jobs.filter(job => job.advOrder > release.maxAdvancementOrder).length;
+  check(`職業選單只到${advLabel}`, advJobs === 0, `${advJobs} 個超出`);
+  if (release.maxAdvancementOrder >= 3) {
+    const thirdJobs = jobs.filter(job => job.advOrder === 3).length;
+    check("三轉職業有收錄", thirdJobs >= 12, `${thirdJobs} 個`);
+  }
   const island = (quests ?? []).filter(quest => quest.island).length;
   check("楓之島任務有被標記", island >= 40, `${island} 個`);
   // 獎勵清單裡混著 action=remove（完成時收走的道具），曾經被當成獎勵列出來
   const rewardRows = (quests ?? []).reduce((sum, quest) => sum + (quest.rewardItems?.length ?? 0), 0);
-  check("獎勵道具沒把收走的算進去", rewardRows > 150 && rewardRows < 600, `${rewardRows} 列`);
+  check("獎勵道具沒把收走的算進去", within(rewardRows, expected?.rewardRows ?? [0, -1]), `${rewardRows} 列`);
   const randomRows = (quests ?? []).reduce(
     (sum, quest) => sum + (quest.rewardItems?.filter(item => item.rand).length ?? 0), 0);
   check("隨機獎勵有被標記", randomRows >= 50, `${randomRows} 列`);

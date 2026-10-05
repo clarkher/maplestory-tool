@@ -11,6 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { readJson, writeJson, humanBytes } from "./lib/http.mjs";
+import { readActiveRelease } from "./release.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const RAW = path.join(ROOT, "data", "raw");
@@ -24,16 +25,16 @@ const OUT = path.join(ROOT, "public", "data");
 const DEFAULT_RESPAWN_SECONDS = 7;
 
 /**
- * 台服《新楓之谷：經典版》目前開放的範圍。
+ * 台服《新楓之谷：經典版》目前開放的範圍。各版本的設定在 pipeline/release.mjs，
+ * 現在用哪一版記在 pipeline/release.json（10/15 由 release-on-open.yml 看到官方開機公告後切到 V002）。
  *
- * 這不是 Artale，也不是 GMS Classic——是遊戲橘子代理、2026-07-29 上線的 V001，
- * 等級上限 100、只到二轉，地區只有楓之島與維多利亞島（含奇幻村、螞蟻礦坑）。
- *
+ * 這不是 Artale，也不是 GMS Classic——是遊戲橘子代理、2026-07-29 上線的台服經典版。
  * 客戶端資產包含尚未開放的內容（神木村、玩具城、Lv.180 的怪、四轉技能都在裡面）。
- * 一張地圖要同時符合兩件事才算已開放：
+ * 一張地圖要同時符合三件事才算已開放：
  *
  *  1. 有中文名。沒有中文名的圖玩家在遊戲裡找不到，一律不收。
- *  2. 所在地區列在下面的 mapRegions。
+ *  2. 所在地區列在 RELEASE.mapRegions。
+ *  3. 不在 RELEASE.excludeMaps（例如 V002 的殘暴炎魔祭壇：炎魔 Lv.140 超過上限）。
  *
  * 開服時只看第 1 點就夠了（當時只有已開放的地圖帶中文名），但客戶端會在改版前
  * 先替下一批地區補上中文名：1.15 就先放了冰原雪域 48 張、廢礦 23 張，
@@ -44,16 +45,7 @@ const DEFAULT_RESPAWN_SECONDS = 7;
  * 楓葉世界是「全地區都會出現」的活動怪用的。上游還沒分類（regionName 空白）的圖照舊放行。
  * 有中文名但地區不在清單裡的，建置時會列在 meta.heldBackRegions 與輸出訊息裡。
  */
-const RELEASE = {
-  version: "V001",
-  operator: "遊戲橘子（NEXON Korea 授權）",
-  launchedAt: "2026-07-29",
-  levelCap: 100,
-  maxAdvancementOrder: 2,
-  regions: ["楓之島", "維多利亞島"],
-  mapRegions: ["楓之島", "維多利亞島", "奇幻村", "鯨魚號", "楓葉世界"],
-  note: "客戶端資產含未開放內容，本站只保留已開放的部分：地圖要有中文名而且所在地區已開放，任務與職業以等級上限與轉職階段判斷。",
-};
+const RELEASE = readActiveRelease();
 
 function main() {
   const artale = readJson(path.join(RAW, "artale.json"));
@@ -67,9 +59,11 @@ function main() {
   const allJobs = buildJobs(artale);
   const jobs = releasedJobs(allJobs);
   const { names: zhNames, heldBack } = collectChineseMapNames(artale);
+  const pendingMarks = applyNameFallbacks(zhNames);
   const regions = buildRegions(v83);
   const maps = buildMaps(v83, zhNames, regions, msio);
   const graph = buildGraph(v83, maps);
+  markPendingNames(maps.records, graph.edges, pendingMarks);
   const components = labelComponents(graph, maps);
   const nearestTown = computeNearestTowns(maps, graph, v83);
   const canonItem = itemAliases(artale);
@@ -143,7 +137,7 @@ function main() {
   if (Object.keys(heldBack).length) {
     console.log("\n=== 有中文名但地區尚未開放，沒有收錄 ===");
     for (const [region, count] of Object.entries(heldBack)) console.log(`  ${region.padEnd(8)} ${count} 張`);
-    console.log("  官方開放後，把地區名加進 RELEASE.mapRegions 再重建。");
+    console.log("  官方開放後，在 pipeline/release.mjs 加新版本、把 pipeline/release.json 切過去再重建。");
   }
 }
 
@@ -194,6 +188,11 @@ function collectChineseMapNames(artale) {
       held.set(id, entry.regionName);
       return;
     }
+    // 地區開了但這張圖不開（例如殘暴炎魔祭壇），跟未開放的圖一樣不帶中文名
+    if (RELEASE.excludeMaps?.includes(id)) {
+      held.set(id, `${entry.regionName || "未分類"}（版本設定排除）`);
+      return;
+    }
     zh.set(id, {
       name: entry.name || "",
       street: entry.street || "",
@@ -208,6 +207,47 @@ function collectChineseMapNames(artale) {
   const heldBack = {};
   for (const region of held.values()) heldBack[region] = (heldBack[region] || 0) + 1;
   return { names: zh, heldBack };
+}
+
+/**
+ * 新開放地區的客戶端常常還沒補齊中文名（村莊、商店、天空之城塔入口）。
+ * 村莊用 RELEASE.nameFallbacks 補官方名稱（上游有名稱時以上游為準）；
+ * 回傳新開放地區用到的地圖標記，同標記但沒有名稱的圖在 buildMaps 標成「名稱待更新」。
+ * 用地圖標記而不是世界地圖代碼篩：同一張世界地圖底下還有之後版本才開的獅子王城。
+ */
+function applyNameFallbacks(zhNames) {
+  for (const [key, name] of Object.entries(RELEASE.nameFallbacks ?? {})) {
+    const id = Number(key);
+    if (!zhNames.has(id)) zhNames.set(id, { name, street: "", mark: "", region: "" });
+  }
+  const pending = new Set(RELEASE.pendingNameRegions ?? []);
+  return new Set([...zhNames.values()].filter(entry => pending.has(entry.region) && entry.mark).map(entry => entry.mark));
+}
+
+/**
+ * 從新開放地區有名稱的圖沿著傳送門往外走，走得進去、同地圖標記、但還沒有中文名的圖
+ * 標成 op（前端顯示「名稱待更新」）。副本、測試圖走不進去就不標；排除的圖（炎魔祭壇）不往裡走。
+ */
+function markPendingNames(records, edges, pendingMarks) {
+  if (!pendingMarks.size) return;
+  const excluded = new Set(RELEASE.excludeMaps ?? []);
+  const queue = Object.keys(records).filter(id => records[id].zh && pendingMarks.has(records[id].mk));
+  const seen = new Set(queue);
+  while (queue.length) {
+    const current = queue.shift();
+    for (const [target] of edges[current] || []) {
+      const id = String(target);
+      const record = records[id];
+      if (seen.has(id) || !record || excluded.has(target)) continue;
+      seen.add(id);
+      if (record.zh) {
+        queue.push(id);
+      } else if (pendingMarks.has(record.mk)) {
+        record.op = 1;
+        queue.push(id);
+      }
+    }
+  }
 }
 
 /** 世界地圖 → 每張地圖屬於哪個區域，以及它在世界地圖上的座標。 */

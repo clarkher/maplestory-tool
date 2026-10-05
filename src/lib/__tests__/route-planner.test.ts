@@ -4,6 +4,7 @@ import {
   onIsland,
   prepMaterials, questDoableAt, questReachable, withoutLongRun,
 } from "@/lib/route-planner";
+import { LEVEL_CAP } from "@/lib/release";
 import { stepsBetween } from "@/lib/skill-plan";
 import type { GuideBuild, GuideTrain, Monster, Quest } from "@/lib/types";
 
@@ -18,17 +19,18 @@ describe("等級段", () => {
     expect(bandsFor(110)[1]).toEqual({ from: 10, to: 21 });
   });
 
-  it("共 8 段，最後一段到 100", () => {
+  it("共 8 段，最後一段到等級上限", () => {
     const bands = bandsFor(110);
     expect(bands).toHaveLength(8);
-    expect(bands.at(-1)).toEqual({ from: 70, to: 100 });
+    expect(bands.at(-1)).toEqual({ from: 70, to: LEVEL_CAP });
   });
 
   it("找出等級所在的段", () => {
     const bands = bandsFor(110);
     expect(bandOf(bands, 35)).toEqual({ from: 30, to: 40 });
     expect(bandOf(bands, 30)).toEqual({ from: 30, to: 40 });
-    expect(bandOf(bands, 100)).toEqual({ from: 70, to: 100 });
+    expect(bandOf(bands, 100)).toEqual({ from: 70, to: LEVEL_CAP });
+    expect(bandOf(bands, LEVEL_CAP)).toEqual({ from: 70, to: LEVEL_CAP });
     expect(bandOf(bands, 1)).toEqual({ from: 1, to: 10 });
   });
 

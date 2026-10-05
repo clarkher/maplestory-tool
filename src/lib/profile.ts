@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { LEVEL_CAP } from "./release";
 import type { Profile } from "./types";
 
 const STORAGE_KEY = "ms-profile";
 
-/** 台服經典版 V001 目前的等級上限。開放新內容時要一起改這裡與 pipeline/build.mjs 的 RELEASE（含 mapRegions）。 */
-export const LEVEL_CAP = 100;
+/** 等級上限跟著資料檔走（pipeline/release.mjs → meta.json），這裡轉出去給既有的 import 用。 */
+export { LEVEL_CAP };
 
 const EMPTY: Profile = { level: 0, job: 0 };
 

@@ -1,4 +1,5 @@
 import { advancementLevel, stageJob } from "./jobs";
+import { LEVEL_CAP } from "./release";
 import { jobLineage, planTraining, questEligible } from "./planner";
 import type { GuideCommon, GuideJob, GuideMustDo, GuideTrain, MapRecord, Monster, Quest, TrainingRow, Verified } from "./types";
 
@@ -6,7 +7,7 @@ type MapNames = Record<string, Pick<MapRecord, "zh">>;
 
 /* ------------------------------------------------------------------ 等級段 */
 
-/** 等級段，from 含、to 不含（最後一段含 100） */
+/** 等級段，from 含、to 不含（最後一段含等級上限） */
 export type Band = { from: number; to: number };
 
 /**
@@ -24,7 +25,7 @@ export function bandsFor(job: number): Band[] {
     { from: 40, to: 50 },
     { from: 50, to: 60 },
     { from: 60, to: 70 },
-    { from: 70, to: 100 },
+    { from: 70, to: LEVEL_CAP },
   ];
 }
 

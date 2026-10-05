@@ -9,6 +9,7 @@ import { formatNumber } from "@/lib/format";
 import { COMMON_ROUTE } from "@/lib/guide-data";
 import { isSecondJob, stageJob } from "@/lib/jobs";
 import { planTraining } from "@/lib/planner";
+import { LEVEL_CAP } from "@/lib/release";
 import {
   type Band, bandLabel, isIslandBand, isIslandMap, mustDoForBand, prepMaterials, shortName, trainingForBand,
 } from "@/lib/route-planner";
@@ -35,7 +36,7 @@ type Context = {
   common: GuideCommon;
 };
 
-/** 升級路線：1→100 一條路，你在哪一段就展開哪一段，其他段點開看。 */
+/** 升級路線：1→等級上限一條路，你在哪一段就展開哪一段，其他段點開看。 */
 export function RouteTimeline(context: Context) {
   const { bands, level } = context;
   const currentIndex = bands.findIndex(band => level >= band.from && level < band.to);
@@ -99,7 +100,7 @@ function BandItem({
       ? "選職業後排給你"
       : (guide ? bandLabel(band, guide.train) : undefined)
         ?? (band.from >= 30 && !isSecondJob(context.job) ? "二轉後排給你" : undefined);
-  const range = band.to >= 100 ? `Lv.${band.from}–100` : `Lv.${band.from}–${band.to}`;
+  const range = band.to >= LEVEL_CAP ? `Lv.${band.from}–${LEVEL_CAP}` : `Lv.${band.from}–${band.to}`;
 
   return (
     <li className="relative">

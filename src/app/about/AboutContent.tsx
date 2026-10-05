@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { loadMeta } from "@/lib/data";
+import { advancementLabel } from "@/lib/release";
 import type { Meta } from "@/lib/types";
 
 /**
@@ -29,18 +30,27 @@ export function AboutContent() {
             <p>
               台服《新楓之谷：經典版》<strong>{meta.release.version}</strong>，
               {meta.release.operator}，{meta.release.launchedAt} 上線。
-              目前開放到 <strong>Lv.{meta.release.levelCap}、二轉</strong>，
-              地區只有 {meta.release.regions.join("、")}（含奇幻村、螞蟻礦坑）。
+              目前開放到 <strong>Lv.{meta.release.levelCap}、{advancementLabel(meta.release.maxAdvancementOrder)}</strong>，
+              地區只有 {meta.release.regions.map(region => (region === "維多利亞島" ? "維多利亞島（含奇幻村、螞蟻礦坑）" : region)).join("、")}。
             </p>
             <p className="ink-soft">
               這<strong>不是 Artale，也不是 GMS Classic</strong>。那些是不同地區的產品，
               數值與內容不通用，本站不會把它們的數字搬過來當這裡的答案。
             </p>
             <p className="ink-soft">
-              客戶端資產裡本來就包含還沒開放的東西（神木村、玩具城、冰原雪域、四轉技能、Lv.180 的怪都在裡面）。
+              客戶端資產裡本來就包含還沒開放的東西（
+              {["神木村", "玩具城", "冰原雪域", "四轉技能", "Lv.180 的怪"].filter(thing => !meta.release.regions.includes(thing)).join("、")}
+              都在裡面）。
               本站已經把那些濾掉，只留現在真的進得去、練得到的內容——
               推薦一張還沒開放的地圖，比不推薦更糟。
             </p>
+            {Object.keys(meta.release.nameFallbacks ?? {}).length ? (
+              <p className="ink-soft">
+                剛開放的地區，遊戲資料還沒補齊中文名：
+                {Object.values(meta.release.nameFallbacks ?? {}).join("、")}這幾座村莊先用官方公告的名稱，
+                其他還沒有名稱的圖顯示「名稱待更新」，遊戲資料補上後會自動換成正式名稱。
+              </p>
+            ) : null}
           </div>
         </section>
       ) : null}
@@ -53,7 +63,7 @@ export function AboutContent() {
             <Row label="資料產生時間" value={meta.dataGeneratedAtText ?? "—"} />
             <Row label="取得方式" value={meta.ingest?.origin === "local" ? "本機客戶端抽檔" : "上游資料庫同步"} />
             <Row label="地圖資料" value={meta.mapSource.source} />
-            <Row label="開放範圍" value={`Lv.${meta.release.levelCap} · 二轉`} />
+            <Row label="開放範圍" value={`Lv.${meta.release.levelCap} · ${advancementLabel(meta.release.maxAdvancementOrder)}`} />
           </dl>
           <ul className="mt-3 grid gap-1.5 text-sm ink-soft sm:grid-cols-2">
             <li>怪物 {meta.counts.monsters} 隻</li>

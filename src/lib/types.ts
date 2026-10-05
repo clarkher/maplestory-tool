@@ -13,6 +13,8 @@ export type MapRecord = {
   mk?: string;
   /** 所屬世界地圖區域 key */
   rg?: string;
+  /** 1 = 剛開放、客戶端還沒補中文名的圖，顯示「名稱待更新」 */
+  op?: 1;
   /** 客戶端的刷怪倍率 */
   rate?: number;
   /** 1 = 有小地圖圖檔 */
@@ -187,6 +189,10 @@ export type Meta = {
     regions: string[];
     /** 已開放的地區（上游資料的地區名），地圖要在這裡面才收錄 */
     mapRegions?: string[];
+    /** 地區開了但不收的地圖（V002 的殘暴炎魔祭壇） */
+    excludeMaps?: number[];
+    /** 遊戲資料還沒有中文名、先用官方名稱的村莊（地圖 id → 名稱） */
+    nameFallbacks?: Record<string, string>;
     note: string;
   };
   /** 上游各資料檔的版本；gameVersion 取其中最新的 */

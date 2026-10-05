@@ -1,0 +1,325 @@
+name: 10/15 改版自動上線
+
+# 官方《V002 覺醒的力量》開機公告一出來，就把網站切到 V002（三轉、Lv.120、天空之城／冰原雪域／廢礦區）。
+#
+# 兩段：
+#  watch   每 5 分鐘讀一次官方公告 API，最多守 5 小時 40 分。這個 repo 的排程實測常晚 4–6 小時才跑，
+#          所以不靠「排程準時」，而是排程一跑起來就一直守；10/15–10/17 每兩小時排一次接力。
+#          只認 10/15 以後發佈、標題是 V002 開機公告、內文寫 Lv.120 或三轉的那則
+#          （延後開機公告、前一晚的關機公告、10/02 的預告都不算；規則寫在 pipeline/release-watch.mjs 開頭）。
+#  release 看到了 → pipeline/release.json 切到 V002 → 重抓遊戲資料、重建、verify、測試、next build
+#          → 開 PR、自動合併 → 等 Vercel 正式機部署成功 → 在 PR 留正式網址 → 停用這個排程。
+#
+# 通知（同標題只開一張 issue，之後在同一張留言）：
+#  - 任何一步失敗；合併後才失敗會寫明「已經合併」
+#  - 找到 10/15 開機公告但讀不出 Lv.120 或三轉（可能是官方換了寫法）
+#  - 台灣時間 10/16 00:00 還沒看到開機公告
+#
+# 手動演練（Actions → 10/15 改版自動上線 → Run workflow）：
+#  - mode=rehearse、bulletin=83836：拿 10/1 V001 開機公告跑判斷，應該顯示「還是 V001 的開放範圍」
+#  - mode=rehearse、simulate 打勾：假裝看到開機公告，跑完重建、檢查、建置，但不開 PR
+#  - mode=detect：立刻開始守（例如 10/15 早上想確保有人在守時）
+
+on:
+  schedule:
+    # cron 用 UTC：10/15–10/17 每兩小時一次（台灣時間 10/15 08:07 起）
+    - cron: "7 */2 15-17 10 *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "rehearse＝演練（不開 PR）；detect＝正式偵測（看到開機公告就上線）"
+        type: choice
+        options: [rehearse, detect]
+        default: rehearse
+      bulletin:
+        description: "演練用：指定公告編號（83836＝10/1 開機公告）"
+        type: string
+        default: ""
+      simulate:
+        description: "演練用：假裝看到 V002 開機公告（只能配 rehearse）"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+  deployments: read
+
+env:
+  MODE: ${{ github.event_name == 'schedule' && 'detect' || inputs.mode }}
+  BULLETIN: ${{ inputs.bulletin }}
+  SIMULATE: ${{ inputs.simulate }}
+  SITE_URL: https://maplestory-tool-three.vercel.app
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    # 同時只有一輪在守；新排到的那輪會等前一輪守完
+    concurrency:
+      group: release-watch
+      cancel-in-progress: false
+    outputs:
+      open: ${{ steps.watch.outputs.open }}
+      bulletin_id: ${{ steps.watch.outputs.bulletin_id }}
+      title: ${{ steps.watch.outputs.title }}
+      url: ${{ steps.watch.outputs.url }}
+      level_cap: ${{ steps.watch.outputs.level_cap }}
+      advancement: ${{ steps.watch.outputs.advancement }}
+      regions: ${{ steps.watch.outputs.regions }}
+      mismatch: ${{ steps.watch.outputs.mismatch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 一律看 main 最新的 release.json；重跑舊的 run 也不會在已切換後又切一次
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: 守官方開機公告
+        id: watch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$MODE" = "detect" ] && [ "$SIMULATE" = "true" ]; then
+            echo "simulate 只能配 rehearse，不然假公告會直接上正式機"; exit 1
+          fi
+          if node -e 'process.exit(Date.now() > Date.parse("2026-10-31T00:00:00Z") ? 0 : 1)'; then
+            echo "已過 2026-10-31，這個排程不再動作"; echo "open=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          ARGS=(--dry-run)
+          if [ -n "$BULLETIN" ]; then ARGS+=(--bulletin "$BULLETIN"); fi
+          if [ "$SIMULATE" = "true" ]; then ARGS+=(--simulate); fi
+          ROUNDS=1
+          if [ "$MODE" = "detect" ] && [ -z "$BULLETIN" ]; then ROUNDS=68; fi
+          for i in $(seq 1 "$ROUNDS"); do
+            ROUND=$(mktemp)
+            # 官方 API 偶爾連不上：這一輪算了，下一輪再試
+            if ! GITHUB_OUTPUT="$ROUND" node pipeline/release-watch.mjs "${ARGS[@]}"; then
+              echo "第 $i 輪讀公告失敗，5 分鐘後再試"
+              [ "$ROUNDS" -eq 1 ] && exit 1
+              sleep 300; continue
+            fi
+            if grep -q '^open=true' "$ROUND" || grep -q '^already=true' "$ROUND"; then break; fi
+            UNPARSED=$(sed -n 's/^unparsed=//p' "$ROUND")
+            if [ -n "$UNPARSED" ]; then
+              TITLE="10/15 改版：找到開機公告但讀不出開放範圍"
+              if [ -z "$(gh issue list --state open --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number")" ]; then
+                gh issue create --title "$TITLE" --body "公告：${UNPARSED}
+          標題符合 V002 開機公告，但內文讀不出「角色等級上限 120」或「三轉」，所以沒有切換。可能是官方換了寫法，請看 pipeline/release-watch.mjs 的 parseOpenNotice。
+          確認公告確實是改版開機後，可在 Actions 手動跑這個 workflow：mode=rehearse、bulletin=公告編號 先看判斷結果。
+          執行紀錄：$RUN_URL"
+              fi
+              break
+            fi
+            [ "$i" -lt "$ROUNDS" ] && sleep 300
+          done
+          cat "$ROUND" >> "$GITHUB_OUTPUT"
+
+      - name: 台灣時間 10/16 00:00 還沒看到開機公告就通知
+        if: env.MODE == 'detect' && steps.watch.outputs.open != 'true' && steps.watch.outputs.already != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if node -e 'process.exit(Date.now() < Date.parse("2026-10-15T16:00:00Z") ? 0 : 1)'; then exit 0; fi
+          TITLE="10/15 改版：還沒看到官方開機公告"
+          if [ -z "$(gh issue list --state open --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number")" ]; then
+            gh issue create --title "$TITLE" --body "台灣時間 10/16 00:00 了，排程還沒在官方公告找到 V002 開機公告，網站還是 V001。
+          可能是官方延後開機，或開機公告的標題格式跟 pipeline/release-watch.mjs 的判斷規則對不上。
+          官方公告：https://maplestoryclassic.beanfun.com/Main?kind=all
+          最近一次檢查：$RUN_URL"
+          fi
+
+      - name: 守的過程出錯就開 issue
+        if: failure() && env.MODE == 'detect'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TITLE="10/15 改版自動上線失敗"
+          FOUND=$(gh issue list --state open --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -1)
+          if [ -n "$FOUND" ]; then gh issue comment "$FOUND" --body "又一次（偵測階段）：$RUN_URL"; else
+            gh issue create --title "$TITLE" --body "偵測官方開機公告的階段出錯，沒有合併任何東西，網站維持原樣。
+          log：$RUN_URL
+          修好後在 Actions 手動跑這個 workflow（mode=detect）即可。"
+          fi
+
+  release:
+    needs: watch
+    if: needs.watch.outputs.open == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # 跟資料自動更新共用同一組，兩條不會同時改 public/data
+    concurrency:
+      group: data-refresh
+      cancel-in-progress: false
+    env:
+      BULLETIN_ID: ${{ needs.watch.outputs.bulletin_id }}
+      BULLETIN_TITLE: ${{ needs.watch.outputs.title }}
+      BULLETIN_URL: ${{ needs.watch.outputs.url }}
+      LEVEL_CAP: ${{ needs.watch.outputs.level_cap }}
+      ADVANCEMENT: ${{ needs.watch.outputs.advancement }}
+      REGIONS: ${{ needs.watch.outputs.regions }}
+      MISMATCH: ${{ needs.watch.outputs.mismatch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: 切到 V002
+        id: switch
+        run: |
+          ROUND=$(mktemp)
+          if [ "$BULLETIN_ID" = "simulated" ]; then
+            GITHUB_OUTPUT="$ROUND" node pipeline/release-watch.mjs --simulate
+          else
+            # 再讀一次那則公告確認，順便把公告編號記進 release.json
+            GITHUB_OUTPUT="$ROUND" node pipeline/release-watch.mjs --bulletin "$BULLETIN_ID"
+          fi
+          cat "$ROUND"
+          if grep -q '^already=true' "$ROUND"; then echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          node -e 'const r=require("./pipeline/release.json"); if (r.active !== "V002") { console.error("release.json 沒有切到 V002"); process.exit(1); }'
+
+      - name: 安裝相依套件
+        if: steps.switch.outputs.skip != 'true'
+        run: npm ci
+
+      - name: 重抓遊戲資料
+        if: steps.switch.outputs.skip != 'true'
+        run: node pipeline/fetch-artale.mjs
+
+      - name: 用 V002 重建資料
+        if: steps.switch.outputs.skip != 'true'
+        run: node pipeline/build.mjs
+
+      - name: 重編玩家攻略
+        if: steps.switch.outputs.skip != 'true'
+        run: node pipeline/build-guides.mjs
+
+      - name: 檢查產出
+        if: steps.switch.outputs.skip != 'true'
+        run: node pipeline/verify.mjs
+
+      - name: 單元測試
+        if: steps.switch.outputs.skip != 'true'
+        run: npm test
+
+      - name: 建置網站
+        if: steps.switch.outputs.skip != 'true'
+        run: npm run build
+
+      - name: 整理這次的結果
+        id: summary
+        if: steps.switch.outputs.skip != 'true'
+        run: |
+          LINE=$(node -p "const m=require('./public/data/meta.json'); \`\${m.release.version}：怪物 \${m.counts.monsters} 種、任務 \${m.counts.quests} 個、技能 \${m.counts.skills} 個、可練功地圖 \${m.counts.trainingMaps} 張（遊戲版本 \${m.gameVersion}）\`")
+          echo "line=$LINE" >> "$GITHUB_OUTPUT"
+          {
+            echo "### 偵測到開機公告，重建、檢查、測試、建置都通過"
+            echo ""
+            echo "公告：${BULLETIN_TITLE} ${BULLETIN_URL}"
+            echo ""
+            echo "$LINE"
+            if [ "$MODE" = "rehearse" ]; then echo ""; echo "演練模式：到這裡為止，不開 PR。"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 開 PR 並自動合併
+        id: merge
+        if: steps.switch.outputs.skip != 'true' && env.MODE == 'detect'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COUNTS: ${{ steps.summary.outputs.line }}
+        run: |
+          git config user.name "maplestory-tool bot"
+          git config user.email "actions@github.com"
+          BRANCH="release/v002-${{ github.run_id }}"
+          git checkout -b "$BRANCH"
+          git add pipeline/release.json public/data public/assets
+          git commit -m "release: 10/15《V002 覺醒的力量》上線（官方開機公告 ${BULLETIN_ID}）"
+          git push -u origin "$BRANCH"
+          NOTE=""
+          if [ -n "$MISMATCH" ]; then NOTE="
+          注意：公告列的開放地區沒有提到「${MISMATCH}」，站上仍照設定放行，請確認。"; fi
+          PR_URL=$(gh pr create --base main --head "$BRANCH" \
+            --title "release: 10/15《V002 覺醒的力量》上線" \
+            --body "官方開機公告：${BULLETIN_TITLE}（${BULLETIN_URL}）
+          公告寫的開放範圍：等級上限 ${LEVEL_CAP}、開放到 ${ADVANCEMENT} 轉、開放地區：${REGIONS}${NOTE}
+
+          排程自動產生：pipeline/release.json 切到 V002 → 重抓遊戲資料、重建 → verify.mjs、npm test、next build 全過。
+          ${COUNTS}
+          合併後 Vercel 會自動部署正式機；部署成功後排程會在這裡留言。執行紀錄：${RUN_URL}")
+          echo "pr=$PR_URL" >> "$GITHUB_OUTPUT"
+          gh pr merge "$PR_URL" --squash --delete-branch --admin
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+          SHA=$(gh pr view "$PR_URL" --json mergeCommit --jq .mergeCommit.oid)
+          [ -n "$SHA" ] || { echo "拿不到合併後的 commit"; exit 1; }
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          if [ -n "$MISMATCH" ]; then
+            gh issue create --title "10/15 改版：公告的開放地區跟設定不一致" \
+              --body "官方開機公告（${BULLETIN_URL}）列的開放地區是「${REGIONS}」，沒有提到「${MISMATCH}」。站上已照 V002 設定放行，若官方確實沒開，請在 pipeline/release.mjs 的 V002 拿掉該地區後重建。PR：${PR_URL}" \
+              || echo "開 issue 失敗，PR 內文已註記"
+          fi
+
+      - name: 等正式機部署完成
+        id: deploy
+        if: steps.merge.outputs.sha != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.merge.outputs.sha }}
+        run: |
+          for i in $(seq 1 40); do
+            ID=$(gh api "repos/${{ github.repository }}/deployments?sha=$SHA&environment=Production" --jq '.[0].id // empty' || true)
+            if [ -n "$ID" ]; then
+              STATE=$(gh api "repos/${{ github.repository }}/deployments/$ID/statuses?per_page=1" --jq '.[0].state // empty' || true)
+              echo "第 $i 次檢查：Vercel 正式機部署 ${STATE:-讀不到狀態}"
+              if [ "$STATE" = "success" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+              if [ "$STATE" = "failure" ] || [ "$STATE" = "error" ]; then echo "Vercel 正式機部署失敗"; exit 1; fi
+            else
+              echo "第 $i 次檢查：還沒看到正式機部署"
+            fi
+            sleep 30
+          done
+          echo "20 分鐘內沒看到正式機部署成功"
+          exit 1
+
+      - name: 在 PR 留正式網址並停用排程
+        if: steps.deploy.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ steps.merge.outputs.pr }}
+          COUNTS: ${{ steps.summary.outputs.line }}
+        run: |
+          gh pr comment "$PR_URL" --body "已上線：${SITE_URL}
+          ${COUNTS}" || true
+          echo "已上線：${SITE_URL}" >> "$GITHUB_STEP_SUMMARY"
+          gh workflow disable release-on-open.yml || echo "停用排程失敗；之後每輪會看到 release.json 已是 V002 直接結束"
+
+      - name: 失敗就開 issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ steps.merge.outputs.pr }}
+          MERGED: ${{ steps.merge.outputs.merged }}
+        run: |
+          if [ "$MERGED" = "true" ]; then
+            TITLE="10/15 改版：已合併上線，但後續確認失敗"
+            BODY="V002 的 PR 已經合併進 main（${PR_URL}），網站資料已切到 V002；卡在部署確認或之後的步驟。
+          請到 Vercel 確認正式機有沒有部署成功：${SITE_URL}
+          不要重跑這個 workflow（main 已是 V002，重跑什麼都不會做）。執行紀錄：$RUN_URL"
+          else
+            TITLE="10/15 改版自動上線失敗"
+            BODY="模式：${MODE}。沒有合併任何東西，網站維持原樣。
+          失敗的步驟與 log：$RUN_URL
+          修好後在 Actions 手動跑這個 workflow（mode=detect）即可。"
+          fi
+          FOUND=$(gh issue list --state open --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -1)
+          if [ -n "$FOUND" ]; then gh issue comment "$FOUND" --body "又一次：$RUN_URL"; else gh issue create --title "$TITLE" --body "$BODY"; fi

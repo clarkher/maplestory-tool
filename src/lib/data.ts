@@ -105,10 +105,15 @@ export function loadGuide(job: number): Promise<GuideJob> {
  * 地圖顯示名稱。
  * 只用中文——沒有中文名的地圖屬於還沒開放的內容，顯示英文原名對玩家沒有幫助
  * （遊戲裡看到的是中文），套別的版本的中文名又會給錯地名。
+ * 例外是剛開放、客戶端還沒補中文名的圖（op），顯示「名稱待更新」，不要講成未開放。
  */
 export function mapName(maps: Record<string, MapRecord>, id: number | undefined | null): string {
   if (id === undefined || id === null) return "未知地圖";
-  return maps[String(id)]?.zh || "未開放地圖";
+  return unnamedLabel(maps[String(id)]);
+}
+
+export function unnamedLabel(record: MapRecord | undefined | null): string {
+  return record?.zh || (record?.op ? "名稱待更新" : "未開放地圖");
 }
 
 export function mapStreet(maps: Record<string, MapRecord>, id: number): string {

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { JOB_LINES, normalizeJob } from "@/lib/jobs";
 import { LEVEL_CAP } from "@/lib/profile";
+import { ADVANCEMENT_LABEL, RELEASE } from "@/lib/release";
 import type { Profile } from "@/lib/types";
 
 /**
@@ -61,7 +62,10 @@ export function ProfileForm({
         <label className="flex-[2]">
           <span className="mb-1.5 block text-sm font-bold">
             你的職業
-            <span className="ml-1.5 text-xs font-normal ink-faint">目前開放到二轉</span>
+            <span className="ml-1.5 text-xs font-normal ink-faint">
+              目前開放到{ADVANCEMENT_LABEL}
+              {RELEASE.maxAdvancementOrder >= 3 ? "，三轉先選你的二轉職業" : ""}
+            </span>
           </span>
           <select
             value={normalizeJob(profile.job)}
