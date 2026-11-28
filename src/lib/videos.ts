@@ -380,6 +380,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "U1SqdnEhFBQ",
     tool: { href: "/go?to=211030000&from=211000000", text: "地圖導航" },
   },
+  {
+    title: "天空階梯Ⅰ怎麼去？",
+    summary: "從天空之城出發 5 段、經過 6 張圖，每段走哪個門。",
+    publishAt: "2026-11-29T04:00:00.000Z",
+    main: "KsQUUtHPBPU",
+    shorts: "1y9NLsPg0Q8",
+    tool: { href: "/go?to=200010200&from=200000000", text: "地圖導航" },
+  },
+  {
+    title: "蝴蝶精在哪打？",
+    summary: "最多在石人寺院入口（3 個刷怪點），一共出現在 15 張圖。",
+    publishAt: "2026-11-29T11:00:00.000Z",
+    main: "6eSK_Nzd9fs",
+    shorts: "1CaGbRimEbY",
+    tool: { href: "/db/monsters/3000001", text: "蝴蝶精資料" },
+  },
+  {
+    title: "風獨眼獸在哪打？",
+    summary: "最多在森林迷宮III（21 個刷怪點），一共出現在 14 張圖。",
+    publishAt: "2026-11-29T01:00:00.000Z",
+    shorts: "Zn_xMDSo-bI",
+    tool: { href: "/db/monsters/3230100", text: "風獨眼獸資料" },
+  },
+  {
+    title: "巫婆森林Ⅱ怎麼去？",
+    summary: "從魔法森林出發 6 段、經過 7 張圖，每段走哪個門。",
+    publishAt: "2026-11-29T13:00:00.000Z",
+    shorts: "gBizheFQY8g",
+    tool: { href: "/go?to=100040106&from=101000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
