@@ -380,6 +380,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "U1SqdnEhFBQ",
     tool: { href: "/go?to=211030000&from=211000000", text: "地圖導航" },
   },
+  {
+    title: "黃光庭園 II怎麼去？",
+    summary: "從天空之城出發 4 段、經過 5 張圖，每段走哪個門。",
+    publishAt: "2026-11-30T04:00:00.000Z",
+    main: "PwawlrmcLZ0",
+    shorts: "5t5U_llSq0E",
+    tool: { href: "/go?to=200010121&from=200000000", text: "地圖導航" },
+  },
+  {
+    title: "幼魔精靈在哪打？",
+    summary: "最多在森林迷宮V（10 個刷怪點），一共出現在 14 張圖。",
+    publishAt: "2026-11-30T11:00:00.000Z",
+    main: "3bu4c01eOhc",
+    shorts: "1qu7AlbVBAg",
+    tool: { href: "/db/monsters/3230300", text: "幼魔精靈資料" },
+  },
+  {
+    title: "三眼章魚在哪打？",
+    summary: "最多在黑森林西入口（21 個刷怪點），一共出現在 11 張圖。",
+    publishAt: "2026-11-30T01:00:00.000Z",
+    shorts: "kmZ5Zn3K5M0",
+    tool: { href: "/db/monsters/1120100", text: "三眼章魚資料" },
+  },
+  {
+    title: "黑光庭園 II怎麼去？",
+    summary: "從天空之城出發 7 段、經過 8 張圖，每段走哪個門。",
+    publishAt: "2026-11-30T13:00:00.000Z",
+    shorts: "u1F-O5lFvAY",
+    tool: { href: "/go?to=200010302&from=200000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
