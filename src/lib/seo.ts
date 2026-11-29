@@ -39,6 +39,12 @@ export const taiwanDateTime = (date: string) => `${date}T00:00:00+08:00`;
 /** 全站 robots：max-image-preview:large 是 Google Discover 放大圖的條件 */
 export const SITE_ROBOTS = { index: true, follow: true, "max-image-preview": "large" as const };
 
+/**
+ * 單筆資料頁（/db/<類別>/<編號>）一律不給搜尋引擎收、連結照跟（v2.85）：11/29 AdSense 第二次以「缺乏價值的內容」退件，
+ * 使用者拍板 A 只留文章跟工具。頁面照常能看、站內照常連得到；sitemap 也不列（src/app/sitemap.ts）。
+ */
+export const DETAIL_ROBOTS = { ...SITE_ROBOTS, index: false };
+
 /** 頁面描述切在 150 字內：Google 搜尋結果大約只顯示這麼長 */
 export function clip(text: string, max = 150): string {
   return text.length <= max ? text : `${text.slice(0, max - 1)}…`;
