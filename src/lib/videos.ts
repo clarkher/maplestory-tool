@@ -380,6 +380,14 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "U1SqdnEhFBQ",
     tool: { href: "/go?to=211030000&from=211000000", text: "地圖導航" },
   },
+  {
+    title: "盲俠任務怎麼解？",
+    summary: "9 個任務一條鏈，55 等接不到先回頭送信；每段去哪張圖邊練邊解，整條 760,500 經驗。",
+    publishAt: "2026-11-29T14:59:59.000Z",
+    main: "pXC3tefbiOA",
+    shorts: "Pqby05VdnUk",
+    tool: { href: "/guides/quest-line-2162", text: "盲俠任務攻略" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
