@@ -410,6 +410,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "u1F-O5lFvAY",
     tool: { href: "/go?to=200010302&from=200000000", text: "地圖導航" },
   },
+  {
+    title: "雲彩公園Ⅴ怎麼去？",
+    summary: "從天空之城出發 7 段、經過 8 張圖，每段走哪個門。",
+    publishAt: "2026-12-01T04:00:00.000Z",
+    main: "UyHDKXk7gCY",
+    shorts: "mb18AjtIxeA",
+    tool: { href: "/go?to=200070000&from=200000000", text: "地圖導航" },
+  },
+  {
+    title: "火肥肥在哪打？",
+    summary: "最多在火焰之地Ⅴ（30 個刷怪點），一共出現在 11 張圖。",
+    publishAt: "2026-12-01T11:00:00.000Z",
+    main: "EDiOakHd3Cc",
+    shorts: "Dey4Q31WIiI",
+    tool: { href: "/db/monsters/3210100", text: "火肥肥資料" },
+  },
+  {
+    title: "冰獨眼獸在哪打？",
+    summary: "最多在冰獨眼獸洞穴Ⅱ（25 個刷怪點），一共出現在 10 張圖。",
+    publishAt: "2026-12-01T01:00:00.000Z",
+    shorts: "Aj7wdwHmwFk",
+    tool: { href: "/db/monsters/4230100", text: "冰獨眼獸資料" },
+  },
+  {
+    title: "鱷魚潭Ⅱ怎麼去？",
+    summary: "從墮落城市出發 5 段、經過 6 張圖，每段走哪個門。",
+    publishAt: "2026-12-01T13:00:00.000Z",
+    shorts: "MTyIYLoSxEg",
+    tool: { href: "/go?to=107000400&from=103000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
