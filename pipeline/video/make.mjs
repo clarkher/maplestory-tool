@@ -6,6 +6,8 @@
  * 環境變數：AZURE_OPENAI_KEY、INWORLD_API_KEY；要有 ffmpeg／ffprobe、npx（render 用 hyperframes@0.9.40）。
  * 流程：抓內文 → 官方圖下載＋讀圖抄字 → 對站內頁 → 寫稿 → 國字數字換阿拉伯數字 → 數字日期對不到來源整句拿掉 → 配音驗音 → 組專案 → render → 封面。
  * 不夠做片（只有標題、稿子剩太少）會丟錯，訊息就是原因；「只有標題」的錯帶 permanent（run.mjs 不再重試）。
+ * 不是台服公告的情報（例：陸服活動頁，v2.92）：make(id, { detail: {title, startDate, html}, page: {path, cta, summary} })，
+ *   id 給一個不會跟公告撞的字串（說明欄 utm 用），page 指定要導去哪篇（不給就照標題內文對）。
  */
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -92,12 +94,12 @@ async function render(projectDir, outFile, log) {
   log(`render ${outFile}（${Math.round((Date.now() - t) / 1000)} 秒）`);
 }
 
-export async function make(id, { out = join(tmpdir(), "maplehelper-video-out", String(id)), log = console.log } = {}) {
+export async function make(id, { out = join(tmpdir(), "maplehelper-video-out", String(id)), log = console.log, detail: given = null, page: givenPage = null } = {}) {
   const outDir = resolve(out);
   const work = join(outDir, "work");
   await mkdir(join(work, "images"), { recursive: true });
 
-  const detail = await fetchDetail(id);
+  const detail = given ?? await fetchDetail(id);
   const { text, images } = extractContent(detail.html);
   log(`公告 ${id}：${detail.title}（${detail.startDate}），內文 ${text.length} 字、圖 ${images.length} 張`);
 
@@ -127,7 +129,7 @@ export async function make(id, { out = join(tmpdir(), "maplehelper-video-out", S
     throw e;
   }
 
-  const page = matchSitePage(detail.title, text, sitePages());
+  const page = givenPage ?? matchSitePage(detail.title, text, sitePages());
   // 來源（給寫稿跟比對的）跟稿子都換成阿拉伯數字，兩邊一樣才比得準；畫面上一律 11月19日
   const base = arabicNumerals([text, ...ocrs].filter(Boolean).join("\n"));
   const source = arabicNumerals([base, page?.summary].filter(Boolean).join("\n"));
@@ -158,7 +160,7 @@ export async function make(id, { out = join(tmpdir(), "maplehelper-video-out", S
 
   const chosen = script.images.map((u) => local.get(u)).filter(Boolean);
   const imgFiles = chosen.length ? chosen : [...local.values()];
-  const avatars = pickAvatars(await readdir(AVATAR_DIR), id).map((f) => join(AVATAR_DIR, f));
+  const avatars = pickAvatars(await readdir(AVATAR_DIR), Number(id) || [...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0)).map((f) => join(AVATAR_DIR, f));
   const input = { script, voice, shortsVoice, images: imgFiles, avatars, date: mmdd(detail.startDate) };
   const main = await composeProject(input, join(work, "main"), "main");
   const shorts = await composeProject(input, join(work, "shorts"), "shorts");
