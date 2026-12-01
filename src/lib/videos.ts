@@ -388,6 +388,22 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "Pqby05VdnUk",
     tool: { href: "/guides/quest-line-2162", text: "盲俠任務攻略" },
   },
+  {
+    title: "紅光庭園 II怎麼去？",
+    summary: "從天空之城出發 4 段、經過 5 張圖，每段走哪個門。",
+    publishAt: "2026-12-02T04:00:00.000Z",
+    main: "A3FQIUD46kI",
+    shorts: "b3M_vWv_k1Y",
+    tool: { href: "/go?to=200010111&from=200000000", text: "地圖導航" },
+  },
+  {
+    title: "白狼在哪打？",
+    summary: "最多在寒冰平原（20 個刷怪點），一共出現在 10 張圖。",
+    publishAt: "2026-12-02T11:00:00.000Z",
+    main: "xpcQrTBK0RY",
+    shorts: "iLfdVTJT_ww",
+    tool: { href: "/db/monsters/5140000", text: "白狼資料" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
