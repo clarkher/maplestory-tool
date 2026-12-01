@@ -456,6 +456,20 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "iLfdVTJT_ww",
     tool: { href: "/db/monsters/5140000", text: "白狼資料" },
   },
+  {
+    title: "天使猴在哪打？",
+    summary: "最多在猴子沼澤地Ⅲ（30 個刷怪點），一共出現在 8 張圖。",
+    publishAt: "2026-12-02T01:00:00.000Z",
+    shorts: "M9cCwRuF0ZU",
+    tool: { href: "/db/monsters/4230101", text: "天使猴資料" },
+  },
+  {
+    title: "王冠之地怎麼去？",
+    summary: "從冰原雪域出發 5 段、經過 6 張圖，每段走哪個門。",
+    publishAt: "2026-12-02T13:00:00.000Z",
+    shorts: "vn72iqwAos0",
+    tool: { href: "/go?to=211040001&from=211000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
