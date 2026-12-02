@@ -470,6 +470,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "vn72iqwAos0",
     tool: { href: "/go?to=211040001&from=211000000", text: "地圖導航" },
   },
+  {
+    title: "巫婆森林Ⅰ怎麼去？",
+    summary: "從魔法森林出發 5 段、經過 6 張圖，每段走哪個門。",
+    publishAt: "2026-12-03T04:00:00.000Z",
+    main: "kAVOdrkM1G8",
+    shorts: "b5CfF2zHhAY",
+    tool: { href: "/go?to=100040105&from=101000000", text: "地圖導航" },
+  },
+  {
+    title: "火獨眼獸在哪打？",
+    summary: "最多在火獨眼獸洞穴II（41 個刷怪點），一共出現在 7 張圖。",
+    publishAt: "2026-12-03T11:00:00.000Z",
+    main: "yvmNh5Bq_CY",
+    shorts: "yefF9bpv2is",
+    tool: { href: "/db/monsters/2230100", text: "火獨眼獸資料" },
+  },
+  {
+    title: "鋼之肥肥在哪打？",
+    summary: "最多在鋼之肥肥公園Ⅱ（22 個刷怪點），一共出現在 7 張圖。",
+    publishAt: "2026-12-03T01:00:00.000Z",
+    shorts: "cufVy1724MM",
+    tool: { href: "/db/monsters/4230103", text: "鋼之肥肥資料" },
+  },
+  {
+    title: "藍光庭園 II怎麼去？",
+    summary: "從天空之城出發 4 段、經過 5 張圖，每段走哪個門。",
+    publishAt: "2026-12-03T13:00:00.000Z",
+    shorts: "q5HdQYa3nX0",
+    tool: { href: "/go?to=200010131&from=200000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
