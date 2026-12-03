@@ -532,6 +532,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "q5HdQYa3nX0",
     tool: { href: "/go?to=200010131&from=200000000", text: "地圖導航" },
   },
+  {
+    title: "黑光庭園Ⅰ怎麼去？",
+    summary: "從天空之城出發 7 段、經過 8 張圖，每段走哪個門。",
+    publishAt: "2026-12-04T04:00:00.000Z",
+    main: "z9MxenjwzMM",
+    shorts: "zcbFt_uyO7I",
+    tool: { href: "/go?to=200010301&from=200000000", text: "地圖導航" },
+  },
+  {
+    title: "月光精靈在哪打？",
+    summary: "最多在雲彩公園Ⅳ（26 個刷怪點），一共出現在 7 張圖。",
+    publishAt: "2026-12-04T11:00:00.000Z",
+    main: "jx71cwvEx1s",
+    shorts: "If_FHqQtXeI",
+    tool: { href: "/db/monsters/4230106", text: "月光精靈資料" },
+  },
+  {
+    title: "野狼在哪打？",
+    summary: "最多在結冰的平原Ⅰ（27 個刷怪點），一共出現在 7 張圖。",
+    publishAt: "2026-12-04T01:00:00.000Z",
+    shorts: "RGeoG0vtJ0I",
+    tool: { href: "/db/monsters/5130104", text: "野狼資料" },
+  },
+  {
+    title: "森林迷宮III怎麼去？",
+    summary: "從奇幻村出發 3 段、經過 4 張圖，每段走哪個門。",
+    publishAt: "2026-12-04T13:00:00.000Z",
+    shorts: "xsci-We3bKM",
+    tool: { href: "/go?to=105040303&from=105040300", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
