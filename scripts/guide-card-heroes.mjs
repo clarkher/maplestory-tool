@@ -632,6 +632,17 @@ const SCENES = [
     ].join(" "),
   },
   {
+    slug: "update-1203",
+    base: { render: 100000000, crop: [795, 0, 405, 228], fill: "#9fd3f0" },
+    sprites: [],
+    idea: [
+      "Turn the scene into a snowy hillside village in early winter, soft falling snow, pale blue sky and distant white mountains.",
+      "On the left, a young adventurer with short blond hair in a light blue kimono with a purple hydrangea flower in the hair, holding a slim sword with a swirl of small red flower petals.",
+      "On the right, a cheerful adventurer wearing a fluffy pink bunny-ear hood and matching outfit, followed by two small white bunnies hopping in the snow; behind them a small beauty salon with a big round mirror and a glowing sign.",
+      "Bright, cozy, celebratory mood.",
+    ].join(" "),
+  },
+  {
     slug: "update-1126",
     base: { render: 100000000, crop: [795, 0, 405, 228], fill: "#9fd3f0" },
     sprites: [],
