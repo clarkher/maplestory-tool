@@ -4,7 +4,7 @@ description: 楓之谷經典版台服原創成長玩法「侵蝕地帶調查」1
 category: 改版整理
 tags: 侵蝕地帶調查, 練功, 經驗, 每日任務, 發佈會
 published: 2026-11-21
-updated: 2026-11-21
+updated: 2026-12-05
 heroAlt: 雪地懸崖上裂開一個發出紅光的圓形裂縫，三名冒險家組隊站在前面，裂縫裡跑出全身冒紅色煙霧的狼人和怪物
 related: /guides/classic-roadmap-1121, /guides/zakum-1217, /guides/dim-tunnel-pq
 ---
@@ -33,7 +33,7 @@ related: /guides/classic-roadmap-1121, /guides/zakum-1217, /guides/dim-tunnel-pq
 | 廢棄礦坑 | 100～150 |
 
 - 每段都跟下一段重疊 5～15 等，**卡在中間的可以挑人少的那區**。
-- 廢棄礦坑寫到 150，比現在的 120 等上限還高；發佈會同時說等級上限會擴充，數字還沒公布。
+- 廢棄礦坑寫到 150，比現在的 120 等上限還高；12/3 官方活動頁公布等級上限提升到 **Lv.150**（[薪火改版](/guides/xinhuo-1217)）。
 - 來源：發佈會投影片（[現場照片](https://forum.gamer.com.tw/C.php?bsn=85994&snA=2447)、[直播](https://www.youtube.com/live/k_9xh-mwxgw)）。
 
 ---
