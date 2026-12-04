@@ -632,6 +632,17 @@ const SCENES = [
     ].join(" "),
   },
   {
+    // v3.00 薪火改版：礦坑深處、火把、石像大王剪影、Lv.150
+    slug: "xinhuo-1217",
+    base: { backdrop: "cave" },
+    sprites: [{ file: "monster_frames/8800002.png", x: 0.7, y: 0.9, h: 0.7 }],
+    idea: [
+      "Turn the scene into the deepest part of an abandoned snowy mine: wooden mine supports and rails in the foreground, the tunnel opening into a vast glowing lava cavern behind.",
+      "In the background the boss: keep it instantly recognizable as the same creature as the sprite, a towering stone idol with a golden sun-ray crown and several raised stone arms, half lit by lava glow.",
+      "In the foreground on the left, four small adventurers of different classes, one holding up a burning torch whose warm flame lights their faces, one in a dark purple cape. Embers drifting upward like sparks from a bonfire. Hopeful, epic new-chapter mood.",
+    ].join(" "),
+  },
+  {
     slug: "update-1203",
     base: { render: 100000000, crop: [795, 0, 405, 228], fill: "#9fd3f0" },
     sprites: [],
