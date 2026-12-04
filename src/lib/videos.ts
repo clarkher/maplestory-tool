@@ -532,6 +532,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "q5HdQYa3nX0",
     tool: { href: "/go?to=200010131&from=200000000", text: "地圖導航" },
   },
+  {
+    title: "海龜沙灘怎麼去？",
+    summary: "從黃金海灘出發 4 段、經過 5 張圖，每段走哪個門。",
+    publishAt: "2026-12-05T04:00:00.000Z",
+    main: "As-xFuEyVi4",
+    shorts: "lhEFeTZ5eyQ",
+    tool: { href: "/go?to=110040000&from=110000000", text: "地圖導航" },
+  },
+  {
+    title: "蝙蝠在哪打？",
+    summary: "最多在轉乘區（38 個刷怪點），一共出現在 5 張圖。",
+    publishAt: "2026-12-05T11:00:00.000Z",
+    main: "WV1oJbxDdUM",
+    shorts: "7YYkbhUfU64",
+    tool: { href: "/db/monsters/2300100", text: "蝙蝠資料" },
+  },
+  {
+    title: "小幽靈在哪打？",
+    summary: "最多在地鐵二號線[01]（83 個刷怪點），一共出現在 5 張圖。",
+    publishAt: "2026-12-05T01:00:00.000Z",
+    shorts: "tA8xKoenE5M",
+    tool: { href: "/db/monsters/3230101", text: "小幽靈資料" },
+  },
+  {
+    title: "螞蟻洞Ⅲ怎麼去？",
+    summary: "從奇幻村出發 3 段、經過 4 張圖，每段走哪個門。",
+    publishAt: "2026-12-05T13:00:00.000Z",
+    shorts: "rrEJROARWuw",
+    tool: { href: "/go?to=105050200&from=105040300", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
