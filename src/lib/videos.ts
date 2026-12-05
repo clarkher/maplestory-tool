@@ -243,6 +243,14 @@ export const EPISODES: VideoEpisode[] = [
     tool: { href: "/guides/update-1203", text: "12/3 更新整理" },
   },
   {
+    title: "12/17 薪火改版預告",
+    summary: "等級上限 Lv.150、廢棄礦坑最深處的試煉洞穴、殘暴炎魔遠征隊、昏暗坑道換沉眠之闇披風。",
+    publishAt: "2026-12-04T17:13:24.000Z",
+    main: "VnrJJteJMQc",
+    shorts: "eUtlRvl6PCg",
+    tool: { href: "/guides/xinhuo-1217", text: "薪火改版整理" },
+  },
+  {
     title: "地鐵二號線[01]怎麼去？",
     summary: "從墮落城市出發 4 段、經過 5 張圖，每段走哪個門。",
     publishAt: "2026-11-22T04:00:00.000Z",
