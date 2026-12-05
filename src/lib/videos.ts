@@ -532,6 +532,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "q5HdQYa3nX0",
     tool: { href: "/go?to=200010131&from=200000000", text: "地圖導航" },
   },
+  {
+    title: "猴子森林I怎麼去？",
+    summary: "從魔法森林出發 3 段、經過 4 張圖，每段走哪個門。",
+    publishAt: "2026-12-06T04:00:00.000Z",
+    main: "FDkj0yx2z3Q",
+    shorts: "01E7H_nYnYQ",
+    tool: { href: "/go?to=100040101&from=101000000", text: "地圖導航" },
+  },
+  {
+    title: "紅螃蟹在哪打？",
+    summary: "最多在熱帶沙灘（36 個刷怪點），一共出現在 5 張圖。",
+    publishAt: "2026-12-06T11:00:00.000Z",
+    main: "9ikUr1Y_d-w",
+    shorts: "3q7_hQBlnFA",
+    tool: { href: "/db/monsters/3230102", text: "紅螃蟹資料" },
+  },
+  {
+    title: "大幽靈在哪打？",
+    summary: "最多在地鐵二號線[地區03]（68 個刷怪點），一共出現在 5 張圖。",
+    publishAt: "2026-12-06T01:00:00.000Z",
+    shorts: "QqG2qCQGDGY",
+    tool: { href: "/db/monsters/4230102", text: "大幽靈資料" },
+  },
+  {
+    title: "冰面Ⅱ怎麼去？",
+    summary: "從冰原雪域出發 2 段、經過 3 張圖，每段走哪個門。",
+    publishAt: "2026-12-06T13:00:00.000Z",
+    shorts: "Cx0zVCuVeQM",
+    tool: { href: "/go?to=211020000&from=211000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
