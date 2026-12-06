@@ -570,6 +570,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "Cx0zVCuVeQM",
     tool: { href: "/go?to=211020000&from=211000000", text: "地圖導航" },
   },
+  {
+    title: "鋼之黑肥肥之地怎麼去？",
+    summary: "從勇士之村出發 3 段、經過 4 張圖，每段走哪個門。",
+    publishAt: "2026-12-07T04:00:00.000Z",
+    main: "fGuYc6ZJ4mo",
+    shorts: "4j8WfaCGnS4",
+    tool: { href: "/go?to=101040003&from=102000000", text: "地圖導航" },
+  },
+  {
+    title: "小雪球在哪打？",
+    summary: "最多在冰面Ⅰ（23 個刷怪點），一共出現在 5 張圖。",
+    publishAt: "2026-12-07T11:00:00.000Z",
+    main: "-jpdLyGyt8k",
+    shorts: "Kii2fyeqmUw",
+    tool: { href: "/db/monsters/5100000", text: "小雪球資料" },
+  },
+  {
+    title: "青龍在哪打？",
+    summary: "最多在龍穴（25 個刷怪點），一共出現在 5 張圖。",
+    publishAt: "2026-12-07T01:00:00.000Z",
+    shorts: "JjHnjZePmfA",
+    tool: { href: "/db/monsters/5130100", text: "青龍資料" },
+  },
+  {
+    title: "火焰之地Ⅳ怎麼去？",
+    summary: "從勇士之村出發 6 段、經過 7 張圖，每段走哪個門。",
+    publishAt: "2026-12-07T13:00:00.000Z",
+    shorts: "umTpbouuXac",
+    tool: { href: "/go?to=106000130&from=102000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
