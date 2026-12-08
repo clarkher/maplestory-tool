@@ -50,10 +50,10 @@ describe("導覽列哪一顆亮", () => {
     expect(activeNav("/updates/2.0.0")).toBe("攻略");
   });
 
-  it("楓葉衝卷（v2.18 使用者選 1C）：活動期間電腦版才有、/plan/leaf 亮自己，12/17 00:00 起收掉", () => {
+  it("楓葉衝卷（v2.18 使用者選 1C）：活動期間電腦版才有、/plan/leaf 亮自己，12/10 00:00 起收掉（v3.04 使用者選 A）", () => {
     expect(activeNav("/plan/leaf")).toBe("楓葉衝卷");
-    expect(navItems(Date.parse("2026-12-16T23:59:59+08:00")).some(item => item.href === "/plan/leaf")).toBe(true);
-    expect(navItems(Date.parse("2026-12-17T00:00:00+08:00")).some(item => item.href === "/plan/leaf")).toBe(false);
-    expect(navItems(Date.parse("2026-12-17T00:00:00+08:00"))).toHaveLength(NAV.length - 1);
+    expect(navItems(Date.parse("2026-12-09T23:59:59+08:00")).some(item => item.href === "/plan/leaf")).toBe(true);
+    expect(navItems(Date.parse("2026-12-10T00:00:00+08:00")).some(item => item.href === "/plan/leaf")).toBe(false);
+    expect(navItems(Date.parse("2026-12-10T00:00:00+08:00"))).toHaveLength(NAV.length - 1);
   });
 });
