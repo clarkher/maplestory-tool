@@ -643,6 +643,17 @@ const SCENES = [
     ].join(" "),
   },
   {
+    slug: "christmas-1217",
+    base: { backdrop: "snow" },
+    sprites: [],
+    idea: [
+      "Turn the scene into a small snowy village on a winter night, gentle falling snow, warm yellow light from wooden cottage windows, a big full moon.",
+      "In the center a tall Christmas tree covered in snow, decorated with candles, red ribbons, small gift boxes and a glowing gold star on top.",
+      "Next to the tree a small cute young reindeer with a shiny glowing red nose and a little red scarf, helping two small adventurers hang ornaments; one adventurer on a short ladder reaching up with a star ornament.",
+      "In the foreground a pile of wrapped red and green gift boxes and a smiling snowman with a striped scarf. Cozy, festive, heartwarming mood.",
+    ].join(" "),
+  },
+  {
     slug: "update-1203",
     base: { render: 100000000, crop: [795, 0, 405, 228], fill: "#9fd3f0" },
     sprites: [],
@@ -805,7 +816,7 @@ function loadKey() {
   if (!aiKey) throw new Error("~/.ai-keys.env 找不到 gpt-image-2_apikey");
   return aiKey;
 }
-const AI_BASE = "https://officialpmswedencentral.services.ai.azure.com/openai/v1/images";
+const AI_BASE = "https://officialclarkswedencent.services.ai.azure.com/openai/v1/images";
 const AI_MODELS = ["gpt-image-2", "gpt-image-2.5-flare"];
 
 /** 失敗或 429 換下一個部署一次，再掛就丟出去讓整支停下。不重試（429 是額度用完） */
