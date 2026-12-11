@@ -35,7 +35,7 @@ test("ocrImage：input_image 帶網址、store:false、api-key 無 Authorization
   assert.match(url, /services\.ai\.azure\.com\/openai\/v1\/responses$/);
   const body = JSON.parse(init.body);
   assert.equal(body.store, false);
-  assert.equal(body.model, "gpt-5.4");
+  assert.equal(body.model, "gpt-5.4-mini");
   const parts = body.input[0].content;
   assert.ok(parts.some((p) => p.type === "input_image" && p.image_url === "https://x/y.jpg"));
   const keys = Object.keys(init.headers).map((k) => k.toLowerCase());
