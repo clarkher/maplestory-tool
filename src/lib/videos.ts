@@ -570,6 +570,14 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "Cx0zVCuVeQM",
     tool: { href: "/go?to=211020000&from=211000000", text: "地圖導航" },
   },
+  {
+    title: "幸福村聖誕活動 12/17 開跑",
+    summary: "12/17～12/30 幸福村聖誕活動：兩章劇情送閃亮的紅鼻子，每日任務換聖誕節活動硬幣跟聖誕禮物盒。",
+    publishAt: "2026-12-11T05:13:05.000Z",
+    main: "id0sVUA_tuc",
+    shorts: "FDpDRAOM8ck",
+    tool: { href: "/guides/christmas-1217", text: "幸福村聖誕攻略" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
