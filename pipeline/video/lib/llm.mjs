@@ -3,9 +3,9 @@ import { readFile } from "node:fs/promises";
 
 /** @typedef {import("./facts.mjs").Script} Script */
 
-const RESPONSES = "https://officialpmswedencentral.services.ai.azure.com/openai/v1/responses";
-const TRANSCRIBE = "https://officialpmswedencentral.openai.azure.com/openai/deployments/gpt-4o-mini-transcribe/audio/transcriptions?api-version=2025-03-01-preview";
-const MODEL = "gpt-5.4";
+const RESPONSES = "https://officialclarkswedencent.services.ai.azure.com/openai/v1/responses";
+const TRANSCRIBE = "https://officialclarkswedencent.openai.azure.com/openai/deployments/gpt-4o-mini-transcribe/audio/transcriptions?api-version=2025-03-01-preview";
+const MODEL = "gpt-5.4-mini"; // 12/08 換資源 officialclarkswedencent 後只有 mini（gpt-5.4 回 404）
 
 function key() {
   const k = process.env.AZURE_OPENAI_KEY;
