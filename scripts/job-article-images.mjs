@@ -634,7 +634,7 @@ function loadKey() {
   if (!aiKey) throw new Error("~/.ai-keys.env 找不到 gpt-image-2_apikey");
   return aiKey;
 }
-const AI_BASE = "https://officialpmswedencentral.services.ai.azure.com/openai/v1/images";
+const AI_BASE = "https://officialclarkswedencent.services.ai.azure.com/openai/v1/images";
 const AI_MODELS = ["gpt-image-2", "gpt-image-2.5-flare"];
 
 /** 失敗或 429 換下一個部署一次，再掛就丟出去讓整支停下。不重試（CLAUDE.md：429 是額度用完） */

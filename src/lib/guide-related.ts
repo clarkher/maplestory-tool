@@ -29,6 +29,8 @@ export const RELATED_RULES: Record<string, RelatedRule> = {
   "/guides/update-1203": { from: 10, to: 120, rank: 0, until: "2026-12-17T08:00:00+08:00" },
   // v3.00 薪火改版預告：12/17 上線後由開機整理接手，留到 1/28
   "/guides/xinhuo-1217": { from: 10, to: 120, rank: 0, until: "2027-01-29T00:00:00+08:00" },
+  // v3.05 幸福村聖誕活動：12/17 維護後～12/30 23:59，要 10 等以上完成一轉
+  "/guides/christmas-1217": { from: 10, to: 120, rank: 0, until: "2026-12-31T00:00:00+08:00" },
   // v2.46 11/21 發佈會：時間表、各新內容（排程到 1/28，開放後補內容；活動到期就照一般文排）
   "/guides/classic-roadmap-1121": { from: 10, to: 120, rank: 0, until: "2027-01-29T00:00:00+08:00" },
   "/guides/teri-gift-2026": { from: 10, to: 120, rank: 0, until: "2027-02-18T00:00:00+08:00" },
