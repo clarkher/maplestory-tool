@@ -570,6 +570,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "Cx0zVCuVeQM",
     tool: { href: "/go?to=211020000&from=211000000", text: "地圖導航" },
   },
+  {
+    title: "火焰之地Ⅴ怎麼去？",
+    summary: "從勇士之村出發 7 段、經過 8 張圖，每段走哪個門。",
+    publishAt: "2026-12-12T04:00:00.000Z",
+    main: "Ro_m6l3-keU",
+    shorts: "D6djV1amdHg",
+    tool: { href: "/go?to=106000140&from=102000000", text: "地圖導航" },
+  },
+  {
+    title: "石巨人在哪打？",
+    summary: "最多在石人寺院入口（9 個刷怪點），一共出現在 5 張圖。",
+    publishAt: "2026-12-12T11:00:00.000Z",
+    main: "zLzzERwpLh0",
+    shorts: "t4im6QeNgUk",
+    tool: { href: "/db/monsters/5130101", text: "石巨人資料" },
+  },
+  {
+    title: "骷髏士兵在哪打？",
+    summary: "最多在第1軍營（20 個刷怪點），一共出現在 5 張圖。",
+    publishAt: "2026-12-12T01:00:00.000Z",
+    shorts: "uiTt9WsDr6o",
+    tool: { href: "/db/monsters/5150001", text: "骷髏士兵資料" },
+  },
+  {
+    title: "青螃蟹海灘II怎麼去？",
+    summary: "從黃金海灘出發 4 段、經過 5 張圖，每段走哪個門。",
+    publishAt: "2026-12-12T13:00:00.000Z",
+    shorts: "mPKlaH_C1-g",
+    tool: { href: "/go?to=110030001&from=110000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
