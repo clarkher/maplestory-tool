@@ -578,6 +578,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "FDpDRAOM8ck",
     tool: { href: "/guides/christmas-1217", text: "幸福村聖誕攻略" },
   },
+  {
+    title: "石人寺院Ⅳ怎麼去？",
+    summary: "從弓箭手村出發 5 段、經過 6 張圖，每段走哪個門。",
+    publishAt: "2026-12-13T04:00:00.000Z",
+    main: "D0NspmJTTo4",
+    shorts: "S3qzT_rRU3E",
+    tool: { href: "/go?to=106010106&from=100000000", text: "地圖導航" },
+  },
+  {
+    title: "黑曜石巨人在哪打？",
+    summary: "最多在森林迷宮V（21 個刷怪點），一共出現在 5 張圖。",
+    publishAt: "2026-12-13T11:00:00.000Z",
+    main: "pHo45JNb3Ys",
+    shorts: "dGHjZLSwBio",
+    tool: { href: "/db/monsters/5130102", text: "黑曜石巨人資料" },
+  },
+  {
+    title: "骷髏士官在哪打？",
+    summary: "最多在第3軍營（14 個刷怪點），一共出現在 5 張圖。",
+    publishAt: "2026-12-13T01:00:00.000Z",
+    shorts: "yzCIGFXc3Ck",
+    tool: { href: "/db/monsters/6230602", text: "骷髏士官資料" },
+  },
+  {
+    title: "猴子沼澤地Ⅲ怎麼去？",
+    summary: "從墮落城市出發 8 段、經過 9 張圖，每段走哪個門。",
+    publishAt: "2026-12-13T13:00:00.000Z",
+    shorts: "4e_niYfeFyA",
+    tool: { href: "/go?to=107000403&from=103000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
