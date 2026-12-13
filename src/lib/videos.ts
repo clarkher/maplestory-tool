@@ -578,6 +578,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "FDpDRAOM8ck",
     tool: { href: "/guides/christmas-1217", text: "幸福村聖誕攻略" },
   },
+  {
+    title: "猴子沼澤地Ⅱ怎麼去？",
+    summary: "從墮落城市出發 7 段、經過 8 張圖，每段走哪個門。",
+    publishAt: "2026-12-14T04:00:00.000Z",
+    main: "tAopIrcwW_g",
+    shorts: "OeqtvMvT4w4",
+    tool: { href: "/go?to=107000402&from=103000000", text: "地圖導航" },
+  },
+  {
+    title: "冰石球在哪打？",
+    summary: "最多在天空之城塔<13層>（19 個刷怪點），一共出現在 4 張圖。",
+    publishAt: "2026-12-14T11:00:00.000Z",
+    main: "RBJNoNWIczM",
+    shorts: "lheOizSFXjY",
+    tool: { href: "/db/monsters/5200001", text: "冰石球資料" },
+  },
+  {
+    title: "火石球在哪打？",
+    summary: "最多在天空之城塔<11層>（17 個刷怪點），一共出現在 4 張圖。",
+    publishAt: "2026-12-14T01:00:00.000Z",
+    shorts: "pl7vtWYkTj0",
+    tool: { href: "/db/monsters/5200002", text: "火石球資料" },
+  },
+  {
+    title: "紅螃蟹海灘Ⅰ怎麼去？",
+    summary: "從黃金海灘出發 2 段、經過 3 張圖，每段走哪個門。",
+    publishAt: "2026-12-14T13:00:00.000Z",
+    shorts: "D_abqKk-h8M",
+    tool: { href: "/go?to=110020000&from=110000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
