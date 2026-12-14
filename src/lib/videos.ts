@@ -578,6 +578,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "FDpDRAOM8ck",
     tool: { href: "/guides/christmas-1217", text: "幸福村聖誕攻略" },
   },
+  {
+    title: "尖銳的絕壁Ⅰ怎麼去？",
+    summary: "從冰原雪域出發 7 段、經過 8 張圖，每段走哪個門。",
+    publishAt: "2026-12-15T04:00:00.000Z",
+    main: "8_OIs_kVSxw",
+    shorts: "dJ6oiYvCM6M",
+    tool: { href: "/go?to=211040300&from=211000000", text: "地圖導航" },
+  },
+  {
+    title: "鱷魚在哪打？",
+    summary: "最多在沼澤地Ⅰ（32 個刷怪點），一共出現在 4 張圖。",
+    publishAt: "2026-12-15T11:00:00.000Z",
+    main: "QiDzKcwBPgA",
+    shorts: "IzGCxOyGB-I",
+    tool: { href: "/db/monsters/3110100", text: "鱷魚資料" },
+  },
+  {
+    title: "利堤在哪打？",
+    summary: "最多在冰雪山丘（27 個刷怪點），一共出現在 4 張圖。",
+    publishAt: "2026-12-15T01:00:00.000Z",
+    shorts: "_dO7woPBbbk",
+    tool: { href: "/db/monsters/5300000", text: "利堤資料" },
+  },
+  {
+    title: "雲彩公園Ⅳ怎麼去？",
+    summary: "從天空之城出發 5 段、經過 6 張圖，每段走哪個門。",
+    publishAt: "2026-12-15T13:00:00.000Z",
+    shorts: "7PnikazpzC0",
+    tool: { href: "/go?to=200050000&from=200000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
