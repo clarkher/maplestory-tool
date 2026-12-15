@@ -578,6 +578,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "FDpDRAOM8ck",
     tool: { href: "/guides/christmas-1217", text: "幸福村聖誕攻略" },
   },
+  {
+    title: "暗影花園怎麼去？",
+    summary: "從天空之城出發 5 段、經過 6 張圖，每段走哪個門。",
+    publishAt: "2026-12-16T04:00:00.000Z",
+    main: "LZL4TLJU2sc",
+    shorts: "C96MNSPWKzA",
+    tool: { href: "/go?to=200040001&from=200000000", text: "地圖導航" },
+  },
+  {
+    title: "黑利堤在哪打？",
+    summary: "最多在天空之城塔<3層>（26 個刷怪點），一共出現在 4 張圖。",
+    publishAt: "2026-12-16T11:00:00.000Z",
+    main: "ezTgF3kArrw",
+    shorts: "pDanAg8D1DE",
+    tool: { href: "/db/monsters/5300001", text: "黑利堤資料" },
+  },
+  {
+    title: "獨眼蝙蝠在哪打？",
+    summary: "最多在廢棄礦坑Ⅳ（18 個刷怪點），一共出現在 4 張圖。",
+    publishAt: "2026-12-16T01:00:00.000Z",
+    shorts: "la6vhx4dIM4",
+    tool: { href: "/db/monsters/4230107", text: "獨眼蝙蝠資料" },
+  },
+  {
+    title: "黑森林狩獵場II怎麼去？",
+    summary: "從奇幻村出發 3 段、經過 4 張圖，每段走哪個門。",
+    publishAt: "2026-12-16T13:00:00.000Z",
+    shorts: "owgwRmCs1U4",
+    tool: { href: "/go?to=105040200&from=105040300", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
