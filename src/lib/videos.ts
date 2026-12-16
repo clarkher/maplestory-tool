@@ -578,6 +578,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "FDpDRAOM8ck",
     tool: { href: "/guides/christmas-1217", text: "幸福村聖誕攻略" },
   },
+  {
+    title: "幽深螞蟻洞Ⅰ怎麼去？",
+    summary: "從奇幻村出發 7 段、經過 8 張圖，每段走哪個門。",
+    publishAt: "2026-12-17T04:00:00.000Z",
+    main: "fZqBC61KhSQ",
+    shorts: "ep5j3H1dHdg",
+    tool: { href: "/go?to=105060100&from=105040300", text: "地圖導航" },
+  },
+  {
+    title: "殭屍在哪打？",
+    summary: "最多在亡者之林Ⅰ（26 個刷怪點），一共出現在 4 張圖。",
+    publishAt: "2026-12-17T11:00:00.000Z",
+    main: "ROB2zmLqtek",
+    shorts: "_tsRTp6Jaio",
+    tool: { href: "/db/monsters/5130107", text: "殭屍資料" },
+  },
+  {
+    title: "礦山殭屍在哪打？",
+    summary: "最多在廢棄礦坑Ⅱ（25 個刷怪點），一共出現在 4 張圖。",
+    publishAt: "2026-12-17T01:00:00.000Z",
+    shorts: "KbVRH96ign8",
+    tool: { href: "/db/monsters/5130108", text: "礦山殭屍資料" },
+  },
+  {
+    title: "雲彩公園Ⅲ怎麼去？",
+    summary: "從天空之城出發 4 段、經過 5 張圖，每段走哪個門。",
+    publishAt: "2026-12-17T13:00:00.000Z",
+    shorts: "prHlMYRsrIw",
+    tool: { href: "/go?to=200040000&from=200000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
