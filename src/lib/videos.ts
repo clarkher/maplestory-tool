@@ -578,6 +578,22 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "FDpDRAOM8ck",
     tool: { href: "/guides/christmas-1217", text: "幸福村聖誕攻略" },
   },
+  {
+    title: "火毒改版：今天開始減刑",
+    summary: "12/17 薪火改版火毒改最多：火焰箭點滿打 4 隻、新效果燒傷、末日烈焰 8 隻、魔力激發 150%，開機後技能全部重置。",
+    publishAt: "2026-12-17T05:06:45.000Z",
+    main: "cInTF6B4k_I",
+    shorts: "BjZyRL8PvAQ",
+    tool: { href: "/guides/skill-build-fire-poison-wizard", text: "火毒配點" },
+  },
+  {
+    title: "薪火今天上線：先看這 3 件事",
+    summary: "12/17 薪火上線：等級上限 150、殘暴炎魔、昏暗坑道、幸福村聖誕活動、商店可以買回；火毒、冰雷、打手、格鬥家技能全部重置。",
+    publishAt: "2026-12-17T05:25:00.000Z",
+    main: "u9-3n-moNmI",
+    shorts: "oleumqTOLUk",
+    tool: { href: "/guides/xinhuo-1217", text: "薪火改版整理" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
