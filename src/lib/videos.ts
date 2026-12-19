@@ -594,6 +594,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "oleumqTOLUk",
     tool: { href: "/guides/xinhuo-1217", text: "薪火改版整理" },
   },
+  {
+    title: "危險的峽谷怎麼去？",
+    summary: "從勇士之村出發 2 段、經過 3 張圖，每段走哪個門。",
+    publishAt: "2026-12-20T04:00:00.000Z",
+    main: "1bb_qvVGYHg",
+    shorts: "loZIYhdeWgQ",
+    tool: { href: "/go?to=106000001&from=102000000", text: "地圖導航" },
+  },
+  {
+    title: "骷髏犬在哪打？",
+    summary: "最多在遺跡之墓Ⅰ（16 個刷怪點），一共出現在 3 張圖。",
+    publishAt: "2026-12-20T11:00:00.000Z",
+    main: "wrjDtZHiv9c",
+    shorts: "B7fd4h_Um9M",
+    tool: { href: "/db/monsters/4230125", text: "骷髏犬資料" },
+  },
+  {
+    title: "土龍在哪打？",
+    summary: "最多在冰獨眼獸洞穴Ⅰ（60 個刷怪點），一共出現在 3 張圖。",
+    publishAt: "2026-12-20T01:00:00.000Z",
+    shorts: "IXgspdM4AUw",
+    tool: { href: "/db/monsters/4130100", text: "土龍資料" },
+  },
+  {
+    title: "猴子森林Ⅱ怎麼去？",
+    summary: "從魔法森林出發 4 段、經過 5 張圖，每段走哪個門。",
+    publishAt: "2026-12-20T13:00:00.000Z",
+    shorts: "OAKftep9ZUI",
+    tool: { href: "/go?to=100040103&from=101000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
