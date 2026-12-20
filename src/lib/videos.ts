@@ -594,6 +594,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "oleumqTOLUk",
     tool: { href: "/guides/xinhuo-1217", text: "薪火改版整理" },
   },
+  {
+    title: "猴子迷宮Ⅱ怎麼去？",
+    summary: "從魔法森林出發 5 段、經過 6 張圖，每段走哪個門。",
+    publishAt: "2026-12-21T04:00:00.000Z",
+    main: "ek65r8_Gh9w",
+    shorts: "QOZ_PNWwD60",
+    tool: { href: "/go?to=100040104&from=101000000", text: "地圖導航" },
+  },
+  {
+    title: "木乃伊犬在哪打？",
+    summary: "最多在遺跡之墓Ⅲ（15 個刷怪點），一共出現在 3 張圖。",
+    publishAt: "2026-12-21T11:00:00.000Z",
+    main: "Wy1iZYo_dOc",
+    shorts: "QUnCxeijyy8",
+    tool: { href: "/db/monsters/4230126", text: "木乃伊犬資料" },
+  },
+  {
+    title: "青螃蟹在哪打？",
+    summary: "最多在青螃蟹海灘I（29 個刷怪點），一共出現在 3 張圖。",
+    publishAt: "2026-12-21T01:00:00.000Z",
+    shorts: "XMu2V26UEEg",
+    tool: { href: "/db/monsters/4230104", text: "青螃蟹資料" },
+  },
+  {
+    title: "森林迷宮IV怎麼去？",
+    summary: "從奇幻村出發 4 段、經過 5 張圖，每段走哪個門。",
+    publishAt: "2026-12-21T13:00:00.000Z",
+    shorts: "J5y3Jtat2o0",
+    tool: { href: "/go?to=105040304&from=105040300", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
