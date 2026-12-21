@@ -5286,6 +5286,49 @@
             "https://forum.gamer.com.tw/C.php?bsn=85994&snA=1291"
           ],
           "verified": "community"
+        },
+        {
+          "levelFrom": 53,
+          "levelTo": 58,
+          "kind": "solo",
+          "mapName": "猴子森林Ⅱ 天使猴",
+          "mapId": 100040103,
+          "mobs": [
+            {
+              "name": "天使猴",
+              "id": 4230101,
+              "lv": 40
+            },
+            {
+              "name": "猴子",
+              "id": 3210800,
+              "lv": 37
+            }
+          ],
+          "why": "練功測速：54 等 42,155；同樣 54 等的鱷魚潭Ⅱ 33,848。（站上練功測速的玩家實測，單練、扣掉加倍券的 10 分鐘經驗；每個數字都只有 1 筆，裝備不同差很多，當參考）",
+          "sources": [
+            "https://maplehelper.tw/plan/speed"
+          ],
+          "verified": "tw"
+        },
+        {
+          "levelFrom": 61,
+          "levelTo": 69,
+          "kind": "solo",
+          "mapName": "亡者之林Ⅰ／Ⅲ 殭屍",
+          "mapId": 211041300,
+          "mobs": [
+            {
+              "name": "殭屍",
+              "id": 5130107,
+              "lv": 57
+            }
+          ],
+          "why": "練功測速：亡者之林Ⅲ 65 等 66,838、亡者之林Ⅰ 63 等 42,005；60 等第2軍營 43,900。（站上練功測速的玩家實測，單練、扣掉加倍券的 10 分鐘經驗；每個數字都只有 1 筆，裝備不同差很多，當參考）",
+          "sources": [
+            "https://maplehelper.tw/plan/speed"
+          ],
+          "verified": "tw"
         }
       ],
       "notes": [
@@ -5602,6 +5645,31 @@
           "sources": [
             "https://www.youtube.com/watch?v=SC_Dxy7wZas",
             "https://www.youtube.com/watch?v=W4FBcssf7pE"
+          ],
+          "verified": "tw",
+          "current": true
+        },
+        {
+          "levelFrom": 95,
+          "levelTo": 100,
+          "kind": "solo",
+          "mapName": "結冰的平原Ⅱ 野狼、白狼",
+          "mapId": 211040000,
+          "mobs": [
+            {
+              "name": "野狼",
+              "id": 5130104,
+              "lv": 55
+            },
+            {
+              "name": "白狼",
+              "id": 5140000,
+              "lv": 58
+            }
+          ],
+          "why": "練功測速：100 等 98,715；同樣 100 等的亡者之林Ⅳ 71,770。（站上練功測速的玩家實測，單練、扣掉加倍券的 10 分鐘經驗；每個數字都只有 1 筆，裝備不同差很多，當參考）",
+          "sources": [
+            "https://maplehelper.tw/plan/speed"
           ],
           "verified": "tw",
           "current": true
@@ -6331,6 +6399,40 @@
             "https://forum.gamer.com.tw/G2.php?bsn=7650&parent=12555&sn=677"
           ],
           "verified": "legacy"
+        },
+        {
+          "levelFrom": 41,
+          "levelTo": 46,
+          "kind": "solo",
+          "mapName": "森林迷宮III 風獨眼獸、猴子",
+          "mapId": 105040303,
+          "mobs": [
+            {
+              "name": "風獨眼獸",
+              "id": 3230100,
+              "lv": 35
+            },
+            {
+              "name": "猴子",
+              "id": 3210800,
+              "lv": 37
+            },
+            {
+              "name": "黑曜石巨人",
+              "id": 5130102,
+              "lv": 58
+            },
+            {
+              "name": "青蛇",
+              "id": 2130103,
+              "lv": 21
+            }
+          ],
+          "why": "練功測速：41 等 18,683、45 等 30,916；同樣 41 等的北部森林訓練場Ⅷ 10,072、火獨眼獸洞穴I 16,801、螞蟻洞Ⅰ 6,666。（站上練功測速的玩家實測，單練、扣掉加倍券的 10 分鐘經驗；每個數字都只有 1 筆，裝備不同差很多，當參考）",
+          "sources": [
+            "https://maplehelper.tw/plan/speed"
+          ],
+          "verified": "tw"
         },
         {
           "levelFrom": 51,

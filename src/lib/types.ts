@@ -374,7 +374,7 @@ export type AtlasMap = {
   /** 地圖範圍 [left, top, width, height]（遊戲座標） */
   b?: [number, number, number, number];
   /** 怪：數量 k、刷怪點 p（上游沒座標的野王不放，k 照算）、pg = 1 有怪物頁、img = 1 有圖 */
-  mobs: { id: number; n: string; lv: number; k: number; p: [number, number][]; pg?: 1; img?: 1 }[];
+  mobs: { id: number; n: string; lv: number; k: number; p: [number, number][]; pg?: 1; img?: 1; /** 數量是舊版資料補的（客戶端只有圖鑑標註） */ ref?: 1 }[];
   npcs: { id: number; n: string; x: number; y: number }[];
   /** 門：目的地 to、目的地名 n、對得到的座標（可空） */
   doors: { to: number; n: string; p: [number, number][] }[];

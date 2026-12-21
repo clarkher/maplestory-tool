@@ -4,7 +4,7 @@ description: 楓之谷經典版殘暴炎魔 12/17（四）開放。發佈會公�
 category: 改版整理
 tags: 殘暴炎魔, 遠征隊, 炎魔頭盔, 廢棄礦坑, 發佈會, 王, 陸服, 全服狩獵
 published: 2026-11-21
-updated: 2026-12-11
+updated: 2026-12-21
 heroAlt: 熔岩祭壇上巨大的石像頭目殘暴炎魔舉著許多石拳，三十名冒險家組成的遠征隊在岩漿邊排開陣形
 related: /guides/classic-roadmap-1121, /guides/dim-tunnel-pq, /guides/erosion-zone
 ---
@@ -54,9 +54,10 @@ related: /guides/classic-roadmap-1121, /guides/dim-tunnel-pq, /guides/erosion-zo
 
 - 遠征隊在社交視窗的「遠征隊」分頁，圖上寫「普通殘暴炎魔遠征隊 LV.50-150」，有「普通」代表之後可能還有別的難度。
 
-![楓之谷經典版新地區試煉洞窟，熔岩洞窟裡有獨角鬥牛犬跟小火焰怪](/assets/guides/zakum-1217/tw-trial-cave.webp)
+![楓之谷經典版新地區試煉洞窟，熔岩洞窟裡有小獵犬跟火精靈](/assets/guides/zakum-1217/tw-trial-cave.webp)
 
-- 同一天開的新地區**試煉洞窟**，官方只寫「礦坑之下、岩漿之上」，圖上看得到熔岩洞窟跟新怪。
+- 同一天開的新地區**試煉洞窟**，官方只寫「礦坑之下、岩漿之上」。圖上那隻戴角盔的狗是[小獵犬](/db/monsters/4230108)（Lv.43），小火球是[火精靈](/db/monsters/5100002)（Lv.51）。
+- 遊戲裡的地圖叫「試煉的洞穴1～3」，四種怪的等級、經驗整理在[薪火改版的試煉洞穴段落](/guides/xinhuo-1217#試煉洞穴-廢棄礦坑最深處)。
 
 ---
 
