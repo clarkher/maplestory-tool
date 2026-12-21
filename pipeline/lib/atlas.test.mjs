@@ -242,3 +242,19 @@ test("怪有沒有圖：public/assets/monster_frames 有 <id>.png 才帶 img（�
   assert.ok(noImage.length > 0);
   for (const mob of noImage) assert.equal(mob.img, undefined, mob.n);
 });
+
+test("上游只有怪物圖鑑標註的圖（試煉的洞穴這類）：數量改用刷怪表、標 ref；有真刷怪點的圖照上游", () => {
+  const book = (monsterId, name, level) => ({ slot: `monsterBook:${monsterId}`, monsterId, name, level, source: "monsterBook", coordinateMissing: true });
+  const cave = { ...fixture.maps["1020000"], id: 1020000, monsterSpawns: [book(130100, "木妖", 4), book(1210100, "肥肥", 7)] };
+  const counts = { 1020000: [[1210100, 9, 0], [130100, 3, 0], [130100, 2, 0]] };
+  const out = run({ upstreamMaps: { ...fixture.maps, 1020000: cave }, spawnCounts: counts });
+  const map = out.maps.find(entry => entry.id === 1020000);
+  assert.deepEqual(map.mobs.map(mob => [mob.n, mob.k, mob.ref]), [["肥肥", 9, 1], ["木妖", 5, 1]]);
+  // 沒給刷怪表照舊數 1
+  const bare = run({ upstreamMaps: { ...fixture.maps, 1020000: cave } }).maps.find(entry => entry.id === 1020000);
+  assert.deepEqual(bare.mobs.map(mob => [mob.n, mob.k, mob.ref]), [["木妖", 1, undefined], ["肥肥", 1, undefined]]);
+  // 有真刷怪點的圖不看刷怪表
+  const real = run({ spawnCounts: { 1020000: [[130100, 99, 0]] } }).maps.find(entry => entry.id === 1020000);
+  assert.equal(real.mobs.find(mob => mob.n === "木妖").k, 7);
+  assert.ok(real.mobs.every(mob => mob.ref === undefined));
+});

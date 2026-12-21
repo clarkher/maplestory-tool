@@ -233,6 +233,8 @@ function main() {
     monsterImageIds: imageIds(path.join(ROOT, "public", "assets", "monster_frames")),
     openRegions: RELEASE.mapRegions,
     heldBackMaps: HELD_BACK_MAPS,
+    // 上游只有圖鑑標註的圖（試煉的洞穴這類），地圖頁的怪數改用合好的刷怪表
+    spawnCounts: spawnTable.spawns,
   });
   report["atlas-maps.json"] = write("atlas-maps.json", atlas.maps);
   report["npcs.json"] = write("npcs.json", atlas.npcs);

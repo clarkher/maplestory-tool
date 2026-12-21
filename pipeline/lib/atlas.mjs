@@ -76,9 +76,12 @@ const EXTRA_SKIP_STREETS = new Set(["隱藏地圖", "航海中"]);
  *   monsterImageIds?: Set<number>,
  *   openRegions: string[],
  *   heldBackMaps: Map<number, string> | Set<number>,
+ *   spawnCounts?: Record<string, Array<[number, number, number]>>,
  * }} input
+ * spawnCounts＝建置合好的刷怪表（lib/spawns.mjs mergeSpawns，台服客戶端優先、沒有才用 v83）：
+ * 上游那張圖只有「怪物圖鑑標註」（沒有刷怪點，試煉的洞穴這類）時，數量改用它，標 ref（前端寫參考舊版資料）。
  */
-export function buildAtlas({ upstreamMaps, mapRecords, graphEdges, portalEdges = {}, items, quests, monsterIds, npcImageIds, monsterImageIds = new Set(), openRegions, heldBackMaps }) {
+export function buildAtlas({ upstreamMaps, mapRecords, graphEdges, portalEdges = {}, items, quests, monsterIds, npcImageIds, monsterImageIds = new Set(), openRegions, heldBackMaps, spawnCounts = {} }) {
   const upstream = new Map();
   for (const raw of Array.isArray(upstreamMaps) ? upstreamMaps : Object.values(upstreamMaps || {})) {
     const id = Number(raw?.id);
@@ -95,7 +98,7 @@ export function buildAtlas({ upstreamMaps, mapRecords, graphEdges, portalEdges =
   let maps;
   for (;;) {
     maps = [...kept.keys()].sort((a, b) => a - b)
-      .map(id => buildMap(id, upstream.get(id), kept, { mapRecords, graphEdges, portalEdges, monsterIds, monsterImageIds }));
+      .map(id => buildMap(id, upstream.get(id), kept, { mapRecords, graphEdges, portalEdges, monsterIds, monsterImageIds, spawnCounts }));
     const next = new Map(maps.filter(map => keepMap(map, mapRecords)).map(map => [map.id, kept.get(map.id)]));
     if (next.size === kept.size) break;
     kept = next;
@@ -132,7 +135,7 @@ function mapName(id, raw, mapRecords) {
   return (!raw.unnamed && raw.name) || mapRecords[String(id)]?.zh || "";
 }
 
-function buildMap(id, raw, kept, { mapRecords, graphEdges, portalEdges, monsterIds, monsterImageIds }) {
+function buildMap(id, raw, kept, { mapRecords, graphEdges, portalEdges, monsterIds, monsterImageIds, spawnCounts = {} }) {
   const record = mapRecords[String(id)] || {};
   const map = {
     id,
@@ -147,7 +150,7 @@ function buildMap(id, raw, kept, { mapRecords, graphEdges, portalEdges, monsterI
   if (bounds && [bounds.left, bounds.top, bounds.width, bounds.height].every(Number.isFinite)) {
     map.b = [bounds.left, bounds.top, bounds.width, bounds.height];
   }
-  map.mobs = groupMobs(raw.monsterSpawns, monsterIds, monsterImageIds);
+  map.mobs = withSpawnCounts(groupMobs(raw.monsterSpawns, monsterIds, monsterImageIds), raw.monsterSpawns, spawnCounts[String(id)]);
   map.npcs = mapNpcs(raw.npcSpawns);
   // graph.json 同一個目的地只留一條邊（帶我去用），每個門的座標要從 portalEdges（doorEdges 算的）補
   const edges = [...(graphEdges[String(id)] || []), ...(portalEdges[String(id)] || [])];
@@ -179,6 +182,21 @@ function groupMobs(spawns, monsterIds, monsterImageIds) {
     mob.p.push([x, y]);
   }
   return [...byId.values()].sort((a, b) => b.k - a.k);
+}
+
+/**
+ * 上游只有「怪物圖鑑標註」（source monsterBook：圖鑑寫這隻怪出現在這張圖，沒有刷怪點、沒有座標）時，
+ * groupMobs 每隻只會數到 1。改用建置的刷怪表（客戶端沒有就是 v83）補數量，標 ref＝1：前端寫「參考舊版資料」。
+ * 2026-12-21 v3.20：試煉的洞穴3 每隻都顯示「1 隻、定時出現」，實際煉獄獵犬 13 隻。
+ * 有任何一筆真正的刷怪點（不是圖鑑標註）就照上游，不混兩份資料。
+ */
+function withSpawnCounts(mobs, spawns, counts) {
+  const bookOnly = (spawns || []).length > 0 && spawns.every(spawn => spawn?.source === "monsterBook");
+  if (!bookOnly || !counts?.length) return mobs;
+  const total = new Map();
+  for (const [mobId, count] of counts) total.set(mobId, (total.get(mobId) || 0) + count);
+  const out = mobs.map(mob => (total.has(mob.id) ? { ...mob, k: total.get(mob.id), ref: 1 } : mob));
+  return out.sort((a, b) => b.k - a.k);
 }
 
 function isNamedNpc(spawn) {
