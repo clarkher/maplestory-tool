@@ -594,6 +594,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "oleumqTOLUk",
     tool: { href: "/guides/xinhuo-1217", text: "薪火改版整理" },
   },
+  {
+    title: "螞蟻洞Ⅳ怎麼去？",
+    summary: "從奇幻村出發 4 段、經過 5 張圖，每段走哪個門。",
+    publishAt: "2026-12-22T04:00:00.000Z",
+    main: "cg4-KYYE2QE",
+    shorts: "ipPzc7XPDd4",
+    tool: { href: "/go?to=105050300&from=105040300", text: "地圖導航" },
+  },
+  {
+    title: "黑色小雪球在哪打？",
+    summary: "最多在尖銳的絕壁Ⅱ（9 個刷怪點），一共出現在 3 張圖。",
+    publishAt: "2026-12-22T11:00:00.000Z",
+    main: "Pv9x8LirlAE",
+    shorts: "Z2pNSkT0sZM",
+    tool: { href: "/db/monsters/5130105", text: "黑色小雪球資料" },
+  },
+  {
+    title: "混種石巨人在哪打？",
+    summary: "最多在巨人之林（21 個刷怪點），一共出現在 3 張圖。",
+    publishAt: "2026-12-22T01:00:00.000Z",
+    shorts: "ZcVq9z1BPnI",
+    tool: { href: "/db/monsters/5150000", text: "混種石巨人資料" },
+  },
+  {
+    title: "樹林底層怎麼去？",
+    summary: "從魔法森林出發 3 段、經過 4 張圖，每段走哪個門。",
+    publishAt: "2026-12-22T13:00:00.000Z",
+    shorts: "BQPnZVuxhJ4",
+    tool: { href: "/go?to=100040110&from=101000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
