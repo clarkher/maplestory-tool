@@ -39,9 +39,9 @@ test("還沒開放的城鎮（水世界）的店不列，玩家去不了", () =>
   assert.equal(shopRows([shop], context), undefined);
 });
 
-test("地區開了、但官方還沒開的圖（廢礦後半部，map-names.mjs 的 HELD_BACK_MAPS）的店也不列", () => {
+test("廢礦後半部 12/17 開放後（map-names.mjs 的 HELD_BACK_MAPS 清空），那裡的店照常列", () => {
   const shop = npcShop({ maps: [{ id: 211042200, name: "試煉的洞穴3", unnamed: false, regionName: "廢礦" }] });
-  assert.equal(shopRows([shop], { ...context, openRegions: [...context.openRegions, "廢礦"] }), undefined);
+  assert.ok(shopRows([shop], { ...context, openRegions: [...context.openRegions, "廢礦"] }));
 });
 
 test("有名字但地區還沒開放的店也不列", () => {

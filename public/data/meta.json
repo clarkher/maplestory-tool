@@ -6,7 +6,7 @@
   "ingest": {
     "origin": "upstream",
     "ref": "https://github.com/morrisrrrrrrr-svg/morrisrrrrrrr-svg.github.io.git",
-    "fetchedAt": "2026-11-18T01:52:39.248Z"
+    "fetchedAt": "2026-12-21T10:45:17.133Z"
   },
   "parts": {
     "data.js": {
@@ -70,12 +70,11 @@
     "note": "客戶端資產含未開放內容，本站只保留已開放的部分：地圖要有中文名而且所在地區已開放，任務與職業以等級上限與轉職階段判斷。"
   },
   "heldBackRegions": {
-    "廢礦（官方只開前半部）": 7,
     "日本": 1
   },
   "spawnSource": {
     "client": 274,
-    "v83": 2
+    "v83": 8
   },
   "assumptions": {
     "defaultRespawnSeconds": 7,
@@ -84,24 +83,24 @@
     "routeNote": "路線來自客戶端傳送門資料。跨大陸需搭乘遊戲內交通工具，會標成獨立一步。"
   },
   "counts": {
-    "monsters": 113,
+    "monsters": 127,
     "items": 14082,
     "quests": 526,
     "skills": 238,
     "maps": 5884,
-    "mapsWithChineseName": 375,
+    "mapsWithChineseName": 382,
     "portalEdges": 4042,
     "towns": 343,
     "regions": 40,
     "walkableAreas": 4046,
-    "trainingMaps": 272,
-    "farmableItems": 1377,
+    "trainingMaps": 278,
+    "farmableItems": 1411,
     "buyQuests": 100
   },
   "coverage": {
-    "monstersWithSpawnData": 103,
-    "monstersWithoutSpawnData": 10,
+    "monstersWithSpawnData": 107,
+    "monstersWithoutSpawnData": 20,
     "largestWalkableArea": 294
   },
-  "builtAt": "2026-11-18T02:08:53.359Z"
+  "builtAt": "2026-12-21T10:49:06.814Z"
 }

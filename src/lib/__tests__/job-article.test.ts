@@ -1087,7 +1087,8 @@ describe("src/data/job-articles/ 的真檔全部要過", () => {
     expect(() => splitArticles(entries, { ...data, guides: {} }, openMaps)).not.toThrow();
     // 現在的資料全部過
     expect(splitArticles(entries, data, openMaps).broken).toEqual([]);
-  }, 120_000);
+    // 整套文章驗四次：v3.20 試煉洞窟多了 14 隻怪、文章多了 8 段，這台 4 核電腦量到 128～153 秒，120 秒不夠
+  }, 300_000);
 
   it("審查列的實例：骷髏士官從資料拿掉、黃色雨傘拿掉、骷髏犬打不中，230 這篇都不會過", async () => {
     const actual = await vi.importActual<typeof import("@/lib/static-data")>("@/lib/static-data");

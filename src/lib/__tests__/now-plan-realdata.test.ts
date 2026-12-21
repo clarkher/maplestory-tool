@@ -531,6 +531,9 @@ describe("真資料：冰雪峽谷Ⅱ的傑夫（NPC 傳送到尖銳的絕壁Ⅰ
     211040700, // 危險的絕壁
     211041100, 211041200, 211041300, 211041400, // 亡者之林Ⅰ～Ⅳ
     211041500, 211041600, 211041700, 211041800, // 廢棄礦坑Ⅰ～Ⅳ
+    // 12/17 薪火開放的廢礦後半部（v3.20）：一樣從廢棄礦坑Ⅳ往下走，也要過傑夫
+    211041900, // 火山通道
+    211042000, 211042100, 211042200, 211042101, // 試煉的洞穴1～3、洞穴裡的小洞穴
   ];
   const walkable = (map: number, level?: number) => townRoute(map, graph, maps, nearestTown, false, level).hops !== undefined;
   /** 只有過傑夫才到得了的練功圖：不看等級走得到、49 等走不到 */
@@ -542,23 +545,23 @@ describe("真資料：冰雪峽谷Ⅱ的傑夫（NPC 傳送到尖銳的絕壁Ⅰ
     combo.pick?.kind === "map" ? [combo.pick.option.map, combo.pick.alt?.map ?? 0]
       : combo.pick?.kind === "pq" ? [combo.pick.alt?.map ?? 0] : [];
 
-  it("尖銳的絕壁到廢棄礦坑Ⅳ 16 張：從冰原雪域走得到，但要 50 等（49 等沒有城鎮路線）", () => {
+  it("尖銳的絕壁到廢棄礦坑Ⅳ 16 張＋12/17 開放的火山通道、試煉的洞穴 5 張：從冰原雪域走得到，但要 50 等（49 等沒有城鎮路線）", () => {
     expect([...gated].sort()).toEqual([...SIXTEEN].sort());
     expect(SIXTEEN.filter(map => !walkable(map, 50))).toEqual([]);
     expect(townRoute(211040300, graph, maps, nearestTown, false, 50).town).toBe(211000000);
   });
 
-  it("maps.json 標了要 50 等的練功圖就是這 16 張（打怪練功頁照它擋）", () => {
+  it("maps.json 標了要 50 等的練功圖就是這 21 張（打怪練功頁照它擋）", () => {
     const marked = read<TrainingRow[]>("training.json").map(row => row.m).filter(map => maps[String(map)]?.g !== undefined);
     expect([...marked].sort()).toEqual([...SIXTEEN].sort());
     expect(SIXTEEN.filter(map => maps[String(map)]?.g !== 50)).toEqual([]);
   });
 
-  it("49 等以下的主推跟備案都不推這 16 張", () => {
+  it("49 等以下的主推跟備案都不推這 21 張", () => {
     expectNone("49 等以下推到要找傑夫的圖", combos.filter(combo => combo.level < 50 && picked(combo).some(map => gated.includes(map))).map(combo => combo.tag));
   });
 
-  it("49 等以下，升級路線你在的那段不給「去」到這 16 張；50 等起給得出來（以前整區走不到，從來不給）", () => {
+  it("49 等以下，升級路線你在的那段不給「去」到這 21 張；50 等起給得出來（以前整區走不到，從來不給）", () => {
     expectNone("49 等以下的「去」帶到要找傑夫的圖", combos.filter(combo => combo.level < 50 && combo.activeGo.some(map => gated.includes(map))).map(combo => combo.tag));
     expect(combos.some(combo => combo.level >= 50 && combo.activeGo.some(map => gated.includes(map)))).toBe(true);
   });
