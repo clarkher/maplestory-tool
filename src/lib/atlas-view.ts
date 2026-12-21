@@ -30,8 +30,12 @@ export function levelRange(mobs: AtlasMap["mobs"]): string | undefined {
   return min === max ? `${min} 等` : `${min}～${max} 等`;
 }
 
-/** 數量下面的小字：野王上游沒有位置（定時出現），其他怪是刷怪點數＝同時在場 */
-export function mobCountNote(mob: Pick<AtlasMap["mobs"][number], "p">): string {
+/**
+ * 數量下面的小字：野王上游沒有位置（定時出現），其他怪是刷怪點數＝同時在場。
+ * ref：台服客戶端只標了「這張圖有這隻怪」、數量是舊版資料補的（試煉的洞穴這類，v3.20）
+ */
+export function mobCountNote(mob: Pick<AtlasMap["mobs"][number], "p" | "ref">): string {
+  if (mob.ref) return "同時在場・參考舊版資料";
   return mob.p.length ? "同時在場" : "定時出現";
 }
 

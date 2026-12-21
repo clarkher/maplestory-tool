@@ -2058,6 +2058,25 @@
           "verified": "tw"
         },
         {
+          "levelFrom": 55,
+          "levelTo": 60,
+          "kind": "solo",
+          "mapName": "藍光庭園 II 藍獨角獅",
+          "mapId": 200010131,
+          "mobs": [
+            {
+              "name": "藍獨角獅",
+              "id": 5120003,
+              "lv": 53
+            }
+          ],
+          "why": "練功測速：57 等 51,391。（站上練功測速的玩家實測，單練、扣掉加倍券的 10 分鐘經驗；每個數字都只有 1 筆，裝備不同差很多，當參考）",
+          "sources": [
+            "https://maplehelper.tw/plan/speed"
+          ],
+          "verified": "tw"
+        },
+        {
           "levelFrom": 70,
           "levelTo": 83,
           "kind": "solo",
@@ -3466,6 +3485,31 @@
             "https://forum.gamer.com.tw/C.php?bsn=85994&snA=2270",
             "https://forum.gamer.com.tw/C.php?bsn=85994&snA=1291",
             "https://forum.gamer.com.tw/C.php?bsn=85994&snA=2294"
+          ],
+          "verified": "tw",
+          "current": true
+        },
+        {
+          "levelFrom": 80,
+          "levelTo": 85,
+          "kind": "solo",
+          "mapName": "第1軍營 骷髏士兵、骷髏士官",
+          "mapId": 101030110,
+          "mobs": [
+            {
+              "name": "骷髏士兵",
+              "id": 5150001,
+              "lv": 57
+            },
+            {
+              "name": "骷髏士官",
+              "id": 6230602,
+              "lv": 63
+            }
+          ],
+          "why": "練功測速：82 等 62,721。（站上練功測速的玩家實測，單練、扣掉加倍券的 10 分鐘經驗；每個數字都只有 1 筆，裝備不同差很多，當參考）",
+          "sources": [
+            "https://maplehelper.tw/plan/speed"
           ],
           "verified": "tw",
           "current": true

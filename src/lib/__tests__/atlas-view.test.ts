@@ -341,4 +341,8 @@ describe("mobCountNote", () => {
     expect(mobCountNote({ p: [[10, 20]] })).toBe("同時在場");
     expect(mobCountNote({ p: [] })).toBe("定時出現");
   });
+
+  it("數量是舊版資料補的（客戶端只有圖鑑標註）寫參考舊版資料", () => {
+    expect(mobCountNote({ p: [], ref: 1 })).toBe("同時在場・參考舊版資料");
+  });
 });
