@@ -594,6 +594,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "oleumqTOLUk",
     tool: { href: "/guides/xinhuo-1217", text: "薪火改版整理" },
   },
+  {
+    title: "遺跡發掘地Ⅱ怎麼去？",
+    summary: "從勇士之村出發 7 段、經過 8 張圖，每段走哪個門。",
+    publishAt: "2026-12-23T04:00:00.000Z",
+    main: "oEv0aA4mYZE",
+    shorts: "ZPVcDa0Lvjs",
+    tool: { href: "/go?to=101030102&from=102000000", text: "地圖導航" },
+  },
+  {
+    title: "小獵犬在哪打？",
+    summary: "最多在洞穴裡的小洞穴（19 個刷怪點），一共出現在 4 張圖。",
+    publishAt: "2026-12-23T11:00:00.000Z",
+    main: "-iVKQqpneso",
+    shorts: "mPP_swJUz8E",
+    tool: { href: "/db/monsters/4230108", text: "小獵犬資料" },
+  },
+  {
+    title: "火精靈在哪打？",
+    summary: "最多在試煉的洞穴3（9 個刷怪點），一共出現在 3 張圖。",
+    publishAt: "2026-12-23T01:00:00.000Z",
+    shorts: "ENaUhTCRtFU",
+    tool: { href: "/db/monsters/5100002", text: "火精靈資料" },
+  },
+  {
+    title: "猴子沼澤地Ⅰ怎麼去？",
+    summary: "從墮落城市出發 6 段、經過 7 張圖，每段走哪個門。",
+    publishAt: "2026-12-23T13:00:00.000Z",
+    shorts: "q6sjt4qYMOM",
+    tool: { href: "/go?to=107000401&from=103000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
