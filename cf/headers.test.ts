@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CACHE_HEADERS } from "../cache-headers.mjs";
-import { CF_HEADERS, toHeadersFile, trimItemPageFiles } from "../scripts/cf/build.mjs";
+import { HTML_ONLY_KINDS as LINK_KINDS } from "../src/lib/html-only";
+import { CF_HEADERS, HTML_ONLY_KINDS, toHeadersFile, trimHtmlOnlyPages } from "../scripts/cf/build.mjs";
 
 describe("快取規則轉成 Cloudflare _headers", () => {
   const file = toHeadersFile(CACHE_HEADERS);
@@ -31,7 +32,7 @@ describe("快取規則轉成 Cloudflare _headers", () => {
   });
 });
 
-describe("trimItemPageFiles：道具頁只留 html", () => {
+describe("trimHtmlOnlyPages：道具、任務、NPC 頁只留 html", () => {
   it("刪編號的 txt 跟資料夾，留 html 跟清單頁自己的檔", () => {
     const out = mkdtempSync(join(tmpdir(), "item-trim-"));
     const items = join(out, "db", "items");
@@ -43,9 +44,13 @@ describe("trimItemPageFiles：道具頁只留 html", () => {
     writeFileSync(join(items, "__next._full.txt"), "x");
     writeFileSync(join(items, "__next.db", "a.txt"), "x");
     writeFileSync(join(out, "db", "items.html"), "x");
-    expect(trimItemPageFiles(out)).toBe(1);
+    expect(trimHtmlOnlyPages(out, "items")).toBe(1);
     expect(readdirSync(items).sort()).toEqual(["123.html", "__next._full.txt", "__next.db"]);
     expect(readdirSync(join(out, "db"))).toContain("items.html");
     rmSync(out, { recursive: true, force: true });
+  });
+
+  it("建置刪檔的清單跟連結元件用的是同一份（不一樣的話連過去會 404）", () => {
+    expect(HTML_ONLY_KINDS).toEqual([...LINK_KINDS]);
   });
 });

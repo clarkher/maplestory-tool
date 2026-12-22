@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/PageLink";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DbBrowser, DetailCard, Section, StatGrid, type DbEntry } from "@/components/DbBrowser";
 import { FilterTag } from "@/components/FilterTag";

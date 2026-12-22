@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/PageLink";
 import { isArenaJob } from "@/lib/arena/jobs";
 import { monsterImage } from "@/lib/asset-paths";
 import { formatNumber } from "@/lib/format";

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/PageLink";
 import { itemImage, mapName, npcImage } from "@/lib/data";
 import { payText, preLines, rewardSummary } from "@/lib/format";
 import { itemChipHref } from "@/lib/item-page";
@@ -221,11 +221,9 @@ export function ItemChips({
     <ul className="flex flex-wrap gap-1.5">
       {rows.map((row, index) => {
         const href = itemChipHref(row.id, { itemPages, linkToFarm });
-        // 道具單獨頁只留 html，next/link 預先載入會 404，用一般連結整頁載入（同 SeoLinks）
-        const Anchor = href.startsWith("/db/items/") ? "a" : Link;
         return (
         <li key={`${row.id}-${index}`}>
-          <Anchor
+          <Link
             href={href}
             className="inline-flex items-center gap-1 rounded-md bg-[color:var(--paper-deep)] py-1 pl-1 pr-2.5 transition-colors hover:bg-[color:var(--maple-wash)]"
             title={href.startsWith("/plan/farm") ? "看這個道具去哪打" : undefined}
@@ -241,7 +239,7 @@ export function ItemChips({
             {"job" in row && row.job ? (
               <span className="rounded bg-[color:var(--gold-wash)] px-1.5 text-[10px] font-bold text-[color:var(--gold)]">職業限定</span>
             ) : null}
-          </Anchor>
+          </Link>
         </li>
         );
       })}

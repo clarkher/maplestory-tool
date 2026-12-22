@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/PageLink";
 import type { QuestStep, StepSeg } from "@/lib/quest-steps";
 
 /**
@@ -49,13 +49,6 @@ const linkClass = "font-bold underline decoration-[color:var(--ink-faint)] under
 
 function Seg({ seg }: { seg: StepSeg }) {
   if (typeof seg === "string") return seg;
-  if (seg.href.startsWith("/db/items/")) {
-    return (
-      <a href={seg.href} className={linkClass}>
-        {seg.t}
-      </a>
-    );
-  }
   return (
     <Link href={seg.href} className={linkClass}>
       {seg.t}
