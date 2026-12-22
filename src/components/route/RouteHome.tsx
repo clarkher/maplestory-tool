@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/PageLink";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronRight } from "@/components/Icons";
 import { LoadingBlock } from "@/components/PlanShell";
@@ -18,7 +18,7 @@ import { bandOf, bandsFor, isIslandMap } from "@/lib/route-planner";
 import type { Monster } from "@/lib/types";
 import { useVisitState } from "@/lib/visit-state";
 import { track } from "@/lib/analytics";
-import { AvatarShowcase } from "./AvatarShowcase";
+import { ArenaCard, AvatarShowcase } from "./AvatarShowcase";
 import { CalcPickCard } from "./CalcPickCard";
 import { CharacterBar } from "./CharacterBar";
 import { GearCard } from "./GearCard";
@@ -198,6 +198,7 @@ export function RouteHome({ articles = [] }: { articles?: readonly ArticleEntry[
       {/* 存過角色的人：輪播放角色列下面，主推卡才不會被推走；硬重新整理還沒讀到角色時先佔位不顯示（跟入口卡同一招） */}
       {ready ? <AvatarShowcase /> : null}
       {loaded ? null : <AvatarShowcase className="hidden invisible [[data-profile=saved]_&]:block" />}
+      <ArenaCard />
       {/* 萬聖節（v1.19）、未來視（v1.68）、公會徽章（v1.82）的入口收成一張清單（v1.97 A 第 3 輪） */}
       <HomeLinks pending={!loaded} />
 

@@ -53,6 +53,14 @@ describe("Cloudflare Worker 分流", () => {
     expect(await (await handle(request, { ASSETS: fetcher("assets") })).text()).toBe("assets /assets/items/1302020.png");
   });
 
+  it("練功場的圖（/arena/*）也走道具圖 Worker；練功場頁面照舊在主站（v3.21）", async () => {
+    const env = { ASSETS: fetcher("assets"), ITEMS: fetcher("items") };
+    expect(await (await handle(new Request("https://maplehelper.tw/arena/map.webp"), env)).text()).toBe("items /arena/map.webp");
+    expect(await (await handle(new Request("https://maplehelper.tw/plan/arena"), env)).text()).toBe("assets /plan/arena");
+    const text = fs.readFileSync(path.resolve("wrangler.jsonc"), "utf8");
+    expect(text.match(/"run_worker_first": \[[^\]]*"\/arena\/\*"/g)).toHaveLength(2);
+  });
+
   it("分享預覽圖（/og/*）轉給預覽圖 Worker；沒綁就退回靜態檔（v2.31）", async () => {
     const request = new Request("https://maplehelper.tw/og/db/monsters/1210102.jpg");
     expect(await (await handle(request, { ASSETS: fetcher("assets"), OG: fetcher("og") })).text()).toBe("og /og/db/monsters/1210102.jpg");

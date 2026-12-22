@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/PageLink";
 import { notFound } from "next/navigation";
 import { SeoBars, SeoLinks, SeoPage, SeoSection, SeoStats } from "@/components/SeoPage";
 import { mapHref } from "@/lib/atlas-view";

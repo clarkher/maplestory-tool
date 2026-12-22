@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/PageLink";
 import { useLayoutEffect, useRef, useState } from "react";
 import { RouteIcon } from "@/components/Icons";
 import { GoButton } from "@/components/PlanShell";

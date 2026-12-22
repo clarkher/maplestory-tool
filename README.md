@@ -53,7 +53,7 @@
 
 「地圖＋NPC 圖鑑」（`/db/maps`、`/db/maps/<id>`、`/db/npcs`、`/db/npcs/<id>`，v1.24）：查資料的兩個分頁加單筆頁。地圖頁是整張地圖畫面，上面標怪物圓點（同時在場幾隻）、NPC、傳送門，下面列怪物、NPC、門通往；NPC 頁寫在哪、賣什麼（標參考舊版資料）、任務。只收已開放的地圖；資料在 `public/data/atlas-maps.json`、`atlas-index.json`、`npcs.json`，畫面圖在 `public/assets/map_renders/`。怪物卡、任務卡、`/go` 的「看這張圖」都連得進來。驗收：`node scripts/verify/atlas-shot.mjs <網址，預設 http://localhost:9303> [輸出]`（埠 9304，沒過 exit 1，見 [scripts/verify/README.md](scripts/verify/README.md)）。
 
-「道具單獨頁」（`/db/items/<id>`，v1.54，11/05 拍板 A）：查得到來源的一般道具才出頁（規則 `src/lib/item-page.ts`，時裝、現金、查不到來源的不出），給搜尋引擎跟分享用；`?id=` 卡片行為不動。為了省 Cloudflare 檔案額度，建置時每頁只留 html（`trimItemPageFiles`），所以連過去一律用一般連結 `<a>`，不能用 `next/link`（預先載入會 404）。任務單獨頁的道具膠囊也連過去（v1.58，`itemPages`）；任務工具頁照舊留在工具裡。
+「道具單獨頁」（`/db/items/<id>`，v1.54，11/05 拍板 A）：查得到來源的一般道具才出頁（規則 `src/lib/item-page.ts`，時裝、現金、查不到來源的不出），給搜尋引擎跟分享用；`?id=` 卡片行為不動。為了省 Cloudflare 檔案額度，建置時每頁只留 html（`trimHtmlOnlyPages`；v3.23 起任務、NPC 單獨頁也是），沒有預先載入用的檔，所以會連到 `/db` 單獨頁的地方一律用 `components/PageLink`（會自己換成一般連結），直接用 `next/link` 會 404；要多一種就加進 `src/lib/html-only.ts`。任務單獨頁的道具膠囊也連過去（v1.58，`itemPages`）；任務工具頁照舊留在工具裡。
 
 地圖頁的標題跟開頭那段話（v1.51）：搜尋字有不少是「○○怎麼去」，所以路線寫在最前面（`mapRouteText`，跟 `/go` 同一套路線）。寫不出路線的圖（城鎮自己、走不到）標題不寫「怎麼去」。
 
@@ -425,7 +425,7 @@ Vercel 免費方案不能商用（要放 AdSense），Pro 一個月 US$20；改�
   其他全是靜態檔（不算 Worker 請求次數）。網路位址從 `cf-connecting-ip` 換成 handler 讀的 `x-forwarded-for`。
 - **道具圖拆出去**：免費方案一個 Worker 版本最多 20,000 檔，道具圖約 1.7 萬張放另一個只有靜態檔的 Worker（`cf/items.wrangler.jsonc`，
   檔案在 `.cf-items/`），網址不變。測試機經 service binding 轉；正式網域要加路由 `maplehelper.tw/assets/items/*` 直接打那個 Worker
-  （路由的 Worker 比自訂網域先跑），不然每張圖都算一次 Worker 請求（免費一天 10 萬次）。11/02 量到 `out/` 15,743 檔，超過 19,500 建置會失敗。
+  （路由的 Worker 比自訂網域先跑），不然每張圖都算一次 Worker 請求（免費一天 10 萬次）。11/02 量到 `out/` 15,743 檔，超過 19,500 建置會失敗。12/22 是 19,478 檔，v3.23 任務、NPC 頁只留 html 後約 15,970 檔；練功場的圖（`public/arena`）跟道具圖一起放道具那支 Worker（`/arena/*`）。
 - **每頁自己的分享預覽圖（v2.31）**：全站預設 `public/og.jpg`（AI 重畫的菇菇村＋真的怪、紙娃娃，底圖 `scripts/og/bg.jpg`）。
   單筆資料頁、職業頁、改版頁、攻略專區、`withOpenGraph` 包的工具頁，`og:image` 指 `/og/<頁面路徑>.jpg`（`src/lib/seo.ts` 的 `ogImages`）；
   攻略文照舊用自己的主圖。`npm run build:cf` 建完、道具圖搬走前跑 `scripts/og/build-og.mjs`：掃 `out/` 每頁 html 的 og 標籤，
@@ -698,7 +698,7 @@ GA4 資源「楓谷幫手 maplehelper.tw」，追蹤 ID `G-B0T3VGC7F2`（`src/li
 | `boss_room_create` | 野王計時開房間 | — |
 | `boss_room_join` | 加入房間 | `via`（code 打代碼／link 點連結） |
 | `avatar_download` | 紙娃娃按「下載」 | `gender`（男／女） |
-| `avatar_showcase_click` | 首頁紙娃娃輪播：點角色、按「抽一套」、右邊那格「去簽名」；入口清單點「做公會徽章」 | `target`（look 點角色／draw 抽一套／rename 名字變怪物（v2.53）／guild 做公會徽章，v1.97 起在入口清單） |
+| `avatar_showcase_click` | 首頁紙娃娃輪播：點角色、按「抽一套」、右邊那格「去簽名」；入口清單點「做公會徽章」 | `target`（look 點角色／draw 抽一套／rename 名字變怪物（v2.53）／arena 練功場（v3.21）／guild 做公會徽章，v1.97 起在入口清單） |
 | `guild_download` | 公會徽章按「下載」 | — |
 | `guild_random` | 公會徽章按「隨機一個」 | — |
 | `donate_click` | 贊助（v2.22）：頁尾「贊助楓谷幫手」、攻略文結尾小卡「贊助」（進 /support）；/support 按付款按鈕 | `placement`（footer／guide_end／support_page）、`method`（ecpay／linepay；page＝只是進 /support）。轉換率＝`method` 是 ecpay／linepay 的次數 ÷ 同期間工作階段；有沒有真的付錢 GA 量不到，看綠界／LINE Pay 後台，報數字兩個分開寫 |
@@ -707,6 +707,10 @@ GA4 資源「楓谷幫手 maplehelper.tw」，追蹤 ID `G-B0T3VGC7F2`（`src/li
 | `rename_start` | 名字變怪物（v2.44）：NPC 問要不要登錄名冊時按「接受」 | — |
 | `rename_result` | 名字變怪物自己寫的那輪演完、出結果（點分享連結看別人那輪不送） | `result`（怪物 id；配不出來是 `poop`）、`score`（像度 0–99） |
 | `rename_share` | 名字變怪物按分享那幾顆之一（v2.60 起攤開、多一顆大的；v2.74 起大顆是影片） | `via`（video 大顆發影片到社群、電腦跟 App 內建瀏覽器是下載影片（v2.74 前是第二排的存影片）／send 傳連結給朋友（v2.74 前是大顆；錄不了影片的手機還是大顆）／link 複製連結／image 存圖）。v2.74 前後的 video、send 位置不一樣，不要直接比；有沒有真的發出去量不到 |
+| `arena_gear` | 練功場（v3.21）改了裝備數值、技能、怪（停 1.5 秒） | `job`、`level`、`level_band`、`monster` |
+| `arena_start` | 練功場開始一場 | `job`、`level`、`level_band`、`skill`、`monster`（怪物 id）、`look`（default 預設／mine 自己的紙娃娃／random 隨機） |
+| `arena_finish` | 練功場打完 60 秒、出成績卡。「開打 → 打完」＝`arena_finish` ÷ `arena_start` | `job`、`level`、`level_band`、`monster`、`kills`、`damage` |
+| `arena_share` | 練功場成績卡按「傳給朋友」「存成圖」（手機系統分享要真的送出才算） | `method`（share／copy_link／image_share、image_download 存成圖，v3.24）、`job`、`level`、`level_band` |
 | `share` | 野王計時複製房間連結、練功測速複製／下載分享圖、紙娃娃、公會徽章分享 | `page`（boss／speed／avatar／guild）、`method`（野王計時、紙娃娃、公會徽章 copy_link 複製連結；紙娃娃、公會徽章 share 系統分享（只有手機、平板；電腦一律 copy_link）；練功測速 copy_image／download_image） |
 
 外連點擊、捲動、網頁瀏覽（含查資料 `?id=` 換網址）由 GA「加強型評估」自動收，不另外埋。

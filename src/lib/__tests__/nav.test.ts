@@ -27,14 +27,15 @@ describe("導覽列哪一顆亮", () => {
   });
 
   it("電腦版順序：攻略排我的路線後面，地圖導航、查資料在最後", () => {
-    expect(NAV.map(item => item.label)).toEqual(["我的路線", "攻略", "算傷害", "練功測速", "楓幣匯率", "未來視", "楓葉衝卷", "地圖導航", "查資料"]);
+    expect(NAV.map(item => item.label)).toEqual(["我的路線", "攻略", "算傷害", "練功場", "練功測速", "楓幣匯率", "未來視", "楓葉衝卷", "地圖導航", "查資料"]);
     expect(NAV.find(item => item.label === "攻略")?.href).toBe("/guides");
     expect(NAV.find(item => item.label === "地圖導航")?.href).toBe("/go");
   });
 
   it("算傷害、練功測速、楓幣匯率、未來視照舊只在電腦版，在自己那頁亮自己", () => {
-    expect(NAV.filter(item => item.desktopOnly).map(item => item.label)).toEqual(["算傷害", "練功測速", "楓幣匯率", "未來視", "楓葉衝卷"]);
+    expect(NAV.filter(item => item.desktopOnly).map(item => item.label)).toEqual(["算傷害", "練功場", "練功測速", "楓幣匯率", "未來視", "楓葉衝卷"]);
     expect(activeNav("/plan/damage")).toBe("算傷害");
+    expect(activeNav("/plan/arena")).toBe("練功場");
     expect(activeNav("/plan/speed")).toBe("練功測速");
     expect(activeNav("/price/fx")).toBe("楓幣匯率");
     expect(activeNav("/future")).toBe("未來視");

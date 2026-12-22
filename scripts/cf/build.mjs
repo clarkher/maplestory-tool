@@ -58,20 +58,22 @@ function countFiles(dir) {
   return n;
 }
 
+/** 只留 html 的單獨頁：跟 src/lib/html-only.ts 的 HTML_ONLY_KINDS 同一份（cf/headers.test.ts 會對） */
+export const HTML_ONLY_KINDS = ["items", "quests", "npcs"];
+
 /**
- * 道具單獨頁只留 html：一頁本來 5 個檔（txt、__next 分段），1,843 頁會吃掉快 1 萬個額度。
- * 連到這些頁的地方都用一般連結整頁載入，用不到分段。清單頁自己的 __next 檔不動。回傳處理了幾頁。
+ * 道具（v1.54）、任務、NPC（v3.23）的單獨頁只留 html：一頁本來 5 個檔（txt、__next 分段），全留會超過一版 2 萬檔。
+ * 連到這些頁的地方都用 components/PageLink（一般連結整頁載入），用不到分段。清單頁自己的 __next 檔不動。回傳處理了幾頁。
  */
-export function trimItemPageFiles(outDir) {
-  const dir = join(outDir, "db", "items");
+export function trimHtmlOnlyPages(outDir, kind) {
+  const dir = join(outDir, "db", kind);
   let pages = 0;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.isDirectory() && /^\d+$/.test(entry.name)) {
-      rmSync(join(dir, entry.name), { recursive: true, force: true });
-      pages += 1;
-    } else if (/^\d+\.txt$/.test(entry.name)) {
-      rmSync(join(dir, entry.name), { force: true });
-    }
+    if (!entry.name.endsWith(".html")) continue;
+    const id = entry.name.slice(0, -".html".length);
+    rmSync(join(dir, id), { recursive: true, force: true });
+    rmSync(join(dir, `${id}.txt`), { force: true });
+    pages += 1;
   }
   return pages;
 }
@@ -95,8 +97,7 @@ async function main() {
   }
   if (status !== 0) process.exit(status ?? 1);
 
-  const trimmed = trimItemPageFiles(OUT);
-  console.log(`[build:cf] 道具單獨頁 ${trimmed} 頁只留 html`);
+  for (const kind of HTML_ONLY_KINDS) console.log(`[build:cf] /db/${kind} ${trimHtmlOnlyPages(OUT, kind)} 頁只留 html`);
   const og = await buildOgImages(OUT);
   console.log(`[build:cf] 分享預覽圖 ${og} 張`);
   rmSync(OG_OUT, { recursive: true, force: true });
@@ -105,9 +106,11 @@ async function main() {
   rmSync(ITEMS_OUT, { recursive: true, force: true });
   mkdirSync(join(ITEMS_OUT, "assets"), { recursive: true });
   renameSync(join(OUT, "assets", "items"), join(ITEMS_OUT, "assets", "items"));
+  // 練功場的圖（v3.21）也放道具那支：主站的檔案數快滿了
+  renameSync(join(OUT, "arena"), join(ITEMS_OUT, "arena"));
   // 測試機（APP_ENV 不是 production）整站叫搜尋引擎別收，不然 workers.dev 的網址會跟正式網域搶收錄（Vercel 的預覽網址是它自己擋的）
   writeFileSync(join(OUT, "_headers"), toHeadersFile(CF_HEADERS, { noindex: env.APP_ENV !== "production" }));
-  writeFileSync(join(ITEMS_OUT, "_headers"), toHeadersFile(CACHE_HEADERS.filter(rule => rule.source.startsWith("/assets/"))));
+  writeFileSync(join(ITEMS_OUT, "_headers"), toHeadersFile(CACHE_HEADERS.filter(rule => /^\/(assets|arena)\//.test(rule.source))));
   // 預覽圖只給分享、爬蟲抓，內容跟著頁面標題變：快取一天就好
   writeFileSync(join(OG_OUT, "_headers"), "/og/*\n  Cache-Control: public, max-age=86400\n");
 

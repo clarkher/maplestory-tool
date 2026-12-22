@@ -2,7 +2,7 @@
 // Cloudflare 上的楓谷幫手：網頁全是 out/ 的靜態檔（Cloudflare 直接回，不算 Worker 請求次數），
 // 只有 wrangler.jsonc 的 run_worker_first 列的路徑會跑進來：
 //  - /api/*：直接 import src/app/api 的 route handler（跟 Vercel 上同一份程式）
-//  - /assets/items/*：道具圖在另一個 Worker（一版 2 萬檔上限拆出去的），經 service binding 轉過去。
+//  - /assets/items/*、/arena/*（練功場的圖）：道具圖在另一個 Worker（一版 2 萬檔上限拆出去的），經 service binding 轉過去。
 //    正式網域改走路由直接打到那個 Worker，不經過這裡（這裡每張圖都算一次請求）
 //  - /og/*：每頁的分享預覽圖（v2.31，約 3,600 張）也放不下，在 maplehelper-og Worker，經 service binding 轉過去。
 //    只有分享、爬蟲會抓，量很小，不另外開路由
@@ -65,7 +65,7 @@ function withClientIp(request: Request): Request {
 
 export async function handle(request: Request, env: Env, routes = ROUTES): Promise<Response> {
   const { pathname } = new URL(request.url);
-  if (pathname.startsWith("/assets/items/")) return env.ITEMS ? env.ITEMS.fetch(request) : env.ASSETS.fetch(request);
+  if (pathname.startsWith("/assets/items/") || pathname.startsWith("/arena/")) return env.ITEMS ? env.ITEMS.fetch(request) : env.ASSETS.fetch(request);
   if (pathname.startsWith("/og/")) return env.OG ? env.OG.fetch(request) : env.ASSETS.fetch(request);
   const path = pathname.replace(/\/$/, "");
   const route = routes[path];

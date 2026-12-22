@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/PageLink";
 import { notFound } from "next/navigation";
 import { OpenUntil } from "@/components/atlas/OpenUntil";
 import { AtlasCard, PlaceRows, QuestRows, ShopRows } from "@/components/atlas/rows";

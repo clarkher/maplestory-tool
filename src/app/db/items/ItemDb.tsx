@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/PageLink";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { Chip } from "@/components/route/bits";
 import { hasItemPage, itemPagePath } from "@/lib/item-page";
@@ -269,7 +269,7 @@ function ItemDetail({
   });
 
   return (
-    <DetailCard pageHref={hasPage ? itemPagePath(item.id) : undefined} pageLabel="看哪些怪會掉、哪裡買、哪些任務要用" pageFullLoad>
+    <DetailCard pageHref={hasPage ? itemPagePath(item.id) : undefined} pageLabel="看哪些怪會掉、哪裡買、哪些任務要用">
       <header className="flex items-start gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={itemImage(item.id)} alt="" width={48} height={48} className="size-12 object-contain" />

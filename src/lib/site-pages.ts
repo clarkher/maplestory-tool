@@ -12,6 +12,7 @@ export const SITE_PAGES: SitePage[] = [
   { path: "/plan/bundle", name: "任務打包", what: "要跑同一張圖的任務併成一趟，數量加總", priority: 0.9 },
   { path: "/plan/buy", name: "拍賣買齊就能交的任務", what: "不用打怪、買齊東西直接交的任務", priority: 0.8 },
   { path: "/plan/damage", name: "傷害計算機", what: "算技能每一下多少、打怪幾下打死，兩套點法並排比", priority: 0.8 },
+  { path: "/plan/arena", name: "練功場", what: "填自己的裝備數值，在網頁操控角色打怪 60 秒，看每下多痛、幾次打死、10 分鐘多少經驗", priority: 0.8 },
   { path: "/plan/boss", name: "野王計時", what: "打死野王按一下，算每個頻道還要多久重生", priority: 0.7 },
   { path: "/future", name: "未來視", what: "下一版大概何時開、會開什麼，現在該先囤哪些材料（全部標明官方或推估）", priority: 0.8 },
   { path: "/plan/leaf", name: "楓葉武器衝卷規劃器", what: "楓葉商會每天換武器還是卷軸，日曆排好，算最後攻擊衝到幾以上的機會", priority: 0.7 },
