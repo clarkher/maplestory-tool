@@ -594,6 +594,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "oleumqTOLUk",
     tool: { href: "/guides/xinhuo-1217", text: "薪火改版整理" },
   },
+  {
+    title: "森林迷宮II怎麼去？",
+    summary: "從奇幻村出發 2 段、經過 3 張圖，每段走哪個門。",
+    publishAt: "2026-12-19T04:00:00.000Z",
+    main: "aMrBus3Bcrc",
+    shorts: "nGej3kU5PZs",
+    tool: { href: "/go?to=105040302&from=105040300", text: "地圖導航" },
+  },
+  {
+    title: "木面怪人在哪打？",
+    summary: "最多在遺跡發掘地Ⅱ（39 個刷怪點），一共出現在 3 張圖。",
+    publishAt: "2026-12-19T11:00:00.000Z",
+    main: "OZJ7EtJ3sNA",
+    shorts: "JT6wvmI5Hnw",
+    tool: { href: "/db/monsters/2230110", text: "木面怪人資料" },
+  },
+  {
+    title: "小企鵝王在哪打？",
+    summary: "最多在天空之城塔<1層>（21 個刷怪點），一共出現在 3 張圖。",
+    publishAt: "2026-12-19T01:00:00.000Z",
+    shorts: "MX1B_5UO5TU",
+    tool: { href: "/db/monsters/5400000", text: "小企鵝王資料" },
+  },
+  {
+    title: "猴子迷宮I怎麼去？",
+    summary: "從魔法森林出發 4 段、經過 5 張圖，每段走哪個門。",
+    publishAt: "2026-12-19T13:00:00.000Z",
+    shorts: "9WvvJn9_bho",
+    tool: { href: "/go?to=100040102&from=101000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
