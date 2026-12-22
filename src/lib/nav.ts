@@ -18,6 +18,8 @@ export const NAV: NavItem[] = [
   { href: "/guides", label: "攻略", match: ["/guide", "/jobs", "/event", "/updates"] },
   // 排在查資料前面：/plan/damage 先亮這顆，其他 /plan 照舊亮查資料；v1.18 起只在電腦版（手機從查資料進去）
   { href: "/plan/damage", label: "算傷害", match: ["/plan/damage"], desktopOnly: true },
+  // v3.21：練功場（網頁操控角色打怪）；手機導覽列放不下，從首頁卡、查資料、攻略文進去
+  { href: "/plan/arena", label: "練功場", match: ["/plan/arena"], desktopOnly: true },
   // v0.95：要分享遊戲畫面，手機用不了，只在電腦寬度出現（SiteHeader 用 desktopOnly 藏）；同樣要排在查資料前面
   { href: "/plan/speed", label: "練功測速", match: ["/plan/speed"], desktopOnly: true },
   // v1.03：楓幣匯率拉出來（使用者選 A：只在電腦版，手機導覽列放不下，照舊從查資料的「行情」區進去）

@@ -19,7 +19,7 @@ node scripts/verify/<腳本>.mjs <輸出資料夾> <網址> …
 - 環境變數（都在 `config.mjs`）：
   - `CHROME_PATH`：Chrome（或 Edge、Chromium）在哪，預設 `C:/Program Files/Google/Chrome/Application/chrome.exe`。
   - `CHROME_PORT`：DevTools 的埠。命令列有給埠就用命令列的，都沒給就用各支的預設值。
-- **埠不能撞，別的 session 正在跑的也算**：scroll-proof 是 9333，reload-open 是 9363，gear-source-shot 是 9365，build-variants-shot 是 9371，contrast-audit 是 9375，article-calc-link 是 9395，hash-back 是 9373，page-cls 是 9392，back-all 和 card-shot 都是 9347，reload-all 是 9367，damage-shot 是 9383，speed-shot 是 9391，speed-confirm 是 9533，speed-manual 是 9535，scroll-shot 是 9302（本機 dev 用 9301），atlas-shot 是 9304（本機 dev 用 9303），pq-shot 是 9432（本機 dev 用 9431），avatar-shot 是 9382（本機 dev 用 9381），shop-shot 是 9389，fx-shot 是 9481，cf-shot 是 9493（v1.33 Cloudflare 搬家，本機 wrangler dev 用 8791），cf-segments 是 9497，article-layout 是 9499，article-page 是 9503，job-road-shot 是 9507，future-shot 是 9511，nav-fit 是 9513，go-door-shot 是 9541，guild-shot 是 9621（本機 dev 用 9620），rename-shot 是 9631（本機 dev 用 3473），rename-touch 是 9633（本機 dev 用 3473），rename-video 是 9635（本機 dev 用 3473），updates-shot 是 9526（本機 start 用 9525），
+- **埠不能撞，別的 session 正在跑的也算**：scroll-proof 是 9333，reload-open 是 9363，gear-source-shot 是 9365，build-variants-shot 是 9371，contrast-audit 是 9375，article-calc-link 是 9395，hash-back 是 9373，page-cls 是 9392，back-all 和 card-shot 都是 9347，reload-all 是 9367，damage-shot 是 9383，speed-shot 是 9391，speed-confirm 是 9533，speed-manual 是 9535，scroll-shot 是 9302（本機 dev 用 9301），atlas-shot 是 9304（本機 dev 用 9303），pq-shot 是 9432（本機 dev 用 9431），avatar-shot 是 9382（本機 dev 用 9381），shop-shot 是 9389，fx-shot 是 9481，cf-shot 是 9493（v1.33 Cloudflare 搬家，本機 wrangler dev 用 8791），cf-segments 是 9497，article-layout 是 9499，article-page 是 9503，job-road-shot 是 9507，future-shot 是 9511，nav-fit 是 9513，go-door-shot 是 9541，guild-shot 是 9621（本機 dev 用 9620），arena-shot 是 9641、9642（本機 dev 用 3000），rename-shot 是 9631（本機 dev 用 3473），rename-touch 是 9633（本機 dev 用 3473），rename-video 是 9635（本機 dev 用 3473），updates-shot 是 9526（本機 start 用 9525），
   border-* 和 home-first-frame 在 9400–9799 隨機挑。埠被佔走時，腳本會連進別人的 Chrome、操作別人的分頁。
   不確定就用埠參數或 `CHROME_PORT` 指定沒人用的埠（先 `netstat -ano | findstr :<埠>` 看一下有沒有人在用）。
 - **在 Git Bash 裡跑**：`/plan/farm` 這種斜線開頭的參數會被自動改成 Windows 路徑。例如 back-all 的「只跑某頁」
@@ -708,6 +708,17 @@ node scripts/verify/guild-shot.mjs [網址，預設 http://localhost:9620] [輸�
 - 比對位置用 `data-stage`、`data-actual`、`data-layer`、`data-tab`、`data-cat`、`data-swatch`、`data-cell`、`data-on`，改版面時這幾個屬性要留著。
 - 驗過抓得到：把 `cellStyle` 的 x 改成 `-(colour)`、下載改成抹糊，13 項紅 6 項（2026-11-08）。本機 dev 已編譯過約 35 秒。
 - 輸出：`guild-375.png`、`guild-mark-tab.png`、`guild-dark.png`、`guild-home.png`、`results.json`。
+
+#### `arena-shot.mjs`：練功場 `/plan/arena`（v3.21，埠 9641、9642）
+
+```bash
+node scripts/verify/arena-shot.mjs [網址，預設 http://localhost:3000] [輸出] [DevTools 埠，預設 9641]
+```
+
+- 電腦（鍵盤）跟手機（觸控、CPU 慢 4 倍、擋掉 maplestory.io）同時各打完一場 60 秒，整支約 90 秒；只跑一邊用 `ARENA_ONLY=desk` 或 `phone`。
+- 各職業的畫面、真紙娃娃、首頁卡：`arena-jobs.mjs`（埠 9643，約 60 秒；`ARENA_PART=1`、`2` 可以分兩邊同時跑，埠要不同）。
+- 存檔與連結（攻略連結、朋友連結不蓋掉自己的、換職業記得住、橫放）：`arena-store.mjs`（埠 9647，約 40 秒）。
+- 量每秒幾格時電腦不要同時跑別的重活，不然會低估。圖、地形、角色用 `node scripts/arena-assets.mjs <暫存資料夾>` 重抓。
 
 #### `rename-shot.mjs`：名字變怪物 `/plan/rename`（v2.44，埠 9631）
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isArenaJob } from "@/lib/arena/jobs";
 import { monsterImage } from "@/lib/asset-paths";
 import { formatNumber } from "@/lib/format";
 import type { GuideCard } from "@/lib/guide-catalog";
@@ -386,7 +387,12 @@ export function JobArticleView({
                 <p>公式是舊版玩家整理，經典版沒驗證。HP、防禦、經驗來自遊戲客戶端資料。下數是平均值，沒算 MISS 跟怪的密度；不 MISS 寫 {table.from} 的代表一進這段就打得中，寫「超過 {table.to} 等」的是到 {table.to} 等還不保證打中，會有 MISS。</p>
               </div>
             </Fold>
-            <SeoLinks links={[{ href: articleDamageHref(table), text: "開計算機改成自己的數值" }]} />
+            <SeoLinks
+              links={[
+                { href: articleDamageHref(table), text: "開計算機改成自己的數值" },
+                ...(isArenaJob(table.job) ? [{ href: `/plan/arena?job=${table.job}&level=${table.midLevel}`, text: "進練功場，自己操控打打看" }] : []),
+              ]}
+            />
           </section>
 
           <AdSlot unit="article" />

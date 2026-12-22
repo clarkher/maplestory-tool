@@ -24,6 +24,7 @@ const TOOLS = [
   { href: "/plan/boss", title: "野王計時", lead: "打死就記，算哪個頻道快出了，可以開房間跟隊友一起記", image: "/assets/monster_frames/6130101.png" },
   { href: "/future", title: "未來視", lead: "下一版大概何時開、會開什麼，現在該先囤哪些材料", image: "/assets/items/4031348.png" },
   { href: "/plan/damage", title: "傷害計算機", lead: "兩套點法、兩把武器並排，看打怪差多少、哪些怪一下打得死", image: "/assets/skills/4001344.png" },
+  { href: "/plan/arena", title: "練功場", lead: "填你的裝備，直接操控角色打怪 60 秒，看多痛、打死幾隻", image: "/assets/monster_frames/1210103.png" },
   { href: "/plan/quest", title: "現在能接的任務", lead: "這個等級接得到的全部任務，快過期的排前面", image: "/assets/npcs/1012100.png" },
   { href: "/plan/farm", title: "想要的東西去哪打", lead: "勾幾樣道具，排出一趟收最多的地圖", image: "/assets/items/4000013.png" },
   { href: "/plan/bundle", title: "任務打包", lead: "要跑同一張圖的任務併成一趟，數量直接加總", image: "/assets/items/2000000.png" },

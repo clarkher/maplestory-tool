@@ -331,3 +331,16 @@ body {
     animation: none;
   }
 }
+
+/* 滿版的頁（練功場）：main 的左右留白、最大寬度拿掉，遊戲畫面貼齊導覽列跟螢幕兩邊 */
+main:has(> [data-full-bleed]) {
+  max-width: none;
+  padding-inline: 0;
+  padding-top: 0;
+}
+
+/* 練功場疊在遊戲畫面上的深色底（分數、按鍵提示、螢幕按鈕）：畫面不跟白天／夜晚換色，字固定白 */
+.hud {
+  background: rgb(28 18 12 / 0.8);
+  color: #fff;
+}

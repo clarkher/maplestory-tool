@@ -1,0 +1,36 @@
+/** 練功場一場的成績 */
+import { ROUND_SECONDS, type Stats } from "./world";
+
+export type Run = { job: number; level: number; monsterId: number; weaponId: number | null; power: number | null } & Omit<Stats, "casts">;
+
+export const runKey = (run: Run) => `${run.job}-${run.level}-${run.monsterId}`;
+export const betterRun = (a: Run, b: Run) => a.kills > b.kills || (a.kills === b.kills && a.damage > b.damage);
+
+const NUMBERS = ["job", "level", "monsterId", "damage", "kills", "exp", "best", "landed"] as const;
+export function isRun(value: unknown): value is Run {
+  if (typeof value !== "object" || value === null) return false;
+  const run = value as Record<string, unknown>;
+  return NUMBERS.every(key => typeof run[key] === "number" && Number.isFinite(run[key]) && (run[key] as number) >= 0);
+}
+
+/** 平均幾次打死；一隻都沒打死回 null */
+export const usesPerKill = (run: Run) => (run.kills > 0 ? run.landed / run.kills : null);
+
+/** 照這速度打 10 分鐘：多少經驗、占這一級升級經驗幾 %（滿等 null） */
+export function tenMinutes(run: Run, expToNext: number[]): { exp: number; percent: number | null } {
+  const exp = run.exp * (600 / ROUND_SECONDS);
+  const need = expToNext[run.level];
+  return { exp, percent: need ? (exp / need) * 100 : null };
+}
+
+/** 「比上一場多打死 6 隻，總傷害多 18%」；一模一樣寫「跟上一場一樣」 */
+export function compareText(now: Run, last: Run | null): string | null {
+  if (!last) return null;
+  const kills = now.kills - last.kills;
+  const percent = last.damage > 0 ? Math.round((now.damage / last.damage - 1) * 100) : 0;
+  const parts = [
+    kills ? `${kills > 0 ? "多" : "少"}打死 ${Math.abs(kills)} 隻` : null,
+    percent ? `總傷害${percent > 0 ? "多" : "少"} ${Math.abs(percent)}%` : null,
+  ].filter(Boolean);
+  return parts.length ? `比上一場${parts.join("，")}` : "跟上一場差不多";
+}
