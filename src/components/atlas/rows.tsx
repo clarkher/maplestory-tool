@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/PageLink";
 import { itemImage, monsterImage, npcImage } from "@/lib/asset-paths";
 import { mobColor, mobCountNote, type ShopLine } from "@/lib/atlas-view";
 import type { AtlasMap, AtlasNpc } from "@/lib/types";
@@ -121,16 +121,14 @@ export function PlaceRows({ places }: { places: { id: number; n: string; sub?: s
 }
 
 function ShopRow({ line, name, href }: { line: ShopLine; name: string; href: string }) {
-  // 道具單獨頁只留 html，next/link 預先載入會 404，用一般連結整頁載入
-  const Anchor = href.startsWith("/db/items/") ? "a" : Link;
   const body = (
     <div className={`${row} py-1.5`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={itemImage(line.id)} alt="" width={32} height={32} loading="lazy" className="size-8 shrink-0 object-contain [image-rendering:pixelated]" />
       <div className="min-w-0 flex-1">
-        <Anchor href={href} className="text-sm font-extrabold hover:text-[color:var(--maple)]">
+        <Link href={href} className="text-sm font-extrabold hover:text-[color:var(--maple)]">
           {name}
-        </Anchor>
+        </Link>
         <div className="flex flex-wrap items-center gap-1.5 text-xs ink-soft">
           {line.s}
           {line.until ? <Chip tone="maple">活動限定・到 {line.until}</Chip> : null}

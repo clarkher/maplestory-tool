@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/PageLink";
 import { useState, useSyncExternalStore } from "react";
 import { ChevronRight } from "@/components/Icons";
 import { itemImage } from "@/lib/asset-paths";

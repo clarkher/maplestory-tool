@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/PageLink";
 import { cardDate } from "@/lib/guide-catalog";
 import type { GuideCard } from "@/lib/guide-catalog";
 import { SOURCE_LABEL, type Block, type GuideDoc, type Inline } from "@/lib/guide-markdown";

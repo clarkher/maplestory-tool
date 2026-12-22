@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/PageLink";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown } from "@/components/Icons";
 import { GoButton } from "@/components/PlanShell";
