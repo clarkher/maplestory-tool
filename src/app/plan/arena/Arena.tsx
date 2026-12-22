@@ -11,21 +11,22 @@ import { useBaseData, useGuides } from "@/app/plan/damage/DamageCalculator";
 import { readSessionText } from "@/app/plan/avatar/useSessionText";
 import { jobParams, track, trackSettled } from "@/lib/analytics";
 import { itemImage, skillImage } from "@/lib/asset-paths";
-import { arenaConfig, changeLevel, heroKey, monsterOf, resultOf, startState } from "@/lib/arena/config";
+import { arenaConfig, arenaMobs, changeLevel, heroKey, monsterOf, resultOf, startState } from "@/lib/arena/config";
 import { arenaProfile, clampJobLevel, isArenaJob } from "@/lib/arena/jobs";
-import { DEFAULT_KEYS, keyLabel, readKeys, saveKeys, type Keys } from "@/lib/arena/keys";
+import { defaultKeys, keyLabel, readKeys, saveKeys, type Keys } from "@/lib/arena/keys";
 import { armed, loadLook } from "@/lib/arena/look";
 import type { Run } from "@/lib/arena/score";
 import { parseShare, shareHash, type Shared } from "@/lib/arena/share";
 import sprites from "@/lib/arena/sprites.gen.json";
-import { readArena, rememberRun, saveArena, type Mode } from "@/lib/arena/store";
+import { readArena, rememberRun, saveArena, saveChoice, type Mode } from "@/lib/arena/store";
 import type { Stats } from "@/lib/arena/world";
 import { defaultOutfit, outfitQuery, parseOutfit, type Outfit } from "@/lib/avatar/outfit";
 import { randomOutfit } from "@/lib/avatar/random";
 import { characterUrl } from "@/lib/avatar/render";
 import type { AvatarData } from "@/lib/avatar/types";
 import { localStore, recallJob } from "@/lib/damage-store";
-import { withLeafWeapons, type CalcData, type CalcState } from "@/lib/damage-view";
+import { accuracyText } from "@/app/plan/damage/parts";
+import { levelNoticeText, withLeafWeapons, type CalcData, type CalcState } from "@/lib/damage-view";
 import { loadAvatar } from "@/lib/data";
 import { jobOption } from "@/lib/jobs";
 import { useStoredProfile } from "@/lib/profile";
@@ -39,6 +40,7 @@ const HEROES = sprites.heroes as unknown as Record<string, HeroInfo>;
 const MOBS = sprites.mobs as unknown as Record<string, HeroInfo & { top: number }>;
 const HERO_KEYS = Object.keys(HEROES);
 const LOOK_KEY = "ms-arena-look";
+const MINE_KEY = "ms-arena-mine";
 
 /** 存著的造型（kind.網址參數）；存不進去、讀不到都當預設 */
 function readLook(): { kind: LookKind; query: string } {
@@ -50,13 +52,24 @@ function readLook(): { kind: LookKind; query: string } {
   }
   return { kind: "default", query: "" };
 }
-function saveLook(kind: LookKind, query: string): void {
+function readMine(): string | null {
   try {
-    localStorage.setItem(LOOK_KEY, `${kind}|${query}`);
+    return localStorage.getItem(MINE_KEY);
+  } catch {
+    return null;
+  }
+}
+const saveLook = (kind: LookKind, query: string) => saveText(LOOK_KEY, `${kind}|${query}`);
+function saveText(key: string, text: string): void {
+  try {
+    localStorage.setItem(key, text);
   } catch {
     // 這次有效就好
   }
 }
+
+/** 朋友連結處理完就從網址拿掉，重新整理才不會又問一次 */
+const clearHash = () => window.history.replaceState(null, "", window.location.pathname + window.location.search);
 
 export function Arena() {
   const { base, failed } = useBaseData();
@@ -69,7 +82,7 @@ export function Arena() {
 }
 
 function Frame({ children }: { children: React.ReactNode }) {
-  return <div className="flex h-[calc(100svh-var(--header-h))] min-h-[320px] items-center justify-center bg-[#8fd0f5]">{children}</div>;
+  return <div className="flex h-[calc(100svh-var(--header-h))] min-h-[240px] items-center justify-center bg-[#8fd0f5]">{children}</div>;
 }
 export function ArenaLoading() {
   return <Frame><p role="status" className="text-[15px] font-bold text-[#2a1b12]">練功場準備中…</p></Frame>;
@@ -83,16 +96,19 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
     const code = Number(params.get("job"));
     return isArenaJob(code) && jobOption(code) ? { job: code, level: clampJobLevel(code, Number(params.get("level"))) } : null;
   });
+  // 這個職業存過別的等級：先照連結的等級打，不寫進存檔（免得衝卷、能力值被預設蓋掉）
+  const trial = !!link && !!saved.jobs[link.job] && saved.jobs[link.job].groups[0].level !== link.level;
   const [job, setJob] = useState(link?.job ?? saved.job ?? start.job);
   const [level, setLevel] = useState(link?.level ?? start.level);
-  const [edits, setEdits] = useState(() => (link && saved.jobs[link.job]?.groups[0].level !== link.level ? Object.fromEntries(Object.entries(saved.jobs).filter(([key]) => key !== String(link.job))) : saved.jobs));
+  const [edits, setEdits] = useState(() => (trial ? Object.fromEntries(Object.entries(saved.jobs).filter(([key]) => key !== String(link!.job))) : saved.jobs));
   const [mode, setMode] = useState<Mode>(saved.mode);
-  const [keys, setKeys] = useState<Keys>(DEFAULT_KEYS);
-  const [note, setNote] = useState(saved.job === null && !link ? start.note : null);
+  const [keys, setKeys] = useState<Keys>(defaultKeys);
+  const [note, setNote] = useState(trial ? `先照攻略的 ${link!.level} 等打，不會蓋掉你存的` : saved.job === null && !link ? start.note : null);
   // 朋友傳來的連結：先問要不要用他的數值，不直接蓋掉自己的
   const [invite, setInvite] = useState<Shared | null>(() => parseShare(window.location.hash));
   const [friend, setFriend] = useState<Shared | null>(null);
-  const [borrowed, setBorrowed] = useState(false);
+  /** 現在的數值不是自己存的：朋友的，或攻略連結帶的等級 */
+  const [borrowed, setBorrowed] = useState<"friend" | "link" | null>(trial ? "link" : null);
 
   const [phase, setPhase] = useState<Phase>("ready");
   const [round, setRound] = useState(0);
@@ -101,6 +117,19 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
   const [outcome, setOutcome] = useState<Outcome | null>(null);
 
   useEffect(() => setKeys(readKeys()), []);
+  // 同一個分頁再貼一次朋友的連結：網址只有 # 後面變，頁面不會重開
+  useEffect(() => {
+    const again = () => {
+      const shared = parseShare(window.location.hash);
+      if (!shared) return;
+      setInvite(shared);
+      setTab(null);
+      setOutcome(null);
+      setPhase("ready");
+    };
+    window.addEventListener("hashchange", again);
+    return () => window.removeEventListener("hashchange", again);
+  }, []);
 
   const guides = useGuides(job);
   const data: CalcData | null = useMemo(() => (guides ? withLeafWeapons({ ...base, guides }) : null), [base, guides]);
@@ -133,6 +162,7 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
     if (phase === "done") setPhase("ready");
     setTab(next);
   };
+  const lookKind = useRef<LookKind>("default");
   const begin = useCallback(() => {
     (document.activeElement as HTMLElement | null)?.blur();
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -141,7 +171,7 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
     setInvite(null);
     setRound(value => value + 1);
     setPhase("run");
-    if (state) track("arena_start", { ...jobParams(state.shared.job, state.groups[0].level), skill: state.shared.skillId, monster: String(state.shared.monsterId) });
+    if (state) track("arena_start", { ...jobParams(state.shared.job, state.groups[0].level), skill: state.shared.skillId, monster: String(state.shared.monsterId), look: lookKind.current });
   }, [state]);
 
   const weapon = kept?.data.gear.weapons.find(entry => entry.id === kept.state.groups[0].weaponId);
@@ -155,22 +185,28 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
   const title = kept ? `${jobOption(shownJob)?.name ?? ""} ${kept.state.groups[0].level} 等・${weapon?.n ?? ""}・${skill?.n ?? "普通攻擊"}` : "";
 
   const look = useLook(search, shownJob, weaponType, weapon?.id ?? null, tab === "look");
+  useEffect(() => {
+    lookKind.current = look.kind;
+  }, [look.kind]);
 
   const done = useCallback(
     (stats: Stats, shot: string | null) => {
       if (!kept || !monster) return;
       const [group] = kept.state.groups;
       const run: Run = { job: kept.state.shared.job, level: group.level, monsterId: monster.id, weaponId: group.weaponId, power: group.weaponAtk, damage: stats.damage, kills: stats.kills, exp: stats.exp, best: stats.best, landed: stats.landed };
-      const memory = rememberRun(localStore(), run);
-      setOutcome({ run, ...memory, shot, title, mob: monster.n, href: `${window.location.origin}/plan/arena${shareHash(kept.state, run)}` });
+      const memory = rememberRun(localStore(), run, !borrowed);
+      const bestWeapon = kept.data.gear.weapons.find(entry => entry.id === memory.best.weaponId)?.n;
+      const versus = result?.ok ? result.vs : null;
+      setOutcome({ run, ...memory, shot, title, mob: monster.n, bestWith: bestWeapon ? `（${bestWeapon}${memory.best.power === null ? "" : `，攻擊 ${memory.best.power}`}）` : "", accuracy: versus ? accuracyText(versus.accuracy, versus.accuracyKind) : "", href: `${window.location.origin}/plan/arena${shareHash(kept.state, run)}` });
       setPhase("done");
       track("arena_finish", { ...jobParams(run.job, run.level), monster: monster.n, kills: run.kills, damage: run.damage });
     },
-    [kept, monster, title],
+    [kept, monster, title, result, borrowed],
   );
 
   const acceptInvite = (shared: Shared) => {
-    setBorrowed(true);
+    setBorrowed("friend");
+    clearHash();
     setFriend(shared);
     setEdits(old => ({ ...old, [shared.run.job]: shared.state }));
     setLevel(shared.run.level);
@@ -179,14 +215,40 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
     setNote("現在用的是朋友的數值，不會蓋掉你存的");
   };
   const returnMine = () => {
-    setBorrowed(false);
+    setBorrowed(null);
     const mine = readArena(localStore());
     setEdits(mine.jobs);
-    setJob(mine.job ?? start.job);
+    if (borrowed === "friend") setJob(mine.job ?? start.job);
     setLevel(start.level);
     setNote(null);
     setPhase("ready");
     setOutcome(null);
+  };
+  // 連結被改壞（那個職業拿不了那把武器）：換回自己的，不要寫「朋友的數值」實際打自己的
+  if (borrowed === "friend" && reason) {
+    returnMine();
+    setNote("朋友的連結有問題，先用你自己的");
+  }
+  const keepMine = (shared: Shared) => {
+    clearHash();
+    setFriend(shared);
+    setInvite(null);
+    // 同一種怪才比得起來：換成朋友打的那隻
+    if (data && state && state.shared.monsterId !== shared.run.monsterId && arenaMobs(data.monsters, state.shared.skillId).some(entry => entry.id === shared.run.monsterId)) store({ ...state, shared: { ...state.shared, monsterId: shared.run.monsterId } }, mode);
+  };
+  /** 換職業：下次打開還在這個職業；借來的數值到此為止，之後改的照常存 */
+  const pickJob = (next: number) => {
+    const now = state?.groups[0].level ?? level;
+    const own = borrowed ? readArena(localStore()).jobs : edits;
+    if (borrowed) setEdits(own);
+    setBorrowed(null);
+    setLevel(now);
+    setJob(next);
+    setNote(own[next] ? null : levelNoticeText(next, now));
+    setPhase("ready");
+    setOutcome(null);
+    setBefore(null);
+    saveChoice(localStore(), { job: next });
   };
   const compare = friend && outcome && friend.run.monsterId === outcome.run.monsterId ? friend.run : null;
   const hints: Array<[string, string]> = [[`${keyLabel(keys.left[0])} ${keyLabel(keys.right[0])}`, "走"], [keyLabel(keys.jump[0]), "跳"], [keyLabel(keys.attack[0]), "攻擊"], [`${keyLabel(keys.down[0])}＋${keyLabel(keys.jump[0])}`, "下平台"]];
@@ -214,14 +276,14 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
         </div>
       ) : null}
       {phase === "ready" && tab === null ? (
-        <div className="absolute inset-x-3 top-[24%] flex justify-center">
-          <div className="w-full max-w-[400px] rounded-[var(--radius-card)] bg-[color:var(--paper)] p-4 text-center">
+        <div className="absolute inset-x-3 top-[24%] flex justify-center [@media(max-height:460px)]:inset-y-2 [@media(max-height:460px)]:overflow-y-auto">
+          <div className="my-auto w-full max-w-[400px] rounded-[var(--radius-card)] bg-[color:var(--paper)] p-4 text-center">
             {invite ? (
               <>
                 <p className="text-[19px] font-black leading-snug">朋友 60 秒打死 {invite.run.kills} 隻{base.monsters.find(entry => entry.id === invite.run.monsterId)?.n}</p>
                 <p className="mt-0.5 text-[13px] font-bold ink-soft">{jobOption(invite.run.job)?.name} {invite.run.level} 等，最痛一下 {invite.run.best.toLocaleString()}</p>
                 <button type="button" onClick={() => acceptInvite(invite)} className="mt-3 w-full rounded-md bg-[color:var(--maple)] py-3 text-[16px] font-black text-[color:var(--on-accent)]">用他的數值打打看</button>
-                <button type="button" onClick={() => { setFriend(invite); setInvite(null); }} className="mt-2 w-full rounded-md border border-[color:var(--paper-edge)] py-2.5 text-[15px] font-bold">用我自己的</button>
+                <button type="button" onClick={() => keepMine(invite)} className="mt-2 w-full rounded-md border border-[color:var(--paper-edge)] py-2.5 text-[15px] font-bold">用我自己的</button>
               </>
             ) : (
               <>
@@ -241,8 +303,8 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
           {tab === "gear" ? (
             <GearTab
               data={data} job={job} state={state} result={result} before={before} mode={mode} pending={!data} note={note ?? reason}
-              onMode={next => { setMode(next); if (state && !borrowed) saveArena(localStore(), state, next); }}
-              onJob={next => { setLevel(state?.groups[0].level ?? level); setJob(next); setNote(null); setPhase("ready"); setBefore(null); }}
+              onMode={next => { setMode(next); saveChoice(localStore(), { mode: next }); }}
+              onJob={pickJob}
               onLevel={next => { if (data && state) store(changeLevel(data, state, next), mode); }}
               onState={next => store(next, mode)}
               onReset={() => { if (data && state) store(startState(data, job, state.groups[0].level, null, null), mode); }}
@@ -261,25 +323,32 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
 
 /** 外觀：選哪一種、那套的圖載到沒。先用預設造型開打，紙娃娃 11 格全到才換上去 */
 function useLook(search: string, job: number, type: string, weaponId: number | null, wanted: boolean) {
-  const [choice, setChoice] = useState<{ kind: LookKind; query: string }>(() => {
+  const [choice, setChoice] = useState<{ kind: LookKind; query: string; tries?: number }>(() => {
     const params = new URLSearchParams(search);
     // 紙娃娃頁按「穿這套去打怪」過來（?look=1&…）
     if (!params.has("look")) return readLook();
     params.delete("look");
     return { kind: "mine", query: params.toString() };
   });
-  const [mine] = useState(() => (choice.kind === "mine" ? choice.query : readSessionText("avatar:last")));
+  // 自己配的那套另外記一份：改選預設或隨機以後，隔天還選得回來
+  const [mine] = useState(() => (choice.kind === "mine" ? choice.query : readSessionText("avatar:last") ?? readMine()));
+  useEffect(() => {
+    if (mine) saveText(MINE_KEY, mine);
+    // 讀完就從網址拿掉，重新整理才不會蓋掉後來選的造型
+    if (new URLSearchParams(window.location.search).has("look")) window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+  }, [mine]);
   const [data, setData] = useState<AvatarData | null>(null);
   const [ready, setReady] = useState<{ key: string; sheet: Sheet | null } | null>(null);
+  const [noData, setNoData] = useState(false);
   const needed = choice.kind !== "default" || wanted;
   useEffect(() => {
     if (!needed || data) return;
     let cancelled = false;
-    loadAvatar().then(value => !cancelled && setData(value), () => {});
+    loadAvatar().then(value => !cancelled && setData(value), () => !cancelled && setNoData(true));
     return () => {
       cancelled = true;
     };
-  }, [needed, data]);
+  }, [needed, data, choice.tries]);
   useEffect(() => saveLook(choice.kind, choice.query), [choice]);
 
   const dress = useCallback((query: string): Outfit | null => (data ? armed(parseOutfit(new URLSearchParams(query), data), data, weaponId, type) : null), [data, weaponId, type]);
@@ -302,7 +371,7 @@ function useLook(search: string, job: number, type: string, weaponId: number | n
     return () => {
       cancelled = true;
     };
-  }, [key, choice.query, dress, data, type]);
+  }, [key, choice.query, choice.tries, dress, data, type]);
 
   const thumb = (query: string | null) => {
     const outfit = query === null ? null : dress(query);
@@ -313,13 +382,16 @@ function useLook(search: string, job: number, type: string, weaponId: number | n
     kind: choice.kind,
     // 換武器時新的一套還沒到：先用預設造型，免得拿著舊武器
     sheet: key && ready?.key === key ? ready.sheet : null,
-    status: !key ? ("idle" as const) : ready?.key !== key ? ("loading" as const) : ready.sheet ? ("idle" as const) : ("failed" as const),
+    status: !key ? ("idle" as const) : noData && !data ? ("failed" as const) : ready?.key !== key ? ("loading" as const) : ready.sheet ? ("idle" as const) : ("failed" as const),
     thumbs: { mine: thumb(mine), random: choice.kind === "random" ? thumb(choice.query) : null },
     editHref: `/plan/avatar${choice.kind !== "default" && choice.query ? `?${choice.query}` : ""}`,
     pick: (kind: LookKind) => {
+      // 再按一次＝重載
+      setNoData(false);
+      setReady(old => (old?.sheet ? old : null));
       if (kind === "random") {
         if (data) setChoice({ kind, query: outfitQuery(randomOutfit(data, defaultOutfit(gender))) });
-      } else setChoice({ kind, query: kind === "mine" ? mine ?? "" : "" });
+      } else setChoice(old => ({ kind, query: kind === "mine" ? mine ?? "" : "", tries: (old.tries ?? 0) + 1 }));
     },
   };
 }

@@ -1,6 +1,7 @@
 /** 分享連結：/plan/arena#…，數值跟成績都寫在 # 後面，不會送到伺服器。網址誰都能改，讀進來每一格都要夾回範圍 */
 import { BUFFS } from "../damage-skills";
 import type { CalcState } from "../damage-view";
+import { jobOption } from "../jobs";
 import { clampJobLevel, isArenaJob } from "./jobs";
 import type { Run } from "./score";
 
@@ -38,7 +39,7 @@ export function parseShare(hash: string): Shared | null {
   const weaponId = whole(get("w"), 99_999_999);
   const stats = list(get("s")).map(text => whole(text, 999));
   const score = list(get("r")).map(text => whole(text, 9_999_999_999));
-  if (job === null || !isArenaJob(job) || level === null || skillId == null || skillLevel == null || !monsterId || !weaponId) return null;
+  if (job === null || !isArenaJob(job) || !jobOption(job) || level === null || skillId == null || skillLevel == null || !monsterId || !weaponId) return null;
   if (stats.length !== 4 || stats.includes(null) || score.length !== 5 || score.includes(null)) return null;
   const lv = clampJobLevel(job, level);
   const [kills, damage, best, landed, exp] = score as number[];

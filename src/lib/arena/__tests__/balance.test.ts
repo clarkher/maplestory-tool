@@ -17,7 +17,7 @@ it("每個職業的預設，走過去打就有 10 隻以上", () => {
       const cfg = arenaConfig(DATA, state);
       if ("reason" in cfg) throw new Error(cfg.reason);
       let kills = 0;
-      for (const seed of [1, 2]) {
+      for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
         const world = createWorld(cfg, TERRAIN, seed, START);
         while (!world.over) {
           const { player } = world;
@@ -32,7 +32,7 @@ it("每個職業的預設，走過去打就有 10 隻以上", () => {
             down: !!near && near.y > player.y + 40,
           });
         }
-        kills += world.stats.kills / 2;
+        kills += world.stats.kills / 8;
       }
       return { job, level, kills: Math.round(kills), mob: state.shared.monsterId };
     }),

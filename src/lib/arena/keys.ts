@@ -8,6 +8,8 @@ export const ACTIONS: Array<{ key: Action; name: string }> = [
 /** 每個動作 [主要鍵, 第二組]；玩家改的是主要鍵 */
 export type Keys = Record<Action, string[]>;
 export const DEFAULT_KEYS: Keys = { left: ["ArrowLeft"], right: ["ArrowRight"], jump: ["AltLeft", "Space"], attack: ["ControlLeft", "KeyZ"], down: ["ArrowDown"] };
+/** Mac 的 Ctrl＋方向鍵是系統的切桌面，網頁擋不掉：攻擊改成 Z 在前 */
+export const defaultKeys = (mac = typeof navigator !== "undefined" && /Mac/.test(navigator.userAgent)): Keys => (mac ? { ...DEFAULT_KEYS, attack: ["KeyZ", "ControlLeft"] } : DEFAULT_KEYS);
 const KEY = "ms-arena-keys";
 
 /** 瀏覽器或系統要用的鍵不給設 */
@@ -43,9 +45,10 @@ export function parseKeys(raw: string | null): Keys {
 }
 export function readKeys(): Keys {
   try {
-    return parseKeys(localStorage.getItem(KEY));
+    const raw = localStorage.getItem(KEY);
+    return raw ? parseKeys(raw) : defaultKeys();
   } catch {
-    return DEFAULT_KEYS;
+    return defaultKeys();
   }
 }
 export function saveKeys(keys: Keys): void {

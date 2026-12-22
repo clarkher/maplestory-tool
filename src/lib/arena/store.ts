@@ -36,8 +36,15 @@ export function saveArena(storage: Store | null, state: CalcState, mode: Mode): 
   write(storage, "ms-arena", { job: state.shared.job, mode, jobs: { ...readArena(storage).jobs, [state.shared.job]: state } });
 }
 
+/** 只記職業或簡易／複雜，不動數值（換職業、切模式時） */
+export function saveChoice(storage: Store | null, choice: Partial<Pick<ArenaSave, "job" | "mode">>): void {
+  write(storage, "ms-arena", { ...readArena(storage), ...choice });
+}
+
 /** 記一場：回上一場（同職業、等級、怪才拿來比）跟這是不是最好的一場 */
-export function rememberRun(storage: Store | null, run: Run): { last: Run | null; best: Run; isBest: boolean } {
+export function rememberRun(storage: Store | null, run: Run, keep = true): { last: Run | null; best: Run; isBest: boolean } {
+  // keep=false：借別人的數值打的，不混進自己的成績
+  if (!keep) return { last: null, best: run, isBest: true };
   const lasts = record(read(storage, "ms-arena-last"));
   const bests = record(read(storage, "ms-arena-best"));
   const key = runKey(run);

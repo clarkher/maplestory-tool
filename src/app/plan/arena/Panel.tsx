@@ -9,12 +9,12 @@ import { ChoiceGroup } from "@/components/ChoiceGroup";
 import { CloseIcon } from "@/components/Icons";
 import { OPTION_OFF, OPTION_ON } from "@/components/option-style";
 import { Sprite } from "@/components/route/bits";
-import { ACTIONS, DEFAULT_KEYS, isBlocked, keyLabel, rebind, type Action, type Keys } from "@/lib/arena/keys";
+import { ACTIONS, defaultKeys, isBlocked, keyLabel, rebind, type Action, type Keys } from "@/lib/arena/keys";
 import { arenaMobs, arenaSkills, fixState } from "@/lib/arena/config";
 import { ARENA_JOB_GROUPS } from "@/lib/arena/jobs";
 import type { Mode } from "@/lib/arena/store";
 import { BASIC_ATTACK, HEAL } from "@/lib/damage-skills";
-import { computeGroup, damageLinkHref, type CalcData, type CalcState, type GroupResult } from "@/lib/damage-view";
+import { computeGroup, HEAL_ASSUMPTION, damageLinkHref, type CalcData, type CalcState, type GroupResult } from "@/lib/damage-view";
 import { monsterImage, skillImage } from "@/lib/asset-paths";
 import { jobAvatar } from "@/lib/jobs";
 
@@ -41,13 +41,28 @@ export function Panel({ tab, onTab, onClose, onStart, playing, children }: { tab
   return (
     <section aria-label="練功場設定" className="absolute inset-x-0 bottom-0 flex h-[62%] flex-col border-t border-[color:var(--paper-edge)] bg-[color:var(--paper)] md:inset-y-0 md:left-auto md:right-0 md:h-auto md:w-[380px] md:border-l md:border-t-0">
       <div className="flex items-stretch border-b border-[color:var(--paper-edge)]">
-        <div role="tablist" aria-label="設定分頁" className="flex flex-1">
+        <div
+          role="tablist"
+          aria-label="設定分頁"
+          className="flex flex-1"
+          onKeyDown={event => {
+            const way = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+            if (!way) return;
+            event.preventDefault();
+            const list = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')].filter(entry => entry.offsetParent);
+            const next = list[(list.findIndex(entry => entry.getAttribute("aria-selected") === "true") + way + list.length) % list.length];
+            next.focus();
+            next.click();
+          }}
+        >
           {TABS.map(entry => (
             <button
               key={entry.key}
               type="button"
               role="tab"
               aria-selected={tab === entry.key}
+              aria-controls="arena-panel"
+              tabIndex={tab === entry.key ? 0 : -1}
               onClick={() => onTab(entry.key)}
               className={`flex-1 py-3 text-[14px] font-bold ${entry.key === "keys" ? "hidden md:pointer-fine:block" : ""} ${tab === entry.key ? "shadow-[inset_0_-2px_0_var(--maple)]" : "ink-soft hover:text-[color:var(--ink)]"}`}
             >
@@ -57,7 +72,7 @@ export function Panel({ tab, onTab, onClose, onStart, playing, children }: { tab
         </div>
         <button type="button" aria-label={playing ? "關掉設定，回去打" : "關掉設定"} onClick={onClose} className="px-3.5 ink-soft hover:text-[color:var(--ink)]"><CloseIcon size={20} /></button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 py-2.5">{children}</div>
+      <div id="arena-panel" role="tabpanel" aria-label={TABS.find(entry => entry.key === tab)?.name} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 py-2.5">{children}</div>
       <div className="border-t border-[color:var(--paper-edge)] p-3">
         <button type="button" onClick={onStart} className="w-full rounded-md bg-[color:var(--maple)] py-3 text-[16px] font-black text-[color:var(--on-accent)] hover:brightness-110">用這套打 60 秒</button>
       </div>
@@ -131,6 +146,8 @@ export function GearTab({ data, job, state, result, before, mode, pending, note,
             <button type="button" className={PLAIN} onClick={onReset}>照預設重設</button>
             <Link className={PLAIN} href={damageLinkHref(job, group.level, { weapon: group.weaponId, skill: state.shared.skillId, str: group.stats.STR, dex: group.stats.DEX, int: group.stats.INT, luk: group.stats.LUK })}>到傷害計算機比兩把武器</Link>
           </div>
+          {state.shared.skillId === HEAL ? <p className="pb-1 text-[12px] ink-soft">{HEAL_ASSUMPTION}</p> : null}
+          <p className="text-[11px] ink-faint">到計算機要再填一次武器攻擊</p>
           <p className="text-[11px] ink-faint">每個職業的數值都記在這台裝置，下次打開接著測</p>
         </>
       ) : <p className="py-6 text-center text-[14px] ink-soft">整理武器跟技能中…</p>}
@@ -169,6 +186,7 @@ export function MobTab({ data, state, onState }: { data: CalcData | null; state:
   if (!state) return null;
   return (
     <>
+      <p className="mb-2 text-[12px] ink-faint">這張圖是練習用的，怪可以自己換</p>
       {state.shared.skillId === HEAL ? <p className="mb-2 text-[12px] font-bold">群體治癒只打得到不死系的怪</p> : null}
       <ul className="space-y-1.5">
         {list.map(({ monster, result }) => (
@@ -227,7 +245,7 @@ export function KeysTab({ keys, onKeys }: { keys: Keys; onKeys: (keys: Keys) => 
         </Row>
       ))}
       <p role="status" className="min-h-[1.6em] py-1 text-[13px] font-bold">{note}</p>
-      <button type="button" className={PLAIN} onClick={() => { onKeys(DEFAULT_KEYS); setNote("還原成預設的鍵了"); setWaiting(null); }}>還原預設</button>
+      <button type="button" className={PLAIN} onClick={() => { onKeys(defaultKeys()); setNote("還原成預設的鍵了"); setWaiting(null); }}>還原預設</button>
       {ctrl ? <p className="pt-2 text-[12px] ink-faint">用 Ctrl 的時候別同時按 W，瀏覽器會把分頁關掉</p> : null}
     </>
   );

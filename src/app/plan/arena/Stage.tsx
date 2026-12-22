@@ -16,6 +16,7 @@ import { Pad } from "./Pad";
 export type Phase = "ready" | "run" | "done";
 type SheetInfo = Omit<Sheet, "img"> & { src: string };
 const COUNT_SECONDS = 3;
+const typing = (target: EventTarget | null) => target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement;
 const SHOT = { w: 480, h: 216 };
 
 export function Stage({ cfg, hero, look, mob, ammoSrc, fx, keys, phase, round, paused, cover, onDone, children }: {
@@ -174,12 +175,13 @@ export function Stage({ cfg, hero, look, mob, ammoSrc, fx, keys, phase, round, p
     if (!running || paused) return;
     const key = (event: KeyboardEvent) => {
       const { target } = event;
-      if (target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement) return;
+      // 放開鍵一定要收（不然按著走時點進輸入框，角色會一直走）
+      if (event.type === "keydown" && typing(target)) return;
       const action = actionOf(live.current.keys, event.code);
       if (!action) return;
       // 方向鍵捲頁、Alt 叫出瀏覽器選單、空白鍵按到按鈕：都擋掉
-      event.preventDefault();
       if (live.current.away) return;
+      event.preventDefault();
       input.current[action] = event.type === "keydown";
     };
     window.addEventListener("keydown", key);
@@ -190,11 +192,22 @@ export function Stage({ cfg, hero, look, mob, ammoSrc, fx, keys, phase, round, p
     };
   }, [running, paused]);
 
+  // 這一頁都擋 Alt＋左右（瀏覽器的上一頁、下一頁；左 Alt 預設是跳）；打完那一刻還按著的鍵不能按到成績卡的按鈕
+  useEffect(() => {
+    const guard = (event: KeyboardEvent) => {
+      if (typing(event.target)) return;
+      const back = event.altKey && (event.code === "ArrowLeft" || event.code === "ArrowRight");
+      if (back || (event.repeat && live.current.phase === "done" && actionOf(live.current.keys, event.code))) event.preventDefault();
+    };
+    window.addEventListener("keydown", guard);
+    return () => window.removeEventListener("keydown", guard);
+  }, []);
+
   const onPad = useCallback((patch: Partial<Input>) => Object.assign(input.current, patch), []);
   const cells: Array<[string, string, string]> = [["剩下", String(hud.left), "秒"], ["總傷害", hud.damage.toLocaleString(), ""], ["打死", String(hud.kills), "隻"], ["經驗", hud.exp.toLocaleString(), ""]];
   return (
-    <div className="relative h-[calc(100svh-var(--header-h))] min-h-[320px] w-full overflow-hidden bg-[#8fd0f5]" data-arena-phase={phase}>
-      <canvas ref={canvas} role="img" aria-label="練功場：操控角色打怪的畫面" className="absolute inset-0 size-full" />
+    <div className="relative h-[calc(100svh-var(--header-h))] min-h-[240px] w-full overflow-hidden bg-[#8fd0f5]" data-arena-phase={phase}>
+      <canvas ref={canvas} role="img" aria-label="練功場：操控角色打怪的畫面" className={`absolute inset-0 size-full ${running && !paused ? "touch-none" : ""}`} />
       <dl className="absolute left-3 top-3 flex gap-3.5 rounded-lg hud px-3 py-2 sm:left-4 sm:top-4 sm:gap-5 sm:px-4">
         {cells.map(([name, value, unit]) => (
           <div key={name} className={name === "總傷害" ? "hidden min-[420px]:block" : undefined}>

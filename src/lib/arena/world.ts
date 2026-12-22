@@ -156,7 +156,8 @@ export function targetsOf(world: World): Mob[] {
 function cast(world: World): void {
   const { cfg, player } = world;
   const seconds = cfg.ms / 1000;
-  player.attack = seconds;
+  // 上一招多走的零頭（不到一步）算進這一招，平均下來跟計算機的出手時間一樣
+  player.attack += seconds;
   world.stats.casts++;
   const mark = world.stats.casts;
   const targets = targetsOf(world);
@@ -215,7 +216,7 @@ function land(world: World): void {
 
 function movePlayer(world: World, input: Input): void {
   const { player, terrain } = world;
-  player.attack = Math.max(0, player.attack - STEP);
+  player.attack = Math.max(-STEP, player.attack - STEP);
   player.stun = Math.max(0, player.stun - STEP);
   player.safe = Math.max(0, player.safe - STEP);
   const grounded = player.line !== null;
@@ -238,7 +239,7 @@ function movePlayer(world: World, input: Input): void {
     } else player.vy = -JUMP;
     player.line = null;
   }
-  if (input.attack && player.attack === 0 && free) cast(world);
+  if (input.attack && player.attack <= 0 && free) cast(world);
 
   player.x = Math.min(terrain.right, Math.max(terrain.left, player.x + player.vx * STEP));
   if (player.line !== null) {
@@ -289,7 +290,8 @@ function moveMobs(world: World): void {
     }
     const line = terrain.lines[mob.line];
     mob.x += mob.dir * cfg.mob.speed * STEP;
-    if (mob.x < line[0] + 15 || mob.x > line[1] - 15) {
+    if (mob.chase > 0) mob.x = Math.min(line[1] - 15, Math.max(line[0] + 15, mob.x)); // 追到平台邊就站在邊上看著你
+    else if (mob.x < line[0] + 15 || mob.x > line[1] - 15) {
       mob.x = Math.min(line[1] - 15, Math.max(line[0] + 15, mob.x));
       mob.dir = mob.dir === 1 ? -1 : 1;
     }

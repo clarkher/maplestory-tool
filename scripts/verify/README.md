@@ -716,6 +716,8 @@ node scripts/verify/arena-shot.mjs [網址，預設 http://localhost:3000] [輸�
 ```
 
 - 電腦（鍵盤）跟手機（觸控、CPU 慢 4 倍、擋掉 maplestory.io）同時各打完一場 60 秒，整支約 90 秒；只跑一邊用 `ARENA_ONLY=desk` 或 `phone`。
+- 各職業的畫面、真紙娃娃、首頁卡：`arena-jobs.mjs`（埠 9643，約 60 秒；`ARENA_PART=1`、`2` 可以分兩邊同時跑，埠要不同）。
+- 存檔與連結（攻略連結、朋友連結不蓋掉自己的、換職業記得住、橫放）：`arena-store.mjs`（埠 9647，約 40 秒）。
 - 量每秒幾格時電腦不要同時跑別的重活，不然會低估。圖、地形、角色用 `node scripts/arena-assets.mjs <暫存資料夾>` 重抓。
 
 #### `rename-shot.mjs`：名字變怪物 `/plan/rename`（v2.44，埠 9631）
