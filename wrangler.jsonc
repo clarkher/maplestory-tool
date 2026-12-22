@@ -13,7 +13,7 @@
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*", "/assets/items/*", "/og/*"]
+    "run_worker_first": ["/api/*", "/assets/items/*", "/arena/*", "/og/*"]
   },
   "services": [{ "binding": "ITEMS", "service": "maplehelper-items" }, { "binding": "OG", "service": "maplehelper-og" }],
   "vars": { "APP_ENV": "production" },
@@ -28,7 +28,7 @@
         "binding": "ASSETS",
         "html_handling": "auto-trailing-slash",
         "not_found_handling": "404-page",
-        "run_worker_first": ["/api/*", "/assets/items/*", "/og/*"]
+        "run_worker_first": ["/api/*", "/assets/items/*", "/arena/*", "/og/*"]
       },
       "services": [{ "binding": "ITEMS", "service": "maplehelper-items-dev" }, { "binding": "OG", "service": "maplehelper-og-dev" }],
       "vars": { "APP_ENV": "preview" },

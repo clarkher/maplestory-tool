@@ -105,23 +105,28 @@ export function AvatarShowcase({ className = "" }: { className?: string }) {
           </span>
         </Link>
       </section>
-      {/* 練功場（v3.21）：跟著紙娃娃一起搬位置；高度寫死，圖還沒到也不跳 */}
-      <Link
-        href="/plan/arena"
-        prefetch={false}
-        onClick={() => track("avatar_showcase_click", { target: "arena" })}
-        className="mt-3 flex h-[96px] items-center overflow-hidden rounded-[var(--radius-card)] glass sm:h-[120px]"
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/arena/card.webp" alt="" width={480} height={216} loading="lazy" decoding="async" className="h-full w-[42%] shrink-0 object-cover sm:w-[270px]" />
-        <span className="flex min-w-0 flex-1 items-center justify-between gap-2 px-3 sm:px-4">
-          <span className="min-w-0 text-[15px] font-black leading-snug sm:text-[17px]">
-            練功場
-            <span className="block text-[13px] font-medium leading-snug ink-soft">填你的裝備，操控角色打 60 秒，看多痛</span>
-          </span>
-          <span className="inline-flex min-h-11 shrink-0 items-center rounded-md bg-[color:var(--maple)] px-3.5 text-[15px] font-black text-[color:var(--on-accent)] sm:px-5">去打</span>
-        </span>
-      </Link>
     </div>
+  );
+}
+
+/** 練功場入口（v3.21）：放在「選職業」下面，不能擠到上面（手機第一屏要按得到職業）；高度寫死，圖還沒到也不跳 */
+export function ArenaCard() {
+  return (
+    <Link
+      href="/plan/arena"
+      prefetch={false}
+      onClick={() => track("avatar_showcase_click", { target: "arena" })}
+      className="flex h-[96px] items-center overflow-hidden rounded-[var(--radius-card)] glass sm:h-[120px]"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/arena/card.webp" alt="" width={480} height={216} loading="lazy" decoding="async" className="h-full w-[42%] shrink-0 object-cover sm:w-[270px]" />
+      <span className="flex min-w-0 flex-1 items-center justify-between gap-2 px-3 sm:px-4">
+        <span className="min-w-0 text-[15px] font-black leading-snug sm:text-[17px]">
+          練功場
+          <span className="block text-[13px] font-medium leading-snug ink-soft">填你的裝備，操控角色打 60 秒，看多痛</span>
+        </span>
+        <span className="inline-flex min-h-11 shrink-0 items-center rounded-md bg-[color:var(--maple)] px-3.5 text-[15px] font-black text-[color:var(--on-accent)] sm:px-5">去打</span>
+      </span>
+    </Link>
   );
 }

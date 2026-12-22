@@ -18,6 +18,11 @@ export const CACHE_HEADERS = [
     headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }],
   },
   {
+    // 練功場的圖檔名固定，重抓就蓋掉原檔：快取一天就好
+    source: "/arena/:path*",
+    headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
+  },
+  {
     // meta 是遊戲資料的版本入口，必須每次回伺服器確認，否則資料更新了使用者也拿不到。
     source: "/data/meta.json",
     headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }],

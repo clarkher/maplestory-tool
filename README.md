@@ -425,7 +425,7 @@ Vercel 免費方案不能商用（要放 AdSense），Pro 一個月 US$20；改�
   其他全是靜態檔（不算 Worker 請求次數）。網路位址從 `cf-connecting-ip` 換成 handler 讀的 `x-forwarded-for`。
 - **道具圖拆出去**：免費方案一個 Worker 版本最多 20,000 檔，道具圖約 1.7 萬張放另一個只有靜態檔的 Worker（`cf/items.wrangler.jsonc`，
   檔案在 `.cf-items/`），網址不變。測試機經 service binding 轉；正式網域要加路由 `maplehelper.tw/assets/items/*` 直接打那個 Worker
-  （路由的 Worker 比自訂網域先跑），不然每張圖都算一次 Worker 請求（免費一天 10 萬次）。11/02 量到 `out/` 15,743 檔，超過 19,500 建置會失敗。
+  （路由的 Worker 比自訂網域先跑），不然每張圖都算一次 Worker 請求（免費一天 10 萬次）。11/02 量到 `out/` 15,743 檔，超過 19,500 建置會失敗。12/22 是 19,478 檔（快滿了）；練功場的圖（`public/arena`）跟道具圖一起放道具那支 Worker（`/arena/*`）。
 - **每頁自己的分享預覽圖（v2.31）**：全站預設 `public/og.jpg`（AI 重畫的菇菇村＋真的怪、紙娃娃，底圖 `scripts/og/bg.jpg`）。
   單筆資料頁、職業頁、改版頁、攻略專區、`withOpenGraph` 包的工具頁，`og:image` 指 `/og/<頁面路徑>.jpg`（`src/lib/seo.ts` 的 `ogImages`）；
   攻略文照舊用自己的主圖。`npm run build:cf` 建完、道具圖搬走前跑 `scripts/og/build-og.mjs`：掃 `out/` 每頁 html 的 og 標籤，

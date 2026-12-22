@@ -105,9 +105,11 @@ async function main() {
   rmSync(ITEMS_OUT, { recursive: true, force: true });
   mkdirSync(join(ITEMS_OUT, "assets"), { recursive: true });
   renameSync(join(OUT, "assets", "items"), join(ITEMS_OUT, "assets", "items"));
+  // 練功場的圖（v3.21）也放道具那支：主站的檔案數快滿了
+  renameSync(join(OUT, "arena"), join(ITEMS_OUT, "arena"));
   // 測試機（APP_ENV 不是 production）整站叫搜尋引擎別收，不然 workers.dev 的網址會跟正式網域搶收錄（Vercel 的預覽網址是它自己擋的）
   writeFileSync(join(OUT, "_headers"), toHeadersFile(CF_HEADERS, { noindex: env.APP_ENV !== "production" }));
-  writeFileSync(join(ITEMS_OUT, "_headers"), toHeadersFile(CACHE_HEADERS.filter(rule => rule.source.startsWith("/assets/"))));
+  writeFileSync(join(ITEMS_OUT, "_headers"), toHeadersFile(CACHE_HEADERS.filter(rule => /^\/(assets|arena)\//.test(rule.source))));
   // 預覽圖只給分享、爬蟲抓，內容跟著頁面標題變：快取一天就好
   writeFileSync(join(OG_OUT, "_headers"), "/og/*\n  Cache-Control: public, max-age=86400\n");
 

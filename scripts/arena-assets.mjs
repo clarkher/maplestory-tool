@@ -10,6 +10,7 @@ import sharp from "sharp";
 const CACHE = process.argv[2];
 if (!CACHE) throw new Error("要給暫存資料夾");
 fs.mkdirSync(CACHE, { recursive: true });
+// 部署時由道具那支 Worker 供應（scripts/cf/build.mjs 搬）。不要放進 public/assets：資料更新會把不認得的檔刪掉
 const OUT = "public/arena";
 fs.mkdirSync(OUT, { recursive: true });
 const API = "https://maplestory.io/api";
