@@ -30,7 +30,7 @@ export function killText(result: GroupResult): string | null {
   return avg > 100 ? "幾乎打不動" : `約 ${avg} 次打死`;
 }
 
-export function Panel({ tab, onTab, onClose, onStart, playing, children }: { tab: Tab; onTab: (tab: Tab) => void; onClose: () => void; onStart: () => void; playing: boolean; children: React.ReactNode }) {
+export function Panel({ tab, onTab, onClose, onStart, waiting, playing, children }: { tab: Tab; onTab: (tab: Tab) => void; onClose: () => void; onStart: () => void; waiting: boolean; playing: boolean; children: React.ReactNode }) {
   useEffect(() => {
     const close = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !event.defaultPrevented) onClose();
@@ -74,7 +74,7 @@ export function Panel({ tab, onTab, onClose, onStart, playing, children }: { tab
       </div>
       <div id="arena-panel" role="tabpanel" aria-label={TABS.find(entry => entry.key === tab)?.name} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 py-2.5">{children}</div>
       <div className="border-t border-[color:var(--paper-edge)] p-3">
-        <button type="button" onClick={onStart} className="w-full rounded-md bg-[color:var(--maple)] py-3 text-[16px] font-black text-[color:var(--on-accent)] hover:brightness-110">用這套打 60 秒</button>
+        <button type="button" onClick={onStart} disabled={waiting} className="w-full disabled:opacity-60 rounded-md bg-[color:var(--maple)] py-3 text-[16px] font-black text-[color:var(--on-accent)] hover:brightness-110">{waiting ? "換數值中…" : "用這套打 60 秒"}</button>
       </div>
     </section>
   );

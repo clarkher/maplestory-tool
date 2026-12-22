@@ -143,6 +143,8 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
   const [kept, setKept] = useState<{ data: CalcData; state: CalcState; cfg: Exclude<typeof made, null | { reason: string }> } | null>(null);
   if (data && state && made && !("reason" in made) && kept?.cfg !== made) setKept({ data, state, cfg: made });
   const reason = made && "reason" in made ? made.reason : null;
+  // 換職業、用朋友的數值時資料還在路上：畫面留著上一套，但先不能開打（不然打的是上一套）
+  const waiting = !made;
 
   const store = useCallback(
     (next: CalcState, nextMode: Mode) => {
@@ -288,9 +290,9 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
             ) : (
               <>
                 <p className="text-[19px] font-black leading-snug">60 秒打死幾隻{monster?.n}？</p>
-                <p className="mt-0.5 text-[13px] font-bold ink-soft">{title}</p>
+                <p className="mt-0.5 text-[13px] font-bold ink-soft">{waiting ? `${jobOption(job)?.name ?? ""} ${level} 等` : title}</p>
                 {note ? <p className="mt-1 text-[13px] font-bold text-[color:var(--gold)]">{note}</p> : null}
-                <button type="button" onClick={begin} className="mt-3 w-full rounded-md bg-[color:var(--maple)] py-3 text-[17px] font-black text-[color:var(--on-accent)] hover:brightness-110">開始打</button>
+                <button type="button" onClick={begin} disabled={waiting || !!reason} className="mt-3 w-full rounded-md bg-[color:var(--maple)] py-3 text-[17px] font-black text-[color:var(--on-accent)] hover:brightness-110 disabled:opacity-60">{waiting ? "換數值中…" : "開始打"}</button>
                 <button type="button" onClick={() => open("gear")} className="mt-2 w-full rounded-md border border-[color:var(--paper-edge)] py-2.5 text-[15px] font-bold">先填我的裝備</button>
                 {borrowed ? <button type="button" onClick={returnMine} className="mt-2 w-full py-1 text-[14px] font-bold text-[color:var(--sky)]">換回我自己的數值</button> : null}
               </>
@@ -299,7 +301,7 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
         </div>
       ) : null}
       {tab ? (
-        <Panel tab={tab} onTab={setTab} onClose={() => setTab(null)} onStart={begin} playing={phase === "run"}>
+        <Panel tab={tab} onTab={setTab} onClose={() => setTab(null)} onStart={begin} waiting={waiting} playing={phase === "run"}>
           {tab === "gear" ? (
             <GearTab
               data={data} job={job} state={state} result={result} before={before} mode={mode} pending={!data} note={note ?? reason}
