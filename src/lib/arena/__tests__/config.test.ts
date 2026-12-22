@@ -20,11 +20,11 @@ describe("練功場的圖", () => {
     for (const id of ARENA_MOBS) {
       const sprite = (sprites.mobs as Record<string, { src: string; acts: object }>)[id];
       expect(Object.keys(sprite.acts), String(id)).toEqual(["stand", "move", "hit", "die"]);
-      expect(fs.existsSync(`public${sprite.src}`)).toBe(true);
+      expect(fs.existsSync(`public${sprite.src.split("?")[0]}`)).toBe(true);
     }
     for (const sprite of Object.values(sprites.heroes)) {
       expect(Object.keys(sprite.acts)).toEqual(["stand", "walk", "jump", "attack", "climb"]);
-      expect(fs.existsSync(`public${sprite.src}`)).toBe(true);
+      expect(fs.existsSync(`public${sprite.src.split("?")[0]}`)).toBe(true);
     }
   });
   it("刷怪點都站在地板上", () => {

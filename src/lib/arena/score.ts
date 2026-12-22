@@ -3,7 +3,9 @@ import { ROUND_SECONDS, type Stats } from "./world";
 
 export type Run = { job: number; level: number; monsterId: number; weaponId: number | null; power: number | null } & Omit<Stats, "casts" | "missed" | "streak"> & {
   /** v3.24 才開始記，舊成績沒有 */
-  skillId?: number; streak?: number; missed?: number };
+  skillId?: number; streak?: number; missed?: number;
+  /** 這一場填的數值（看得懂的字），兩場並排時只列不一樣的 */
+  setup?: Record<string, string> };
 
 export const runKey = (run: Run) => `${run.job}-${run.level}-${run.monsterId}`;
 export const betterRun = (a: Run, b: Run) => a.kills > b.kills || (a.kills === b.kills && a.damage > b.damage);
@@ -14,6 +16,15 @@ export function isRun(value: unknown): value is Run {
   const run = value as Record<string, unknown>;
   return NUMBERS.every(key => typeof run[key] === "number" && Number.isFinite(run[key]) && (run[key] as number) >= 0);
 }
+
+/** 兩場哪裡不一樣：[項目, 這一場, 另一場]；舊成績沒記的不猜 */
+export function changes(now: Run, other: Run): Array<[string, string, string]> {
+  const [a, b] = [now.setup, other.setup];
+  if (!a || !b || typeof b !== "object") return [];
+  return Object.keys(a).filter(key => typeof b[key] === "string" && a[key] !== b[key]).map(key => [key, a[key], b[key]]);
+}
+/** 一隻都沒打死是因為打空，不是傷害不夠 */
+export const mostlyMissed = (run: Run) => run.kills === 0 && (run.missed ?? 0) * 2 >= Math.max(1, run.landed);
 
 /** 自己的前幾名（同職業、等級、怪） */
 export const TOP_COUNT = 5;

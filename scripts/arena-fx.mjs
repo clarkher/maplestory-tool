@@ -5,6 +5,7 @@
  * 用法：node scripts/arena-fx.mjs [輸出圖的資料夾] [輸出 json]
  * 練功場多開技能時：把編號加進 SKILLS 再跑一次（src/lib/arena/__tests__/fx.test.ts 會擋漏掉的）。
  */
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -66,6 +67,7 @@ async function build(id) {
   }
   if (!layers.length) return null;
   await sharp({ create: { width, height: y, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(layers).webp({ quality: 86, alphaQuality: 90, effort: 5 }).toFile(path.join(OUT, `fx-${id}.webp`));
+  info.v = createHash("sha1").update(fs.readFileSync(path.join(OUT, `fx-${id}.webp`))).digest("hex").slice(0, 8);
   return [id, info];
 }
 

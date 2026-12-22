@@ -25,7 +25,8 @@ export function Pad({ onInput, alt, rope }: { onInput: (patch: Partial<Input>) =
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-0 flex touch-none select-none items-end justify-between px-3 pb-[max(1rem,env(safe-area-inset-bottom))] md:pointer-fine:hidden" onContextMenu={event => event.preventDefault()}>
       <div className="flex flex-col items-start">
-      {rope ? <button type="button" className={`${round} pointer-events-auto h-[52px] touch-none px-4 text-[15px]`} {...hold({ up: true }, { up: false })}>往上爬</button> : null}
+      {/* 一直留著、只是看不見：爬到頂時手指還壓著，按鈕拿掉就收不到放開，角色會一直往上抓 */}
+      <button type="button" className={`${round} ${rope ? "pointer-events-auto" : "invisible"} h-[52px] touch-none px-4 text-[15px]`} {...hold({ up: true }, { up: false })}>往上爬</button>
       <div
         ref={zone}
         role="group"

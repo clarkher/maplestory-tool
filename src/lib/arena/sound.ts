@@ -42,7 +42,15 @@ export function createPlayer(): Player {
       }
     },
     play(effect) {
-      if (!context || !out || context.state !== "running") return;
+      if (!context || !out) return;
+      if (context.state !== "running") {
+        // 剛按開始還沒醒、手機切出去再回來會停住：叫醒它，倒數那聲補放
+        const waking = context;
+        void waking.resume().then(() => {
+          if (effect === "count" && context === waking && waking.state === "running") this.play(effect);
+        }).catch(() => {});
+        return;
+      }
       const now = context.currentTime;
       // 一次打六隻不用同時響六聲
       if (now - (last.get(effect) ?? -1) < 0.04) return;

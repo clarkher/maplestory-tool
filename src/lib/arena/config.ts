@@ -91,6 +91,23 @@ export function changeLevel(data: CalcData, state: CalcState, level: number): Ca
 export type Extra = { accuracy: number; alt: number | null };
 export const NO_EXTRA: Extra = { accuracy: 0, alt: null };
 
+/** 這一場填的數值，寫成看得懂的字（成績卡並排時只列不一樣的）；武器、攻擊、第一招另外寫 */
+export function setupOf(state: CalcState, extra: Extra, skillName: (id: number) => string, ammo: string | null): Record<string, string> {
+  const [group] = state.groups;
+  const { STR, DEX, INT, LUK } = group.stats;
+  const magic = isMagicJob(state.shared.job);
+  return {
+    能力值: `${STR}/${DEX}/${INT}/${LUK}`,
+    技能等級: `Lv.${state.shared.skillLevel}`,
+    其他攻擊: String(group.extra),
+    ...(magic ? {} : { 命中: extra.accuracy ? String(extra.accuracy) : "沒填" }),
+    第二招: extra.alt === null ? "不用" : skillName(extra.alt),
+    增益: [...group.buffs, ...(group.charge === null ? [] : [group.charge])].map(skillName).join("、") || "沒開",
+    加速: group.booster ? "有" : "沒有",
+    ...(ammo ? { 飛鏢箭矢: ammo } : {}),
+  };
+}
+
 /** 第二招能選的：跟第一招不同、打得到現在這隻怪的 */
 export function altSkills(data: CalcData, state: CalcState): number[] {
   return arenaSkills(data, state).filter(id => id !== state.shared.skillId && !("reason" in attackFor(data, withSkill(data, state, id), 0)));

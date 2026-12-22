@@ -95,6 +95,8 @@ export type Player = {
   /** 被彈開不能動、無敵還剩幾秒 */
   stun: number;
   safe: number;
+  /** 剛放手，幾秒內不再抓繩子（不然按著上跳開，下一格又抓回去） */
+  noGrab: number;
   walking: boolean;
 };
 type Pending = { at: number; mob: number; life: number; spec: HitSpec; order: number; cast: number; move: 0 | 1 };
@@ -121,7 +123,9 @@ export type World = {
   sounds: Sound[];
   combo: { count: number; until: number };
   stats: Stats;
-  held: { jump: boolean };
+  held: { jump: boolean; attack2: boolean };
+  /** 第二招按了但上一招還沒收完：到這個時間以前收完就接著出 */
+  queued: number;
   /** 還沒湊滿一步的時間 */
   rest: number;
 };
@@ -150,10 +154,10 @@ function placeMob(world: World, mob: Mob, awayFrom: number | null): void {
 export function createWorld(cfg: ArenaConfig, terrain: Terrain, seed: number, start: { x: number; y: number }): World {
   const world: World = {
     cfg, terrain, seed: seed | 0, t: 0, left: ROUND_SECONDS, over: false,
-    player: { x: start.x, y: start.y, vx: 0, vy: 0, dir: 1, line: lineUnder(terrain, start.x, start.y), rope: null, drop: null, attack: 0, move: 0, castAt: -9, stun: 0, safe: HURT_SECONDS, walking: false },
+    player: { x: start.x, y: start.y, vx: 0, vy: 0, dir: 1, line: lineUnder(terrain, start.x, start.y), rope: null, drop: null, attack: 0, move: 0, castAt: -9, stun: 0, safe: HURT_SECONDS, noGrab: 0, walking: false },
     mobs: [], pending: [], pops: [], shots: [], sparks: [], sounds: [], combo: { count: 0, until: 0 },
     stats: { damage: 0, kills: 0, exp: 0, best: 0, casts: 0, landed: 0, missed: 0, streak: 0 },
-    held: { jump: false }, rest: 0,
+    held: { jump: false, attack2: false }, queued: 0, rest: 0,
   };
   if (world.player.line === -1) world.player.line = null;
   for (let id = 0; id < Math.min(MAX_MOBS, terrain.spawns.length); id++) {
@@ -251,8 +255,8 @@ function land(world: World): void {
       continue;
     }
     const push = mob.x >= world.player.x ? 1 : -1;
-    const line = world.terrain.lines[mob.line];
-    if (entry.order === 0) mob.x = Math.min(line[1] - 15, Math.max(line[0] + 15, mob.x + push * 20));
+    const [from, to] = edges(world.terrain, mob.line);
+    if (entry.order === 0) mob.x = Math.min(to, Math.max(from, mob.x + push * 20));
     mob.stun = 0.4;
     mob.chase = 3;
   }
@@ -270,7 +274,7 @@ function climb(world: World, input: Input, pressed: boolean): void {
   const [x, top, bottom] = terrain.ropes![player.rope!];
   const side = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   if (pressed && side) {
-    Object.assign(player, { rope: null, vx: side * WALK, vy: -JUMP * 0.55, dir: side });
+    Object.assign(player, { rope: null, noGrab: 0.35, vx: side * WALK, vy: -JUMP * 0.55, dir: side });
     world.sounds.push("jump");
     return;
   }
@@ -288,6 +292,7 @@ function movePlayer(world: World, input: Input): void {
   player.attack = Math.max(-STEP, player.attack - STEP);
   player.stun = Math.max(0, player.stun - STEP);
   player.safe = Math.max(0, player.safe - STEP);
+  player.noGrab = Math.max(0, player.noGrab - STEP);
   const grounded = player.line !== null;
   const free = player.stun === 0;
   const want = free ? (input.right ? 1 : 0) - (input.left ? 1 : 0) : 0;
@@ -301,11 +306,13 @@ function movePlayer(world: World, input: Input): void {
   player.walking = grounded && player.vx !== 0 && free;
   const pressed = input.jump && !world.held.jump;
   world.held.jump = input.jump;
+  if (input.attack2 && !world.held.attack2) world.queued = world.t + 1;
+  world.held.attack2 = input.attack2;
   if (player.rope !== null) {
     climb(world, input, pressed);
     return;
   }
-  if (free && !busy && terrain.ropes) {
+  if (free && !busy && player.noGrab === 0 && terrain.ropes) {
     // 按上：抓身邊的繩子；站在平台上按下（沒按跳）：往下爬
     const grab = input.up ? ropeNear(world) : input.down && !input.jump && grounded ? terrain.ropes.findIndex(([x, top, bottom]) => Math.abs(player.x - x) <= 16 && Math.abs(player.y - top) <= 30 && bottom > player.y + 40) : -1;
     if (grab >= 0) {
@@ -325,8 +332,11 @@ function movePlayer(world: World, input: Input): void {
     player.line = null;
   }
   if (player.attack <= 0 && free) {
-    if (input.attack) cast(world, 0);
-    else if (input.attack2 && world.cfg.alt) cast(world, 1);
+    // 按著攻擊連打時點一下第二招也要出得來
+    if (world.cfg.alt && (input.attack2 || world.queued > world.t)) {
+      world.queued = 0;
+      cast(world, 1);
+    } else if (input.attack) cast(world, 0);
   }
 
   player.x = Math.min(terrain.right, Math.max(terrain.left, player.x + player.vx * STEP));
@@ -356,6 +366,9 @@ function movePlayer(world: World, input: Input): void {
   player.drop = null;
 }
 
+/** 怪在這條地板能走到哪：不走到玩家到不了的地方 */
+const edges = (terrain: Terrain, line: number): [number, number] => [Math.max(terrain.lines[line][0], terrain.left) + 15, Math.min(terrain.lines[line][1], terrain.right) - 15];
+
 function moveMobs(world: World): void {
   const { player, terrain, cfg } = world;
   for (const mob of world.mobs) {
@@ -376,11 +389,11 @@ function moveMobs(world: World): void {
       mob.dir = random(world) < 0.5 ? -1 : 1;
       mob.turn = 2 + random(world) * 3;
     }
-    const line = terrain.lines[mob.line];
+    const [from, to] = edges(terrain, mob.line);
     mob.x += mob.dir * cfg.mob.speed * STEP;
-    if (mob.chase > 0) mob.x = Math.min(line[1] - 15, Math.max(line[0] + 15, mob.x)); // 追到平台邊就站在邊上看著你
-    else if (mob.x < line[0] + 15 || mob.x > line[1] - 15) {
-      mob.x = Math.min(line[1] - 15, Math.max(line[0] + 15, mob.x));
+    if (mob.chase > 0) mob.x = Math.min(to, Math.max(from, mob.x)); // 追到平台邊就站在邊上看著你
+    else if (mob.x < from || mob.x > to) {
+      mob.x = Math.min(to, Math.max(from, mob.x));
       mob.dir = mob.dir === 1 ? -1 : 1;
     }
     if (player.safe === 0 && Math.abs(mob.x - player.x) < 10 + cfg.mob.half * 0.8 && Math.abs(mob.y - player.y) < 36) {

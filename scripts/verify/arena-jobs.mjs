@@ -50,7 +50,7 @@ if (PART !== "2") {
   await sleep(1200);
   await c.shot("home.png");
 }
-for (const [name, job, level] of [["hero", 111, 90], ["fire", 211, 90], ["priest", 231, 90], ["ranger", 311, 90], ["hermit", 411, 90], ["bandit", 420, 50]].filter((_, i) => !PART || (i < 3) === (PART === "1"))) await play(name, `/plan/arena?job=${job}&level=${level}`, job === 420 ? 7 : 3);
+for (const [name, job, level] of [["hero", 111, 90], ["fire", 211, 90], ["priest", 231, 90], ["ranger", 311, 90], ["hermit", 411, 90], ["bandit", 420, 50]].filter((_, i) => !PART || (i < 3) === (PART === "1"))) await play(name, `/plan/arena?job=${job}&level=${level}`, [420, 111].includes(job) ? 7 : 3);
 if (PART !== "1") {
   await c.evaluate(`localStorage.setItem("ms-theme", "dark"), 1`);
   await c.navigate(`${BASE}/plan/avatar?draw=1`);

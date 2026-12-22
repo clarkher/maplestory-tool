@@ -63,6 +63,6 @@ export function parseShare(hash: string): Shared | null {
   return {
     state: { shared: { job, skillId, skillLevel: Math.max(1, Math.min(30, skillLevel)), monsterId }, groups: [group, { ...group }] },
     extra: { accuracy: whole(get("y"), ACCURACY_MAX) ?? 0, alt: whole(get("z"), 99_999_999) },
-    run: { job, level: lv, monsterId, weaponId, power: group.weaponAtk, kills, damage, best, landed, exp },
+    run: { job, level: lv, monsterId, weaponId, power: group.weaponAtk, kills, damage, best, landed, exp, skillId },
   };
 }

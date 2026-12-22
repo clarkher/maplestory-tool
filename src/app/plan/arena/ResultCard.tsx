@@ -4,7 +4,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "@/components/Icons";
-import { compareText, tenMinutes, usesPerKill, type Run } from "@/lib/arena/score";
+import { changes, compareText, mostlyMissed, tenMinutes, usesPerKill, type Run } from "@/lib/arena/score";
 import { saveCard } from "./save-card";
 
 export type Outcome = { run: Run; last: Run | null; best: Run; isBest: boolean; top: Run[]; shot: string | null; href: string; title: string; mob: string;
@@ -56,8 +56,10 @@ export function ResultCard({ outcome, friend, expToNext, onAgain, onGear, onShar
   // 有並排表時，總傷害跟最痛一下看表就好，上面不重複放
   const cells: Array<[string, string]> = [["總傷害", run.damage.toLocaleString()], ["最痛一下", run.best.toLocaleString()], ["平均幾次打死", uses === null ? "沒打死" : `${uses.toFixed(1)} 次`], ["最長連殺", `${run.streak ?? 0} 隻`], run.missed ? ["打空", `${run.missed} 下`] : ["60 秒經驗", run.exp.toLocaleString()]];
   // 跟朋友比；自己的就跟上一場比，換過武器、數值或招式才並排（一樣的看上面那句就夠）
-  const other = friend ?? (last && gear(last) !== gear(run) ? last : null);
+  const changed = (entry: Run) => entry.weaponId !== run.weaponId || entry.power !== run.power || (entry.skillId !== undefined && entry.skillId !== run.skillId) || changes(run, entry).length > 0;
+  const other = friend ?? (last && changed(last) ? last : null);
   const rows: Array<[string, (entry: Run) => string]> = [["用什麼", gear], ["打死", entry => `${entry.kills} 隻`], ["總傷害", entry => entry.damage.toLocaleString()], ["最痛一下", entry => entry.best.toLocaleString()]];
+  const differs = other ? changes(run, other).slice(0, 4) : [];
   const save = async () => {
     try {
       const how = await saveCard({ title: outcome.title, head: `60 秒打死 ${run.kills} 隻${mob}`, cells, shot });
@@ -87,8 +89,8 @@ export function ResultCard({ outcome, friend, expToNext, onAgain, onGear, onShar
           <table data-arena-versus className="mt-3 w-full table-fixed text-left text-[13px]">
             <thead><tr className="text-[12px] ink-soft"><th className="w-[4.6em] py-1"><span className="sr-only">項目</span></th><th className="py-1 font-black text-[color:var(--maple)]">這一場</th><th className="py-1 font-bold">{friend ? "朋友" : "上一場"}</th></tr></thead>
             <tbody>
-              {rows.map(([name, text]) => (
-                <tr key={name} className="border-t border-[color:var(--paper-edge)] align-top"><th className="py-1 font-bold ink-soft">{name}</th><td className="py-1 pr-2 font-black tabular-nums">{text(run)}</td><td className="py-1 font-bold tabular-nums">{text(other)}</td></tr>
+              {[...rows.slice(0, 1).map(([name, text]) => [name, text(run), text(other)]), ...differs, ...rows.slice(1).map(([name, text]) => [name, text(run), text(other)])].map(([name, mine, theirs]) => (
+                <tr key={name} className="border-t border-[color:var(--paper-edge)] align-top"><th className="py-1 font-bold ink-soft">{name}</th><td className="py-1 pr-2 font-black tabular-nums">{mine}</td><td className="py-1 font-bold tabular-nums">{theirs}</td></tr>
               ))}
             </tbody>
           </table>
@@ -98,7 +100,7 @@ export function ResultCard({ outcome, friend, expToNext, onAgain, onGear, onShar
             照這速度打 10 分鐘，約 {pace.exp.toLocaleString()} 經驗{pace.percent === null ? "" : `，是 ${run.level} 等升級經驗的 ${pace.percent < 0.1 ? "不到 0.1" : pace.percent.toFixed(1)}%`}
             <span className="block text-[12px] ink-soft">這裡的怪比較密，實際練功看地圖</span>
           </p>
-        ) : <p className="mt-3 rounded-lg bg-[color:var(--maple-wash)] px-3 py-2 text-[14px] font-bold">一隻都沒打死，換一隻等級低一點的怪，或把武器攻擊調高再試</p>}
+        ) : <p className="mt-3 rounded-lg bg-[color:var(--maple-wash)] px-3 py-2 text-[14px] font-bold">{mostlyMissed(run) ? "命中不夠，幾乎都打空：換一隻等級低一點的怪，或把命中加上去再試" : "一隻都沒打死，換一隻等級低一點的怪，或把武器攻擊調高再試"}</p>}
         <p className="mt-1.5 text-[12px] ink-soft">{isBest && last ? "這是你打這隻怪最好的一場" : isBest ? "" : `你最好的一場：打死 ${best.kills} 隻${outcome.bestWith}`}</p>
         {top.length > 1 ? (
           <details className="group mt-1.5 text-[13px]">

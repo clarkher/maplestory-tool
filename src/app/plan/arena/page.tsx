@@ -19,7 +19,7 @@ export default function Page() {
       </Suspense>
       <div className="mx-auto max-w-3xl space-y-2 px-4 pt-6 text-[14px] leading-relaxed ink-soft">
         <h2 className="text-[18px] font-black text-[color:var(--ink)]">怎麼玩</h2>
-        <p>按「換裝備」選職業、等級、武器，填衝卷後的武器攻擊，再挑一隻怪打 60 秒。改一個數值再打一場，就看得出差多少：成績卡會把兩場並排，也記你的前五名。</p>
+        <p>按「換裝備」選職業、等級、武器，填衝卷後的武器攻擊，再挑一隻怪打 60 秒。同一個等級改一個數值再打一場，就看得出差多少：成績卡會把兩場並排，也記你的前五名。</p>
         <p>電腦用方向鍵走、左 Alt 跳、左 Ctrl 或 Z 攻擊、X 放第二招，走到繩子旁按上就能爬，按鍵可以自己換；手機按畫面上的按鈕。第二招在「換裝備」裡選。</p>
         <h2 className="pt-2 text-[18px] font-black text-[color:var(--ink)]">這裡的傷害怎麼算</h2>
         <p>每一下多少、出一招幾秒，跟<Link href="/plan/damage" className="font-bold text-[color:var(--sky)]">傷害計算機</Link>同一套公式：舊版國際服公式，經典版沒驗證。爆擊每下各自擲，怪的 HP、防禦、經驗照台服資料。</p>

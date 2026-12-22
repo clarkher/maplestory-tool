@@ -57,6 +57,8 @@ async function pool(list, size, work) {
   return out;
 }
 
+/** 檔名固定、瀏覽器快取一天：網址帶內容雜湊，重抓才不會拿新座標去切舊圖 */
+const version = file => createHash("sha1").update(fs.readFileSync(path.join(OUT, file))).digest("hex").slice(0, 8);
 /** 一串格子（各有像素與腳底位置）→ 裁成一樣大、橫排成一張 */
 async function sheet(name, acts) {
   const frames = Object.values(acts).flat();
@@ -75,7 +77,7 @@ async function sheet(name, acts) {
   const index = {};
   let start = 0;
   for (const [act, list] of Object.entries(acts)) { index[act] = [start, list.length]; start += list.length; }
-  return { src: `/arena/${file}`, w, h, ax: Math.round(left), ay: Math.round(up), acts: index };
+  return { src: `/arena/${file}?v=${version(file)}`, w, h, ax: Math.round(left), ay: Math.round(up), acts: index };
 }
 /** 有畫到東西的範圍 */
 function bounds(data, w, h) {
@@ -161,7 +163,7 @@ const [mapInfo, mobs, heroes] = await Promise.all([map(), pool(MOBS, 4, mob), po
 }
 const write = (name, value) => fs.writeFileSync(`src/lib/arena/${name}`, `${JSON.stringify(value)}\n`);
 fs.mkdirSync("src/lib/arena", { recursive: true });
-write("map.gen.json", mapInfo);
+write("map.gen.json", { ...mapInfo, v: version("map.webp") });
 write("sprites.gen.json", { mobs: Object.fromEntries(mobs), heroes: Object.fromEntries(heroes) });
 for (const f of fs.readdirSync(OUT)) console.log(f, Math.round(fs.statSync(path.join(OUT, f)).size / 1024), "KB");
 console.log("地板", mapInfo.lines.length, "刷怪點", mapInfo.spawns.length, JSON.stringify(mapInfo.lines));

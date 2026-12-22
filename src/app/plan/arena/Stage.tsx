@@ -19,15 +19,16 @@ export type Phase = "ready" | "run" | "done";
 type SheetInfo = Omit<Sheet, "img"> & { src: string };
 const COUNT_SECONDS = 3;
 const FX = fxTable as Record<string, FxInfo>;
-const loadFx = (skill: number) => (FX[skill] ? loadImage(`/arena/fx-${skill}.webp`).catch(() => null) : Promise.resolve(null));
 const typing = (target: EventTarget | null) => target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement;
 const SHOT = { w: 480, h: 216 };
 
-export function Stage({ cfg, hero, look, mob, ammoSrc, fx, fx2, skill, skill2, keys, play, phase, round, paused, cover, onDone, children }: {
+export function Stage({ cfg, hero, look, mob, ammoSrc, fx, fx2, skill, skill2, keys, play, wake, phase, round, paused, cover, onDone, children }: {
   cfg: ArenaConfig; hero: SheetInfo; look: Sheet | null; mob: SheetInfo & { top: number }; ammoSrc: string | null; keys: Keys;
   /** 第一招、第二招的畫法跟技能編號（0＝普通攻擊，沒有特效圖） */
   fx: Fx; fx2: Fx; skill: number; skill2: number;
   play: (effect: Effect) => void;
+  /** 手機切出去再回來，要玩家按一下聲音才會再響 */
+  wake: () => void;
   phase: Phase; round: number; paused: boolean;
   /** 面板開著：電腦蓋右邊、手機蓋下面 */
   cover: boolean;
@@ -41,7 +42,9 @@ export function Stage({ cfg, hero, look, mob, ammoSrc, fx, fx2, skill, skill2, k
   const told = useRef(false);
   const wantShot = useRef(false);
   const shot = useRef<HTMLCanvasElement | null>(null);
-  const [images, setImages] = useState<{ map: HTMLImageElement; hero: Sheet; mob: MobSheet; ammo: HTMLImageElement | null; fx: HTMLImageElement | null; fx2: HTMLImageElement | null } | null>(null);
+  const [images, setImages] = useState<{ map: HTMLImageElement; hero: Sheet; mob: MobSheet; ammo: HTMLImageElement | null } | null>(null);
+  /** 技能特效圖：不擋開場，載到哪招就用哪招，沒載到先用簡單畫的 */
+  const effects = useRef(new Map<number, HTMLImageElement>());
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const [hud, setHud] = useState({ left: ROUND_SECONDS, damage: 0, kills: 0, exp: 0, combo: 0, rope: false });
@@ -54,11 +57,11 @@ export function Stage({ cfg, hero, look, mob, ammoSrc, fx, fx2, skill, skill2, k
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([loadImage("/arena/map.webp"), loadImage(hero.src), loadImage(mob.src), ammoSrc ? loadImage(ammoSrc).catch(() => null) : null, loadFx(skill), loadFx(skill2)])
-      .then(([mapImage, heroImage, mobImage, ammo, first, second]) => {
+    Promise.all([loadImage(`/arena/map.webp?v=${map.v}`), loadImage(hero.src), loadImage(mob.src), ammoSrc ? loadImage(ammoSrc).catch(() => null) : null])
+      .then(([mapImage, heroImage, mobImage, ammo]) => {
         if (cancelled) return;
         setFailed(false);
-        setImages({ map: mapImage, hero: { ...hero, img: heroImage }, mob: { ...mob, img: mobImage }, ammo, fx: first, fx2: second });
+        setImages({ map: mapImage, hero: { ...hero, img: heroImage }, mob: { ...mob, img: mobImage }, ammo });
       })
       .catch(() => {
         if (!cancelled) setFailed(true);
@@ -66,14 +69,20 @@ export function Stage({ cfg, hero, look, mob, ammoSrc, fx, fx2, skill, skill2, k
     return () => {
       cancelled = true;
     };
-  }, [hero, mob, ammoSrc, skill, skill2, retry]);
+  }, [hero, mob, ammoSrc, retry]);
+  // 載失敗的下一場（round）再試一次
+  useEffect(() => {
+    for (const id of [skill, skill2]) {
+      if (FX[id] && !effects.current.has(id)) loadImage(`/arena/fx-${id}.webp?v=${FX[id].v}`).then(image => effects.current.set(id, image), () => {});
+    }
+  }, [skill, skill2, round]);
 
   const running = phase === "run";
   useEffect(() => {
     const element = canvas.current;
     const ctx = element?.getContext("2d");
     if (!element || !ctx || !images) return;
-    const moves: [Move, Move] = [{ fx, img: images.fx, info: FX[skill] ?? {} }, { fx: fx2, img: images.fx2, info: FX[skill2] ?? {} }];
+    const moves: [Move, Move] = [{ fx, img: null, info: FX[skill] ?? {} }, { fx: fx2, img: null, info: FX[skill2] ?? {} }];
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let shake = 0;
     const assets: Assets = { map: images.map, origin: [map.ox, map.oy], mapSize: [map.w, map.h], hero: look ?? images.hero, mob: images.mob, ammo: images.ammo, moves };
@@ -125,6 +134,8 @@ export function Stage({ cfg, hero, look, mob, ammoSrc, fx, fx2, skill, skill2, k
       }
       moveCamera(camera, current.player, view, { origin: assets.origin, size: assets.mapSize, terrain: TERRAIN }, placed ? Math.min(1, seconds * 7) : 1);
       placed = true;
+      moves[0].img = effects.current.get(skill) ?? null;
+      moves[1].img = effects.current.get(skill2) ?? null;
       // 爆擊、打死那一下畫面抖一下（系統設定要少動畫的就不抖）
       shake = Math.max(0, shake - seconds);
       const jolt = shake > 0 && !calm ? Math.sin(clock * 90) * 4 * (shake / 0.12) : 0;
@@ -255,7 +266,7 @@ export function Stage({ cfg, hero, look, mob, ammoSrc, fx, fx2, skill, skill2, k
       ) : null}
       {running && !paused ? <Pad onInput={onPad} alt={!!cfg.alt} rope={hud.rope} /> : null}
       {running && away && !paused ? (
-        <button type="button" autoFocus onClick={() => setAway(false)} className="absolute inset-0 flex items-center justify-center hud text-[20px] font-black">
+        <button type="button" autoFocus onClick={() => { wake(); setAway(false); }} className="absolute inset-0 flex items-center justify-center hud text-[20px] font-black">
           <span className="rounded-lg bg-[color:var(--maple)] px-6 py-3 text-[color:var(--on-accent)]">暫停中，按一下繼續打</span>
         </button>
       ) : null}

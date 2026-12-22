@@ -6,7 +6,7 @@ export type MobSheet = Sheet & { top: number };
 export type Fx = "star" | "arrow" | "magic" | "slash" | "ring";
 /** 技能特效圖（scripts/arena-fx.mjs）：出手、打中、飛出去的，各自一排；沒有的就用下面簡單畫的 */
 export type FxAct = { y: number; w: number; h: number; ax: number; ay: number; ms: number[] };
-export type FxInfo = Partial<Record<"effect" | "hit" | "ball", FxAct>>;
+export type FxInfo = Partial<Record<"effect" | "hit" | "ball", FxAct>> & { v?: string };
 export type Move = { fx: Fx; img: HTMLImageElement | null; info: FxInfo };
 export type Assets = { map: HTMLImageElement; origin: [number, number]; mapSize: [number, number]; hero: Sheet; mob: MobSheet; ammo: HTMLImageElement | null; moves: [Move, Move] };
 export type Camera = { x: number; y: number };
