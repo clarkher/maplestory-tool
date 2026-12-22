@@ -1,0 +1,120 @@
+/** 練功場的設定 → 遊戲數值：傷害、出手時間、下數全部走傷害計算機的 computeGroup，不另寫公式。 */
+import { attackSkillIds, BASIC_ATTACK, HEAL, HEAL_TARGETS_MAX, MOB_COUNT, SKILL_RULES } from "../damage-skills";
+import { computeGroup, defaultState, relevel, type CalcData, type CalcState, type GroupResult } from "../damage-view";
+import { skillBaseMs } from "../damage-speed";
+import { isMagicJob } from "../gear";
+import { baseJob, clampJobLevel } from "./jobs";
+import type { Monster } from "../types";
+import sprites from "./sprites.gen.json";
+import type { ArenaConfig, HitSpec } from "./world";
+
+/** 練功場有的怪（圖在 public/arena，scripts/arena-assets.mjs）；數值一律讀 monsters.json */
+export const ARENA_MOBS = [210100, 1110100, 1210103, 2110200, 2230101, 3230100, 3210800, 4230103, 4230126, 5130103, 5130101, 6130100, 7130100, 8140000];
+/** 殭屍菇菇、木乃伊犬是給群體治癒打的（只打得到不死系） */
+const REACH: Record<string, number> = { 弓: 400, 弩: 400, 拳套: 350, 槍: 130, 矛: 130 };
+const MELEE = 90;
+const MAGIC = 300;
+const AROUND = 130;
+
+export function arenaMobs(monsters: Monster[], skillId: number): Monster[] {
+  return ARENA_MOBS.flatMap(id => monsters.filter(monster => monster.id === id && (skillId !== HEAL || monster.und)))
+    .sort((a, b) => (a.lv ?? 0) - (b.lv ?? 0) || a.id - b.id);
+}
+
+/** 沒選過就挑等級最接近、不比自己高的；都比自己高就最低那隻 */
+export function pickMob(monsters: Monster[], skillId: number, level: number): number {
+  const list = arenaMobs(monsters, skillId);
+  return (list.filter(monster => (monster.lv ?? 0) <= level).at(-1) ?? list[0]).id;
+}
+
+const weaponOf = (data: CalcData, state: CalcState) => data.gear.weapons.find(weapon => weapon.id === state.groups[0].weaponId);
+
+/** 這個職業、這把武器用得出來，而且查得到出手時間的攻擊技能 */
+export function arenaSkills(data: CalcData, state: CalcState): number[] {
+  const type = weaponOf(data, state)?.s ?? "";
+  return attackSkillIds(data.skills, state.shared.job).filter(id => {
+    const only = id === BASIC_ATTACK ? undefined : SKILL_RULES[id]?.weapons;
+    return (!only || only.includes(type)) && skillBaseMs(id, type, state.shared.skillLevel) !== null;
+  });
+}
+
+export const monsterOf = (data: CalcData, state: CalcState) => data.monsters.find(monster => monster.id === state.shared.monsterId) ?? null;
+export const resultOf = (data: CalcData, state: CalcState): GroupResult => computeGroup(data, state.shared, state.groups[0], monsterOf(data, state));
+
+/** 技能用不出來（換了武器、存檔是舊的）就換成打最痛的那招；怪不在練功場就換成等級合的 */
+export function fixState(data: CalcData, state: CalcState): CalcState {
+  let next = state;
+  const skills = arenaSkills(data, next);
+  if (!skills.includes(next.shared.skillId) && skills.length) {
+    const levels = next.groups[0].levels;
+    const level = (id: number) => (id === BASIC_ATTACK ? 1 : levels[id] || (data.skills.get(id)?.levels?.length ?? 1));
+    const value = (id: number) => {
+      const result = computeGroup(data, { ...next.shared, skillId: id, skillLevel: level(id), monsterId: null }, next.groups[0], null);
+      return result.ok && id !== HEAL ? result.expectedUse : 0;
+    };
+    // 有學的先；都沒學（等級太低）才看全部
+    const learned = skills.filter(id => id === BASIC_ATTACK || (levels[id] ?? 0) > 0);
+    const best = [...(learned.length ? learned : skills)].sort((a, b) => value(b) - value(a))[0];
+    next = { ...next, shared: { ...next.shared, skillId: best, skillLevel: level(best) } };
+  }
+  if (!arenaMobs(data.monsters, next.shared.skillId).some(monster => monster.id === next.shared.monsterId)) {
+    next = { ...next, shared: { ...next.shared, monsterId: pickMob(data.monsters, next.shared.skillId, next.groups[0].level) } };
+  }
+  return next;
+}
+
+/** 這個職業的起點：練功場存過的 → 計算機存過的（只拿來抄，不寫回去）→ 預設 */
+export function startState(data: CalcData, job: number, level: number, saved: CalcState | null, calculator: CalcState | null): CalcState {
+  const lv = clampJobLevel(job, level);
+  const usable = (state: CalcState | null) => (state && state.shared.job === job && weaponOf(data, state) ? state : null);
+  const base = usable(saved) ?? usable(calculator);
+  if (base) return fixState(data, base);
+  const fresh = defaultState(data, job, lv, null);
+  return fixState(data, { ...fresh, shared: { ...fresh.shared, monsterId: null } });
+}
+
+/** 換等級：沒改過的跟著新等級換建議值（跟計算機同一條）；怪是自己挑的就留著，還是「等級合的那隻」才跟著換 */
+export function changeLevel(data: CalcData, state: CalcState, level: number): CalcState {
+  const { monsterId, skillId } = state.shared;
+  const auto = monsterId === pickMob(data.monsters, skillId, state.groups[0].level);
+  const next = relevel(data, state, level);
+  return fixState(data, { ...next, shared: { ...next.shared, monsterId: auto ? pickMob(data.monsters, next.shared.skillId, next.groups[0].level) : monsterId } });
+}
+
+export function arenaConfig(data: CalcData, state: CalcState): ArenaConfig | { reason: string } {
+  const monster = monsterOf(data, state);
+  if (!monster) return { reason: "先選一隻怪" };
+  const result = resultOf(data, state);
+  if (!result.ok) return { reason: result.reason };
+  if (!result.vs || !result.speed) return { reason: "這招的出手時間查不到，換一招" };
+  const type = weaponOf(data, state)?.s ?? "";
+  const { skillId } = state.shared;
+  const maxTargets = MOB_COUNT[skillId] ?? 1;
+  const magic = isMagicJob(state.shared.job);
+  const around = maxTargets >= 3 && (skillId === HEAL || /周圍|四周/.test(data.skills.get(skillId)?.desc ?? ""));
+  const spec = (from: GroupResult): HitSpec => {
+    if (!from.ok || !from.vs) throw new Error("算不出傷害");
+    return { hit: from.vs.hit, crit: from.vs.crit?.hit ?? null };
+  };
+  return {
+    ...spec(result),
+    critRate: result.critRate ?? 0,
+    hits: result.hits,
+    ms: result.speed.ms,
+    maxTargets,
+    reach: around ? AROUND : magic ? MAGIC : REACH[type] ?? MELEE,
+    around,
+    ranged: !around && (magic || type === "弓" || type === "弩" || type === "拳套"),
+    byCount: skillId === HEAL
+      ? Array.from({ length: HEAL_TARGETS_MAX }, (_, i) => spec(computeGroup(data, { ...state.shared, targets: i + 1 }, state.groups[0], monster)))
+      : null,
+    splash: result.splash?.hit ?? null,
+    mob: { hp: monster.hp, exp: monster.exp, speed: Math.max(18, 70 * (1 + (monster.spd ?? 0) / 100)), half: Math.min(60, (sprites.mobs as Record<string, { w: number }>)[monster.id].w * 0.28) },
+  };
+}
+
+/** 預設造型的圖：哪一系＋哪種武器；沒有那種武器的圖就用這一系第一種 */
+export function heroKey(job: number, weaponType: string, keys: string[]): string {
+  const look = { 100: "warrior", 200: "mage", 300: "archer", 400: "thief" }[baseJob(job)] ?? "thief";
+  return keys.find(key => key === `${look}-${weaponType}`) ?? keys.find(key => key.startsWith(`${look}-`))!;
+}
