@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import { HEAL } from "../../damage-skills";
 import { computeGroup, defaultState } from "../../damage-view";
-import { arenaConfig, arenaMobs, arenaSkills, ARENA_MOBS, changeLevel, heroKey, pickMob, startState } from "../config";
+import { arenaConfig, arenaMobs, arenaSkills, ARENA_MOBS, changeLevel, fixState, heroKey, monsterOf, startState } from "../config";
 import { ARENA_JOB_GROUPS, arenaProfile, minLevelFor } from "../jobs";
 import map from "../map.gen.json";
 import sprites from "../sprites.gen.json";
@@ -55,14 +55,18 @@ describe("練功場的設定", () => {
     for (const job of JOBS) {
       const state = startState(DATA, job, 120, null, null);
       for (const skillId of arenaSkills(DATA, state)) {
-        const next = { ...state, shared: { ...state.shared, skillId, skillLevel: 1, monsterId: pickMob(DATA.monsters, skillId, 120) } };
-        expect(arenaConfig(DATA, next), `${job} ${skillId}`).not.toHaveProperty("reason");
+        const next = { ...state, shared: { ...state.shared, skillId, skillLevel: 1, monsterId: null } };
+        expect(arenaConfig(DATA, fixState(DATA, next)), `${job} ${skillId}`).not.toHaveProperty("reason");
       }
     }
   });
   it("怪挑不比自己高的；群體治癒只列不死系，隻數越多每隻越低", () => {
-    expect(pickMob(DATA.monsters, 0, 25)).toBe(2230101);
-    expect(pickMob(DATA.monsters, 0, 5)).toBe(210100);
+    for (const job of JOBS) {
+      const start = startState(DATA, job, Math.max(25, minLevelFor(job)), null, null);
+      const result = computeGroup(DATA, start.shared, start.groups[0], monsterOf(DATA, start));
+      expect(result.ok && result.vs && result.vs.kills.avg, String(job)).toBeLessThanOrEqual(3);
+      expect(monsterOf(DATA, start)!.lv, String(job)).toBeLessThanOrEqual(start.groups[0].level);
+    }
     expect(arenaMobs(DATA.monsters, HEAL).every(monster => monster.und)).toBe(true);
     const state = startState(DATA, 230, 50, null, null);
     const cfg = arenaConfig(DATA, { ...state, shared: { ...state.shared, skillId: HEAL, skillLevel: 30, monsterId: 2230101 } });
@@ -80,7 +84,7 @@ describe("練功場的設定", () => {
   });
   it("換等級：自動挑的怪跟著換、自己挑的留著", () => {
     const state = startState(DATA, 410, 30, null, null);
-    expect(changeLevel(DATA, state, 60).shared.monsterId).toBe(6130100);
+    expect(monsterOf(DATA, changeLevel(DATA, state, 60))!.lv).toBeGreaterThan(monsterOf(DATA, state)!.lv!);
     const own = { ...state, shared: { ...state.shared, monsterId: 210100 } };
     expect(changeLevel(DATA, own, 60).shared.monsterId).toBe(210100);
   });

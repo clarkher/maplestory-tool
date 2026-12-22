@@ -40,7 +40,7 @@ function TrustMark({ level }: { level: Trust }) {
   return <span className={`block text-[11px] font-bold ${tone}`}>{text}</span>;
 }
 
-function Row({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
+export function Row({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-2 border-b border-[color:var(--paper-edge)] py-2 last:border-0">
       <span className="flex shrink-0 items-center gap-1.5 text-[13px] font-bold ink-soft">{label}</span>
@@ -49,7 +49,7 @@ function Row({ label, children }: { label: React.ReactNode; children: React.Reac
   );
 }
 
-const SELECT = "min-w-0 max-w-[60vw] truncate rounded-lg border border-[color:var(--paper-edge)] bg-[color:var(--glass-strong)] px-2 py-1.5 text-[14px] font-bold sm:max-w-none";
+export const SELECT = "min-w-0 max-w-[60vw] truncate rounded-lg border border-[color:var(--paper-edge)] bg-[color:var(--glass-strong)] px-2 py-1.5 text-[14px] font-bold sm:max-w-none";
 const SUMMARY = "cursor-pointer py-1.5 text-[13px] font-bold text-[color:var(--sky)]";
 
 /**
@@ -69,7 +69,7 @@ function Summary({ open, className, children }: { open: boolean; className: stri
  * 數字欄：打字時先放在草稿裡（打到一半的 3 不會馬上被拉成 4，才打得出 35），
  * 離開欄位或按 Enter 才取整、夾進範圍；外面把值換掉（換點法、換等級）草稿就作廢、跟著新的值。
  */
-function DraftNumber({ value, min, max, onCommit, onStep, ...rest }: {
+export function DraftNumber({ value, min, max, onCommit, onStep, ...rest }: {
   value: number; min: number; max: number; onCommit: (value: number) => void;
   /** 給了就讓鍵盤上下鍵加減 1（等級那格用） */
   onStep?: (delta: number) => void;
@@ -462,7 +462,7 @@ function Stepper({ stat, value, onChange }: { stat: StatKey; value: number; onCh
  * 角色等級：−／＋ 跟能力值同一種按鈕、中間可以直接打字（Enter 或離開才算）、鍵盤上下鍵加減 1。
  * 打的數字不夾（交給 onLevel 夾回並寫說明）；按鈕到這個職業的最低等級、上限就停。
  */
-function LevelStepper({ job, value, onLevel }: { job: number; value: number; onLevel: (level: number) => void }) {
+export function LevelStepper({ job, value, onLevel }: { job: number; value: number; onLevel: (level: number) => void }) {
   const lowest = minLevelFor(job);
   const step = (delta: number) => {
     const next = Math.min(LEVEL_CAP, Math.max(lowest, value + delta));
@@ -489,17 +489,17 @@ function LevelSelect({ label, id, data, group, onChange }: { label: string; id: 
   );
 }
 
-export function GroupEditor({ data, state, result, active, onActive, onGroup }: {
-  data: CalcData; state: CalcState;
-  /** 現在改的這一組的計算結果（穿不上的武器要寫在武器那一列下面） */
-  result: GroupResult; active: 0 | 1; onActive: (index: 0 | 1) => void; onGroup: (index: 0 | 1, group: GroupConfig) => void;
+/**
+ * 一組設定的欄位（點法、武器、能力值、增益、技能等級）：計算機的左右組、練功場的面板共用（v3.21 從 GroupEditor 抽出來）。
+ * simple＝練功場的「簡易設定」：只有武器跟武器攻擊；side＝左組 0、右組 1（換點法時的預設武器不同）。
+ */
+export function GroupFields({ data, job, group, result, side, onGroup, simple = false }: {
+  data: CalcData; job: number; group: GroupConfig;
+  /** 這一組的計算結果（穿不上的武器要寫在武器那一列下面） */
+  result: GroupResult; side: 0 | 1; onGroup: (group: GroupConfig) => void; simple?: boolean;
 }) {
-  const uid = useId();
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [levelsOpen, setLevelsOpen] = useVisitState("damage:levels", false);
-  const job = state.shared.job;
-  const group = state.groups[active];
-  const set = (patch: Partial<GroupConfig>) => onGroup(active, { ...group, ...patch });
+  const set = (patch: Partial<GroupConfig>) => onGroup({ ...group, ...patch });
   const tabs = useMemo(() => tabsFor(data.gear.rules, job), [data.gear, job]);
   const weapons = useMemo(() => weaponChoices(data.gear, job), [data.gear, job]);
   const weapon = data.gear.weapons.find(entry => entry.id === group.weaponId);
@@ -530,48 +530,8 @@ export function GroupEditor({ data, state, result, active, onActive, onGroup }: 
     const levels = data.skills.get(id)?.levels ?? [];
     return levels[(group.levels[id] || levels.length) - 1]?.[stat] ?? 0;
   };
-  const panelId = `${uid}-panel`;
-  const tabId = (index: number) => `${uid}-tab-${index}`;
-  // 跟站上的 ChoiceGroup 一樣的鍵盤：Tab 只停在選中的那顆，左右鍵換到另一組並把焦點帶過去，Home／End 到頭尾（到頭會繞回去）
-  const onTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const last = GROUP_NAMES.length - 1;
-    const target = event.key === "ArrowRight" ? (index + 1) % GROUP_NAMES.length : event.key === "ArrowLeft" ? (index + last) % GROUP_NAMES.length : event.key === "Home" ? 0 : event.key === "End" ? last : null;
-    if (target === null) return;
-    event.preventDefault();
-    onActive(target as 0 | 1);
-    tabRefs.current[target]?.focus();
-  };
-  return (
-    <section aria-label="兩組設定" className="rounded-[var(--radius-card)] glass wood-frame p-3.5">
-      <div role="tablist" aria-label="改哪一組" className="mb-2 grid grid-cols-2 gap-1 rounded-md bg-[color:var(--paper-deep)] p-1">
-        {GROUP_NAMES.map((label, index) => (
-          <button
-            key={index}
-            ref={node => {
-              tabRefs.current[index] = node;
-            }}
-            id={tabId(index)}
-            type="button"
-            role="tab"
-            aria-selected={active === index}
-            aria-controls={panelId}
-            tabIndex={active === index ? 0 : -1}
-            onClick={() => onActive(index as 0 | 1)}
-            onKeyDown={event => onTabKey(event, index)}
-            className={`rounded-md py-1.5 text-[13px] ${active === index ? "font-black text-[color:var(--on-accent)]" : "font-bold ink-soft"}`}
-            style={active === index ? { background: `var(--${TONES[index]})` } : undefined}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel" id={panelId} aria-labelledby={tabId(active)}>
-        {tabs.length > 1 ? (
-          <div className="py-2">
-            <ChoiceGroup label="點法" options={tabs.map(entry => entry.tab)} value={group.tab ?? tabs[0].tab} onChange={tab => onGroup(active, regroup(data, job, group, { tab }, active))} />
-          </div>
-        ) : null}
-        {tabs.length > 1 ? <p className="pb-1 text-right text-[11px] ink-faint">換點法會把能力值、武器重設成那套的預設</p> : null}
+  const weaponRows = (
+    <>
         <Row label="武器">
           {weapon ? <Sprite src={itemImage(weapon.id)} size={22} /> : null}
           <SearchSelect label="武器" className={SELECT} value={group.weaponId} options={weaponOptions} placeholder="打武器名字找" emptyText="選武器" onSelect={id => {
@@ -605,6 +565,18 @@ export function GroupEditor({ data, state, result, active, onActive, onGroup }: 
             </p>
           </>
         ) : null}
+    </>
+  );
+  if (simple) return weaponRows;
+  return (
+    <>
+        {tabs.length > 1 ? (
+          <div className="py-2">
+            <ChoiceGroup label="點法" options={tabs.map(entry => entry.tab)} value={group.tab ?? tabs[0].tab} onChange={tab => onGroup(regroup(data, job, group, { tab }, side))} />
+          </div>
+        ) : null}
+        {tabs.length > 1 ? <p className="pb-1 text-right text-[11px] ink-faint">換點法會把能力值、武器重設成那套的預設</p> : null}
+        {weaponRows}
         {ammo.length ? (
           <Row label={<span className="flex flex-col items-start gap-0.5">{ammo[0].kind}{ammo[0].kind === "飛鏢" ? null : <span className="rounded bg-[color:var(--gold-wash)] px-1.5 py-0.5 text-[11px] font-bold leading-tight text-[color:var(--gold)]">台服沒驗證</span>}</span>}>
             {group.ammoId ? <Sprite src={itemImage(group.ammoId)} size={22} /> : null}
@@ -657,6 +629,54 @@ export function GroupEditor({ data, state, result, active, onActive, onGroup }: 
           {booster && boosterName ? <LevelSelect label={boosterName} id={booster.id} data={data} group={group} onChange={levels => set({ levels })} /> : null}
           {charges.map(charge => (group.charge === charge.id ? <LevelSelect key={charge.id} label={data.skills.get(charge.id)?.n ?? "充能"} id={charge.id} data={data} group={group} onChange={levels => set({ levels })} /> : null))}
         </details>
+    </>
+  );
+}
+
+export function GroupEditor({ data, state, result, active, onActive, onGroup }: {
+  data: CalcData; state: CalcState;
+  /** 現在改的這一組的計算結果（穿不上的武器要寫在武器那一列下面） */
+  result: GroupResult; active: 0 | 1; onActive: (index: 0 | 1) => void; onGroup: (index: 0 | 1, group: GroupConfig) => void;
+}) {
+  const uid = useId();
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const panelId = `${uid}-panel`;
+  const tabId = (index: number) => `${uid}-tab-${index}`;
+  // 跟站上的 ChoiceGroup 一樣的鍵盤：Tab 只停在選中的那顆，左右鍵換到另一組並把焦點帶過去，Home／End 到頭尾（到頭會繞回去）
+  const onTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const last = GROUP_NAMES.length - 1;
+    const target = event.key === "ArrowRight" ? (index + 1) % GROUP_NAMES.length : event.key === "ArrowLeft" ? (index + last) % GROUP_NAMES.length : event.key === "Home" ? 0 : event.key === "End" ? last : null;
+    if (target === null) return;
+    event.preventDefault();
+    onActive(target as 0 | 1);
+    tabRefs.current[target]?.focus();
+  };
+  return (
+    <section aria-label="兩組設定" className="rounded-[var(--radius-card)] glass wood-frame p-3.5">
+      <div role="tablist" aria-label="改哪一組" className="mb-2 grid grid-cols-2 gap-1 rounded-md bg-[color:var(--paper-deep)] p-1">
+        {GROUP_NAMES.map((label, index) => (
+          <button
+            key={index}
+            ref={node => {
+              tabRefs.current[index] = node;
+            }}
+            id={tabId(index)}
+            type="button"
+            role="tab"
+            aria-selected={active === index}
+            aria-controls={panelId}
+            tabIndex={active === index ? 0 : -1}
+            onClick={() => onActive(index as 0 | 1)}
+            onKeyDown={event => onTabKey(event, index)}
+            className={`rounded-md py-1.5 text-[13px] ${active === index ? "font-black text-[color:var(--on-accent)]" : "font-bold ink-soft"}`}
+            style={active === index ? { background: `var(--${TONES[index]})` } : undefined}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id={panelId} aria-labelledby={tabId(active)}>
+        <GroupFields data={data} job={state.shared.job} group={state.groups[active]} result={result} side={active} onGroup={group => onGroup(active, group)} />
       </div>
     </section>
   );

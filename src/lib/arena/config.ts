@@ -21,10 +21,15 @@ export function arenaMobs(monsters: Monster[], skillId: number): Monster[] {
     .sort((a, b) => (a.lv ?? 0) - (b.lv ?? 0) || a.id - b.id);
 }
 
-/** 沒選過就挑等級最接近、不比自己高的；都比自己高就最低那隻 */
-export function pickMob(monsters: Monster[], skillId: number, level: number): number {
-  const list = arenaMobs(monsters, skillId);
-  return (list.filter(monster => (monster.lv ?? 0) <= level).at(-1) ?? list[0]).id;
+/** 沒選過就挑「平均 3 次內打得死」裡等級最高的（不比自己高）；沒有這種的就挑最好打那隻 */
+export function pickMob(data: CalcData, state: CalcState): number {
+  const [group] = state.groups;
+  const list = arenaMobs(data.monsters, state.shared.skillId).map(monster => {
+    const result = computeGroup(data, state.shared, group, monster);
+    return { monster, uses: result.ok && result.vs ? result.vs.kills.avg : Infinity };
+  });
+  const easy = list.filter(entry => entry.uses <= 3 && (entry.monster.lv ?? 0) <= group.level);
+  return (easy.at(-1) ?? [...list].sort((a, b) => a.uses - b.uses)[0]).monster.id;
 }
 
 const weaponOf = (data: CalcData, state: CalcState) => data.gear.weapons.find(weapon => weapon.id === state.groups[0].weaponId);
@@ -58,7 +63,7 @@ export function fixState(data: CalcData, state: CalcState): CalcState {
     next = { ...next, shared: { ...next.shared, skillId: best, skillLevel: level(best) } };
   }
   if (!arenaMobs(data.monsters, next.shared.skillId).some(monster => monster.id === next.shared.monsterId)) {
-    next = { ...next, shared: { ...next.shared, monsterId: pickMob(data.monsters, next.shared.skillId, next.groups[0].level) } };
+    next = { ...next, shared: { ...next.shared, monsterId: pickMob(data, next) } };
   }
   return next;
 }
@@ -73,12 +78,12 @@ export function startState(data: CalcData, job: number, level: number, saved: Ca
   return fixState(data, { ...fresh, shared: { ...fresh.shared, monsterId: null } });
 }
 
-/** 換等級：沒改過的跟著新等級換建議值（跟計算機同一條）；怪是自己挑的就留著，還是「等級合的那隻」才跟著換 */
+/** 換等級：沒改過的跟著新等級換建議值（跟計算機同一條）；怪是自己挑的就留著，還是自動挑的那隻才跟著換 */
 export function changeLevel(data: CalcData, state: CalcState, level: number): CalcState {
-  const { monsterId, skillId } = state.shared;
-  const auto = monsterId === pickMob(data.monsters, skillId, state.groups[0].level);
+  const { monsterId } = state.shared;
+  const auto = monsterId === pickMob(data, state);
   const next = relevel(data, state, level);
-  return fixState(data, { ...next, shared: { ...next.shared, monsterId: auto ? pickMob(data.monsters, next.shared.skillId, next.groups[0].level) : monsterId } });
+  return fixState(data, { ...next, shared: { ...next.shared, monsterId: auto ? null : monsterId } });
 }
 
 export function arenaConfig(data: CalcData, state: CalcState): ArenaConfig | { reason: string } {

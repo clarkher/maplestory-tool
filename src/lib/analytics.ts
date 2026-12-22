@@ -49,7 +49,11 @@ export type EventName =
   | "video_play"
   | "rename_start"
   | "rename_result"
-  | "rename_share";
+  | "rename_share"
+  | "arena_gear"
+  | "arena_start"
+  | "arena_finish"
+  | "arena_share";
 
 type Params = Record<string, string | number | boolean | undefined>;
 

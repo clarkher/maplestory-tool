@@ -39,10 +39,10 @@ import { useVisitState } from "@/lib/visit-state";
 import { KillCard } from "./KillCard";
 import { GroupEditor, groupName, HowCard, ResultCard, SharedCard } from "./parts";
 
-type BaseData = { gear: GearData; skills: Map<number, Skill>; monsters: Monster[]; maps: Record<string, MapRecord>; training: TrainingRow[]; expToNext: number[] };
+export type BaseData = { gear: GearData; skills: Map<number, Skill>; monsters: Monster[]; maps: Record<string, MapRecord>; training: TrainingRow[]; expToNext: number[] };
 
 /** 這個職業一路上來的攻略（一轉→三轉）；載完才回物件，載不到的那轉是 undefined（畫面退回技能最高等級） */
-function useGuides(job: number): Record<number, GuideJob | undefined> | null {
+export function useGuides(job: number): Record<number, GuideJob | undefined> | null {
   const [loaded, setLoaded] = useState<{ job: number; guides: Record<number, GuideJob | undefined> } | null>(null);
   useEffect(() => {
     if (job <= 0) return;
@@ -56,6 +56,26 @@ function useGuides(job: number): Record<number, GuideJob | undefined> | null {
     };
   }, [job]);
   return loaded?.job === job ? loaded.guides : null;
+}
+
+/** 算傷害要的共用資料（武器、技能、怪、地圖、練功表、經驗表）；練功場也用這支 */
+export function useBaseData(): { base: BaseData | null; failed: boolean } {
+  const [base, setBase] = useState<BaseData | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([loadGear(), loadSkills(), loadMonsters(), loadMaps(), loadTraining(), loadGuideCommon()])
+      .then(([gear, skills, monsters, maps, training, common]) => {
+        if (!cancelled) setBase({ gear, skills: new Map(skills.map(skill => [skill.id, skill])), monsters, maps, training, expToNext: common.expTable.toNext });
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return { base, failed };
 }
 
 /** 頁面的 Suspense 用（useSearchParams 要包）：伺服器畫的就是這個，跟角色讀好之前同一個樣子 */
@@ -79,8 +99,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 export function DamageCalculator() {
   const searchParams = useSearchParams();
   const { profile, loaded } = useStoredProfile();
-  const [base, setBase] = useState<BaseData | null>(null);
-  const [failed, setFailed] = useState(false);
+  const { base, failed } = useBaseData();
   const [saved, setSaved] = useVisitState<string | null>("damage:state", null);
   const [active, setActive] = useVisitState<number>("damage:tab", 0);
   // 換職業：先記下要換成誰，等那個職業的攻略載好再算預設
@@ -90,19 +109,6 @@ export function DamageCalculator() {
   // 換職業前畫面上的等級（換的當下記下來；等攻略載好算預設時，job 已經是新職業，startLevel 會被夾過，看不出原本幾等）
   const levelBeforeSwitch = useRef<number | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([loadGear(), loadSkills(), loadMonsters(), loadMaps(), loadTraining(), loadGuideCommon()])
-      .then(([gear, skills, monsters, maps, training, common]) => {
-        if (!cancelled) setBase({ gear, skills: new Map(skills.map(skill => [skill.id, skill])), monsters, maps, training, expToNext: common.expTable.toNext });
-      })
-      .catch(() => {
-        if (!cancelled) setFailed(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   // 記下的設定：型別對才用；等級另外夾回這個職業的範圍（parseState 只看型別，不看轉職等級）
   const savedState = useMemo(() => {

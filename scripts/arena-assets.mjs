@@ -95,6 +95,11 @@ async function hero([look, type, weapon, walk, attack]) {
     return all.slice(0, loop < 0 ? all.length : loop);
   };
   const [stand, step, jump, hitting] = await Promise.all([act(`stand${walk}`), act(`walk${walk}`), act("jump"), act(attack)]);
+  // 面板「外觀」那頁的小圖：每一系第一種武器的站姿
+  if (HEROES.find(entry => entry[0] === look)[1] === type) {
+    const f = stand[0];
+    await sharp(f.data, { raw: { width: f.w, height: f.h, channels: 4 } }).extract({ left: f.x0, top: f.y0, width: f.x1 - f.x0 + 1, height: f.y1 - f.y0 + 1 }).webp({ lossless: true }).toFile(path.join(OUT, `thumb-${look}.webp`));
+  }
   return [`${look}-${type}`, await sheet(`hero-${look}-${weapon}`, { stand, walk: step, jump: jump.slice(0, 1), attack: hitting })];
 }
 async function mob(id) {
@@ -117,7 +122,8 @@ async function mob(id) {
   };
   const names = Object.keys(info.framebooks);
   const [stand, move, hit, die] = await Promise.all([act("stand"), act("move"), act(names.find(n => n.startsWith("hit"))), act(names.find(n => n.startsWith("die")))]);
-  return [id, await sheet(`mob-${id}`, { stand, move, hit, die })];
+  // top：站著時身體多高（跳起來那幾格不算），傷害數字跟血條放在這上面
+  return [id, { ...(await sheet(`mob-${id}`, { stand, move, hit, die })), top: stand[0].ay - stand[0].y0 }];
 }
 
 /** 地板：同一高度接在一起的合成一條；斜的、牆壁不收 */
@@ -138,6 +144,20 @@ async function map() {
 }
 
 const [mapInfo, mobs, heroes] = await Promise.all([map(), pool(MOBS, 4, mob), pool(HEROES, 3, hero)]);
+// 首頁那張卡的小圖：盜賊對著藍水靈丟鏢
+{
+  const crop = { left: 760, top: 850, width: 480, height: 216 };
+  const cell = async (sprite, act, n, flip) => {
+    const image = sharp(path.join("public", sprite.src)).extract({ left: (sprite.acts[act][0] + n) * sprite.w, top: 0, width: sprite.w, height: sprite.h });
+    return (flip ? image.flop() : image).png().toBuffer();
+  };
+  const find = (list, key) => list.find(entry => entry[0] === key)[1];
+  const thief = find(heroes, "thief-拳套"), slime = find(mobs, 1210103);
+  const ground = 455 + mapInfo.oy - crop.top;
+  const put = async (sprite, act, n, x, flip) => ({ input: await cell(sprite, act, n, flip), left: x - sprite.ax, top: ground - sprite.ay });
+  const base = await sharp({ create: { width: 480, height: 216, channels: 4, background: "#8fd0f5" } }).composite([{ input: await sharp(path.join(OUT, "map.webp")).extract(crop).png().toBuffer() }]).png().toBuffer();
+  await sharp(base).composite([await put(thief, "attack", 2, 170, false), await put(slime, "hit", 0, 330, true), await put(slime, "move", 2, 410, true)]).webp({ quality: 84 }).toFile(path.join(OUT, "card.webp"));
+}
 const write = (name, value) => fs.writeFileSync(`src/lib/arena/${name}`, `${JSON.stringify(value)}\n`);
 fs.mkdirSync("src/lib/arena", { recursive: true });
 write("map.gen.json", mapInfo);

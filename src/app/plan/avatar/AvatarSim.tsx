@@ -16,6 +16,7 @@
  * 電腦版（lg）：左右排，左邊角色卡黏著不動（比螢幕高時裡面自己捲），沒有小窗。
  * 標題、副標在 page.tsx（靜態 HTML 就有，資料載好時不跳）。
  */
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { LockIcon } from "@/components/Icons";
@@ -320,6 +321,9 @@ export function AvatarSim() {
                 分享
               </Action>
             </div>
+            <Link href={`/plan/arena?look=1&${outfitQuery(outfit)}`} prefetch={false} className="tap-safe rounded-md border border-[color:var(--paper-edge)] bg-[color:var(--paper)] py-2.5 text-center text-[14px] font-black">
+              穿這套去打怪
+            </Link>
           </div>
 
           <div className="mt-3.5 flex items-baseline gap-2">
