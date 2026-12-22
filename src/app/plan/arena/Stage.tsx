@@ -148,7 +148,7 @@ export function Stage({ cfg, hero, look, mob, ammoSrc, fx, fx2, skill, skill2, k
         // 角色跟最痛那個數字都要在框裡：框中心放兩邊中間，離得遠就框大一點
         const hit = current.pops.reduce((most, pop) => (pop.value > most.value ? pop : most), { x: current.player.x, y: current.player.y, value: 0 });
         // 上緣留到傷害數字（浮在怪頭上），下緣留到腳底再多一點：怪很高就框大一點
-        const top = Math.min(hit.y - assets.mob.top, current.player.y - 60) - 75;
+        const top = Math.min(hit.y - assets.mob.top, current.player.y - 60) - 105;
         const bottom = Math.max(hit.y, current.player.y) + 30;
         const w = Math.min(element.width, Math.max(SHOT.w * 0.9, Math.abs(hit.x - current.player.x) + 200, ((bottom - top) * SHOT.w) / SHOT.h) * k);
         const h = (w * SHOT.h) / SHOT.w;
