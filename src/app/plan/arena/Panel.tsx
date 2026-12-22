@@ -4,16 +4,19 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { GroupFields, LevelStepper, Row, SELECT } from "@/app/plan/damage/parts";
+import { DraftNumber, GroupFields, LevelStepper, Row, SELECT } from "@/app/plan/damage/parts";
 import { ChoiceGroup } from "@/components/ChoiceGroup";
 import { CloseIcon } from "@/components/Icons";
 import { OPTION_OFF, OPTION_ON } from "@/components/option-style";
 import { Sprite } from "@/components/route/bits";
 import { ACTIONS, defaultKeys, isBlocked, keyLabel, rebind, type Action, type Keys } from "@/lib/arena/keys";
-import { arenaMobs, arenaSkills, fixState } from "@/lib/arena/config";
+import { altSkills, arenaMobs, arenaSkills, fixState, type Extra } from "@/lib/arena/config";
+import { ACCURACY_MAX } from "@/lib/arena/store";
+import { isMagicJob } from "@/lib/gear";
 import { ARENA_JOB_GROUPS } from "@/lib/arena/jobs";
 import type { Mode } from "@/lib/arena/store";
 import { BASIC_ATTACK, HEAL } from "@/lib/damage-skills";
+import { hitChance } from "@/lib/damage";
 import { computeGroup, HEAL_ASSUMPTION, damageLinkHref, type CalcData, type CalcState, type GroupResult } from "@/lib/damage-view";
 import { monsterImage, skillImage } from "@/lib/asset-paths";
 import { jobAvatar } from "@/lib/jobs";
@@ -24,9 +27,11 @@ const TABS: Array<{ key: Tab; name: string }> = [{ key: "gear", name: "裝備數
 const PLAIN = "rounded-md border border-[color:var(--paper-edge)] bg-[color:var(--glass-strong)] px-3 py-2 text-[14px] font-bold hover:border-[color:var(--ink-faint)]";
 
 export const hitText = (result: GroupResult) => (result.ok && result.vs ? `${result.vs.hit.min.toLocaleString()}～${(result.vs.crit ?? result.vs).hit.max.toLocaleString()}` : null);
-export function killText(result: GroupResult): string | null {
+/** hitRate＝填了命中後打中的機率：會打空就要多出幾次手 */
+export function killText(result: GroupResult, hitRate = 1): string | null {
   if (!result.ok || !result.vs) return null;
-  const { avg } = result.vs.kills;
+  if (hitRate <= 0) return "打不中";
+  const avg = Math.round((result.vs.kills.avg / hitRate) * 10) / 10;
   return avg > 100 ? "幾乎打不動" : `約 ${avg} 次打死`;
 }
 
@@ -80,25 +85,29 @@ export function Panel({ tab, onTab, onClose, onStart, waiting, playing, children
   );
 }
 
-export function GearTab({ data, job, state, result, before, mode, pending, note, onMode, onJob, onLevel, onState, onReset }: {
+export function GearTab({ data, job, state, result, before, mode, pending, note, extra, onExtra, onMode, onJob, onLevel, onState, onReset }: {
   data: CalcData | null; job: number; state: CalcState | null; result: GroupResult | null;
   /** 打開面板時那套每下多少：改了數值馬上看得到差多少 */
   before: string | null;
   mode: Mode; pending: boolean; note: string | null;
+  /** 命中跟第二招：計算機沒有這兩格，練功場自己記 */
+  extra: Extra; onExtra: (extra: Extra) => void;
   onMode: (mode: Mode) => void; onJob: (job: number) => void; onLevel: (level: number) => void; onState: (state: CalcState) => void; onReset: () => void;
 }) {
   const skills = useMemo(() => (data && state ? arenaSkills(data, state) : []), [data, state]);
+  const seconds = useMemo(() => (data && state ? altSkills(data, state) : []), [data, state]);
   const avatar = jobAvatar(job);
   const now = result ? hitText(result) : null;
   const monster = data?.monsters.find(entry => entry.id === state?.shared.monsterId);
   const skill = data && state ? data.skills.get(state.shared.skillId) : undefined;
   const group = state?.groups[0];
+  const rate = group && monster && extra.accuracy && !isMagicJob(job) ? hitChance(extra.accuracy, group.level, monster) : 1;
   return (
     <>
       <div className="sticky -top-2.5 z-10 -mx-1 rounded-lg bg-[color:var(--maple-wash)] px-3 py-2" aria-live="polite" data-arena-result>
         <p className="text-[18px] font-black leading-snug">{pending || !result ? "換職業中…" : now ? `${skill?.n ?? "普通攻擊"}每下 ${now}` : result.ok ? "先選一隻怪" : result.reason}</p>
         <p className="text-[12px] font-bold ink-soft">
-          {result && monster ? `${monster.n} ${killText(result) ?? ""}${result.ok && result.hits > 1 ? `，一次打 ${result.hits} 下` : ""}` : ""}
+          {result && monster ? `${monster.n} ${killText(result, rate) ?? ""}${result.ok && result.hits > 1 ? `，一次打 ${result.hits} 下` : ""}` : ""}
           {before && now && before !== now ? `・改之前每下 ${before}` : ""}
         </p>
       </div>
@@ -138,9 +147,21 @@ export function GearTab({ data, job, state, result, before, mode, pending, note,
               </select>
             ) : null}
           </Row>
+          <Row label="第二招">
+            <select aria-label="第二招" className={SELECT} value={extra.alt !== null && seconds.includes(extra.alt) ? extra.alt : ""} onChange={event => onExtra({ ...extra, alt: event.target.value === "" ? null : Number(event.target.value) })}>
+              <option value="">不用</option>
+              {seconds.map(id => <option key={id} value={id}>{id === BASIC_ATTACK ? "普通攻擊" : data.skills.get(id)?.n}</option>)}
+            </select>
+          </Row>
+          {mode === "full" && !isMagicJob(job) ? (
+            <Row label="命中">
+              <span className="text-[12px] ink-soft">{extra.accuracy && monster ? `打中 ${Math.round(rate * 100)}%` : "沒填就每下都中"}</span>
+              <DraftNumber aria-label="命中（看能力視窗，沒填就每下都中）" className={`${SELECT} w-16 text-center`} min={0} max={ACCURACY_MAX} value={extra.accuracy} onCommit={accuracy => onExtra({ ...extra, accuracy })} />
+            </Row>
+          ) : null}
           <GroupFields data={data} job={job} group={group} result={result} side={0} simple={mode === "simple"} onGroup={next => onState({ ...state, groups: [next, state.groups[1]] })} />
           {mode === "simple" ? (
-            <p className="py-2 text-[12px] ink-faint">能力值{group.stats.STR}／{group.stats.DEX}／{group.stats.INT}／{group.stats.LUK}（力敏智幸）、技能等級、增益先用建議值；要改就切到「複雜設定」，改過的照樣算進去</p>
+            <p className="py-2 text-[12px] ink-faint">能力值{group.stats.STR}／{group.stats.DEX}／{group.stats.INT}／{group.stats.LUK}（力敏智幸）、技能等級、增益先用建議值；要改就切到「複雜設定」，改過的照樣算進去{rate < 1 ? `。你填過命中 ${extra.accuracy}，只打中 ${Math.round(rate * 100)}%` : ""}</p>
           ) : null}
           <div className="flex flex-wrap gap-2 py-2">
             <button type="button" className={PLAIN} onClick={onReset}>照預設重設</button>
@@ -178,7 +199,7 @@ export function LookTab({ kind, thumbs, status, editHref, onPick }: {
   );
 }
 
-export function MobTab({ data, state, onState }: { data: CalcData | null; state: CalcState | null; onState: (state: CalcState) => void }) {
+export function MobTab({ data, state, extra, onState }: { data: CalcData | null; state: CalcState | null; extra: Extra; onState: (state: CalcState) => void }) {
   const list = useMemo(
     () => (data && state ? arenaMobs(data.monsters, state.shared.skillId).map(monster => ({ monster, result: computeGroup(data, state.shared, state.groups[0], monster) })) : []),
     [data, state],
@@ -197,7 +218,7 @@ export function MobTab({ data, state, onState }: { data: CalcData | null; state:
                 <span className="block text-[14px] font-black">{monster.n} Lv.{monster.lv}</span>
                 <span className="block text-[12px] font-bold ink-soft">HP {monster.hp.toLocaleString()}・經驗 {monster.exp.toLocaleString()}</span>
               </span>
-              <span className="text-right text-[12px] font-bold">{killText(result)}</span>
+              <span className="text-right text-[12px] font-bold">{killText(result, extra.accuracy && !isMagicJob(state.shared.job) ? hitChance(extra.accuracy, state.groups[0].level, monster) : 1)}</span>
             </button>
           </li>
         ))}

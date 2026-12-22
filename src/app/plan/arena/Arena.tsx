@@ -11,14 +11,16 @@ import { useBaseData, useGuides } from "@/app/plan/damage/DamageCalculator";
 import { readSessionText } from "@/app/plan/avatar/useSessionText";
 import { jobParams, track, trackSettled } from "@/lib/analytics";
 import { itemImage, skillImage } from "@/lib/asset-paths";
-import { arenaConfig, arenaMobs, changeLevel, heroKey, monsterOf, resultOf, startState } from "@/lib/arena/config";
+import { arenaConfig, arenaMobs, changeLevel, heroKey, monsterOf, NO_EXTRA, resultOf, setupOf, startState, type Extra } from "@/lib/arena/config";
 import { arenaProfile, clampJobLevel, isArenaJob } from "@/lib/arena/jobs";
 import { defaultKeys, keyLabel, readKeys, saveKeys, type Keys } from "@/lib/arena/keys";
 import { armed, loadLook } from "@/lib/arena/look";
 import type { Run } from "@/lib/arena/score";
 import { parseShare, shareHash, type Shared } from "@/lib/arena/share";
 import sprites from "@/lib/arena/sprites.gen.json";
-import { readArena, rememberRun, saveArena, saveChoice, type Mode } from "@/lib/arena/store";
+import { createPlayer, type Effect, type Player as Audio } from "@/lib/arena/sound";
+import { extraOf, readArena, readSound, rememberRun, saveArena, saveChoice, saveExtra, saveSound, type Mode } from "@/lib/arena/store";
+import { SoundIcon } from "@/components/Icons";
 import type { Stats } from "@/lib/arena/world";
 import { defaultOutfit, outfitQuery, parseOutfit, type Outfit } from "@/lib/avatar/outfit";
 import { randomOutfit } from "@/lib/avatar/random";
@@ -68,6 +70,7 @@ function saveText(key: string, text: string): void {
   }
 }
 
+const ammoName = (base: Pick<CalcData, "gear">, state: CalcState) => base.gear.ammo?.find(entry => entry.id === state.groups[0].ammoId)?.n ?? null;
 /** 朋友連結處理完就從網址拿掉，重新整理才不會又問一次 */
 const clearHash = () => window.history.replaceState(null, "", window.location.pathname + window.location.search);
 
@@ -101,6 +104,9 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
   const [job, setJob] = useState(link?.job ?? saved.job ?? start.job);
   const [level, setLevel] = useState(link?.level ?? start.level);
   const [edits, setEdits] = useState(() => (trial ? Object.fromEntries(Object.entries(saved.jobs).filter(([key]) => key !== String(link!.job))) : saved.jobs));
+  // 命中、第二招；攻略連結是別的等級時命中不一樣，先不帶
+  const [extras, setExtras] = useState(() => (trial ? { ...saved.extras, [link!.job]: extraOf({}, 0) } : saved.extras));
+  const extra = extraOf(extras, job);
   const [mode, setMode] = useState<Mode>(saved.mode);
   const [keys, setKeys] = useState<Keys>(defaultKeys);
   const [note, setNote] = useState(trial ? `先照攻略的 ${link!.level} 等打，不會蓋掉你存的` : saved.job === null && !link ? start.note : null);
@@ -115,6 +121,23 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
   const [tab, setTab] = useState<Tab | null>(null);
   const [before, setBefore] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+
+  const audio = useRef<Audio | null>(null);
+  const [sound, setSound] = useState(() => readSound(localStore()));
+  const loud = useRef(sound);
+  const play = useCallback((effect: Effect) => {
+    if (loud.current) audio.current?.play(effect);
+  }, []);
+  useEffect(() => () => audio.current?.close(), []);
+  const wake = useCallback(() => audio.current?.wake(), []);
+  const toggleSound = () => {
+    const next = !sound;
+    loud.current = next;
+    setSound(next);
+    saveSound(localStore(), next);
+    (audio.current ??= createPlayer()).wake();
+    (document.activeElement as HTMLElement | null)?.blur();
+  };
 
   useEffect(() => setKeys(readKeys()), []);
   // 同一個分頁再貼一次朋友的連結：網址只有 # 後面變，頁面不會重開
@@ -138,10 +161,10 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
     [data, job, level, edits, borrowed, link],
   );
   const result = useMemo(() => (data && state ? resultOf(data, state) : null), [data, state]);
-  const made = useMemo(() => (data && state ? arenaConfig(data, state) : null), [data, state]);
+  const made = useMemo(() => (data && state ? arenaConfig(data, state, extra) : null), [data, state, extra]);
   // 換職業要等那個職業的攻略：這段時間畫面留著上一套，不要整片變空白
-  const [kept, setKept] = useState<{ data: CalcData; state: CalcState; cfg: Exclude<typeof made, null | { reason: string }> } | null>(null);
-  if (data && state && made && !("reason" in made) && kept?.cfg !== made) setKept({ data, state, cfg: made });
+  const [kept, setKept] = useState<{ data: CalcData; state: CalcState; extra: Extra; cfg: Exclude<typeof made, null | { reason: string }> } | null>(null);
+  if (data && state && made && !("reason" in made) && kept?.cfg !== made) setKept({ data, state, extra, cfg: made });
   const reason = made && "reason" in made ? made.reason : null;
   // 換職業、用朋友的數值時資料還在路上：畫面留著上一套，但先不能開打（不然打的是上一套）
   const waiting = !made;
@@ -158,6 +181,15 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
     [borrowed, base.monsters],
   );
 
+  const storeExtra = (next: Extra) => {
+    // 數值一起記：只記命中的話，下次攻略連結會以為這個職業沒設過
+    if (state) store(state, mode);
+    setExtras(old => ({ ...old, [job]: next }));
+    if (!borrowed) saveExtra(localStore(), job, next);
+    setPhase("ready");
+    setOutcome(null);
+  };
+
   const open = (next: Tab) => {
     setBefore(result ? hitText(result) : null);
     setOutcome(null);
@@ -168,6 +200,7 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
   const begin = useCallback(() => {
     (document.activeElement as HTMLElement | null)?.blur();
     window.scrollTo({ top: 0, behavior: "instant" });
+    (audio.current ??= createPlayer()).wake();
     setTab(null);
     setOutcome(null);
     setInvite(null);
@@ -183,7 +216,10 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
   const mob = MOBS[kept?.state.shared.monsterId ?? 210100];
   const monster = kept ? monsterOf(kept.data, kept.state) : null;
   const skill = kept?.data.skills.get(kept.state.shared.skillId);
-  const fx: Fx = !kept ? "slash" : kept.cfg.around ? "ring" : !kept.cfg.ranged ? "slash" : weaponType === "拳套" ? "star" : weaponType === "弓" || weaponType === "弩" ? "arrow" : "magic";
+  const fxOf = (attack: { around: boolean; ranged: boolean } | null | undefined): Fx => (!attack ? "slash" : attack.around ? "ring" : !attack.ranged ? "slash" : weaponType === "拳套" ? "star" : weaponType === "弓" || weaponType === "弩" ? "arrow" : "magic");
+  const fx = fxOf(kept?.cfg);
+  const fx2 = fxOf(kept?.cfg.alt);
+  const second = kept?.cfg.alt ? kept.extra.alt ?? 0 : 0;
   const title = kept ? `${jobOption(shownJob)?.name ?? ""} ${kept.state.groups[0].level} 等・${weapon?.n ?? ""}・${skill?.n ?? "普通攻擊"}` : "";
 
   const look = useLook(search, shownJob, weaponType, weapon?.id ?? null, tab === "look");
@@ -195,15 +231,20 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
     (stats: Stats, shot: string | null) => {
       if (!kept || !monster) return;
       const [group] = kept.state.groups;
-      const run: Run = { job: kept.state.shared.job, level: group.level, monsterId: monster.id, weaponId: group.weaponId, power: group.weaponAtk, damage: stats.damage, kills: stats.kills, exp: stats.exp, best: stats.best, landed: stats.landed };
+      const run: Run = { job: kept.state.shared.job, level: group.level, monsterId: monster.id, weaponId: group.weaponId, power: group.weaponAtk, damage: stats.damage, kills: stats.kills, exp: stats.exp, best: stats.best, landed: stats.landed, missed: stats.missed, streak: stats.streak, skillId: kept.state.shared.skillId, setup: setupOf(kept.state, kept.extra, id => (id === 0 ? "普通攻擊" : kept.data.skills.get(id)?.n ?? ""), ammoName(base, kept.state)) };
+      const gear = (entry: Run) => {
+        const name = kept.data.gear.weapons.find(one => one.id === entry.weaponId)?.n ?? "";
+        const move = entry.skillId === undefined ? "" : `・${kept.data.skills.get(entry.skillId)?.n ?? "普通攻擊"}`;
+        return `${name}${entry.power === null ? "" : `，攻擊 ${entry.power}`}${move}`;
+      };
       const memory = rememberRun(localStore(), run, !borrowed);
       const bestWeapon = kept.data.gear.weapons.find(entry => entry.id === memory.best.weaponId)?.n;
       const versus = result?.ok ? result.vs : null;
-      setOutcome({ run, ...memory, shot, title, mob: monster.n, bestWith: bestWeapon ? `（${bestWeapon}${memory.best.power === null ? "" : `，攻擊 ${memory.best.power}`}）` : "", accuracy: versus ? accuracyText(versus.accuracy, versus.accuracyKind) : "", href: `${window.location.origin}/plan/arena${shareHash(kept.state, run)}` });
+      setOutcome({ run, ...memory, gear, shot, title, mob: monster.n, bestWith: bestWeapon ? `（${bestWeapon}${memory.best.power === null ? "" : `，攻擊 ${memory.best.power}`}）` : "", accuracy: versus ? `${kept.extra.accuracy ? "" : "這場每下都算打中；"}${accuracyText(versus.accuracy, versus.accuracyKind)}` : "", href: `${window.location.origin}/plan/arena${shareHash(kept.state, run, kept.extra)}` });
       setPhase("done");
       track("arena_finish", { ...jobParams(run.job, run.level), monster: monster.n, kills: run.kills, damage: run.damage });
     },
-    [kept, monster, title, result, borrowed],
+    [kept, monster, title, result, borrowed, base],
   );
 
   const acceptInvite = (shared: Shared) => {
@@ -211,6 +252,7 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
     clearHash();
     setFriend(shared);
     setEdits(old => ({ ...old, [shared.run.job]: shared.state }));
+    setExtras(old => ({ ...old, [shared.run.job]: shared.extra }));
     setLevel(shared.run.level);
     setJob(shared.run.job);
     setInvite(null);
@@ -220,6 +262,7 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
     setBorrowed(null);
     const mine = readArena(localStore());
     setEdits(mine.jobs);
+    setExtras(mine.extras);
     if (borrowed === "friend") setJob(mine.job ?? start.job);
     setLevel(start.level);
     setNote(null);
@@ -235,6 +278,16 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
     clearHash();
     setFriend(shared);
     setInvite(null);
+    if (borrowed) {
+      // 正在用別人的數值：先真的換回自己的，再換成朋友打的那隻怪
+      const latest = readArena(localStore());
+      const mine = latest.jobs;
+      const own = borrowed === "friend" ? latest.job ?? start.job : job;
+      returnMine();
+      const entry = mine[own];
+      if (entry && arenaMobs(base.monsters, entry.shared.skillId).some(one => one.id === shared.run.monsterId)) setEdits({ ...mine, [own]: { ...entry, shared: { ...entry.shared, monsterId: shared.run.monsterId } } });
+      return;
+    }
     // 同一種怪才比得起來：換成朋友打的那隻
     if (data && state && state.shared.monsterId !== shared.run.monsterId && arenaMobs(data.monsters, state.shared.skillId).some(entry => entry.id === shared.run.monsterId)) store({ ...state, shared: { ...state.shared, monsterId: shared.run.monsterId } }, mode);
   };
@@ -242,7 +295,10 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
   const pickJob = (next: number) => {
     const now = state?.groups[0].level ?? level;
     const own = borrowed ? readArena(localStore()).jobs : edits;
-    if (borrowed) setEdits(own);
+    if (borrowed) {
+      setEdits(own);
+      setExtras(readArena(localStore()).extras);
+    }
     setBorrowed(null);
     setLevel(now);
     setJob(next);
@@ -252,27 +308,30 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
     setBefore(null);
     saveChoice(localStore(), { job: next });
   };
-  const compare = friend && outcome && friend.run.monsterId === outcome.run.monsterId ? friend.run : null;
-  const hints: Array<[string, string]> = [[`${keyLabel(keys.left[0])} ${keyLabel(keys.right[0])}`, "走"], [keyLabel(keys.jump[0]), "跳"], [keyLabel(keys.attack[0]), "攻擊"], [`${keyLabel(keys.down[0])}＋${keyLabel(keys.jump[0])}`, "下平台"]];
+  const compare: Run | null = friend && outcome && friend.run.monsterId === outcome.run.monsterId ? { ...friend.run, setup: friend.run.job === outcome.run.job ? setupOf(friend.state, friend.extra, id => (id === 0 ? "普通攻擊" : base.skills.get(id)?.n ?? ""), ammoName(base, friend.state)) : undefined } : null;
+  const hints: Array<[string, string]> = [[`${keyLabel(keys.left[0])} ${keyLabel(keys.right[0])}`, "走"], [keyLabel(keys.jump[0]), "跳"], [keyLabel(keys.attack[0]), "攻擊"], ...(kept?.cfg.alt ? [[keyLabel(keys.attack2[0]), "第二招"] as [string, string]] : []), [keyLabel(keys.up[0]), "爬繩子"], [`${keyLabel(keys.down[0])}＋${keyLabel(keys.jump[0])}`, "下平台"]];
   if (!kept) return <Frame><p role="status" className="px-6 text-center text-[15px] font-bold text-[#2a1b12]">{reason ?? "整理武器跟技能中…"}</p></Frame>;
 
   return (
-    <Stage cfg={kept.cfg} hero={hero} look={look.sheet} mob={mob} ammoSrc={fx === "star" && kept.state.groups[0].ammoId ? itemImage(kept.state.groups[0].ammoId) : null} fx={fx} keys={keys} phase={phase} round={round} paused={tab !== null} cover={tab !== null} onDone={done}>
+    <Stage cfg={kept.cfg} hero={hero} look={look.sheet} mob={mob} ammoSrc={(fx === "star" || fx2 === "star") && kept.state.groups[0].ammoId ? itemImage(kept.state.groups[0].ammoId) : null} fx={fx} fx2={fx2} skill={kept.state.shared.skillId} skill2={second} play={play} wake={wake} keys={keys} phase={phase} round={round} paused={tab !== null} cover={tab !== null} onDone={done}>
       {tab === null && phase !== "done" ? (
-        <button type="button" onClick={() => open("gear")} className="absolute right-3 top-3 rounded-lg hud px-3.5 py-3 text-[14px] font-black hover:brightness-125 sm:right-4 sm:top-4 sm:px-4">
-          換裝備<span className="hidden sm:inline">、造型、怪</span>
-        </button>
+        <div className="absolute right-3 top-3 flex gap-2 sm:right-4 sm:top-4">
+          <button type="button" aria-pressed={sound} aria-label="聲音" title={sound ? "關聲音" : "開聲音"} onClick={toggleSound} className="flex w-11 items-center justify-center rounded-lg hud hover:brightness-125"><SoundIcon on={sound} size={20} /></button>
+          <button type="button" onClick={() => open("gear")} className="rounded-lg hud px-3.5 py-3 text-[14px] font-black hover:brightness-125 sm:px-4">
+            換裝備<span className="hidden sm:inline">、造型、怪</span>
+          </button>
+        </div>
       ) : null}
       {tab === null && phase !== "done" ? (
         <div className="pointer-events-none absolute inset-x-0 bottom-4 hidden justify-center md:pointer-fine:flex">
-          <div className="flex items-center gap-5 rounded-lg hud px-5 py-2.5">
+          <div className="flex items-center gap-3 rounded-lg hud px-4 py-2.5 lg:gap-5 lg:px-5">
             <p className="text-[13px] font-bold leading-snug"><span className="block text-[11px] opacity-85">{jobOption(shownJob)?.name} {kept.state.groups[0].level} 等</span>{weapon?.n}</p>
             <p className="flex items-center gap-2 text-[13px] font-bold leading-snug">
               {skill ? <img src={skillImage(skill.id)} alt="" width={32} height={32} /> : null}
               <span><span className="block text-[11px] opacity-85">{skill?.n ?? "普通攻擊"}</span>每下 {result ? hitText(result) : ""}</span>
             </p>
             {hints.map(([key, name]) => (
-              <span key={name} className="flex items-center gap-1.5 text-[13px] font-bold"><kbd className="rounded border border-white/40 bg-white/15 px-1.5 py-0.5 text-[12px] font-black">{key}</kbd>{name}</span>
+              <span key={name} className={`${name === "爬繩子" ? "hidden lg:flex" : "flex"} items-center gap-1.5 whitespace-nowrap text-[13px] font-bold`}><kbd className="rounded border border-white/40 bg-white/15 px-1.5 py-0.5 text-[12px] font-black">{key}</kbd>{name}</span>
             ))}
           </div>
         </div>
@@ -301,19 +360,19 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
         </div>
       ) : null}
       {tab ? (
-        <Panel tab={tab} onTab={setTab} onClose={() => setTab(null)} onStart={begin} waiting={waiting} playing={phase === "run"}>
+        <Panel tab={tab} onTab={setTab} onClose={() => { wake(); setTab(null); }} onStart={begin} waiting={waiting} playing={phase === "run"}>
           {tab === "gear" ? (
             <GearTab
-              data={data} job={job} state={state} result={result} before={before} mode={mode} pending={!data} note={note ?? reason}
+              data={data} job={job} state={state} result={result} extra={extra} onExtra={storeExtra} before={before} mode={mode} pending={!data} note={note ?? reason}
               onMode={next => { setMode(next); saveChoice(localStore(), { mode: next }); }}
               onJob={pickJob}
-              onLevel={next => { if (data && state) store(changeLevel(data, state, next), mode); }}
+              onLevel={next => { if (data && state) { store(changeLevel(data, state, next), mode); if (extra.accuracy) setNote(`換等級了，命中還是你填的 ${extra.accuracy}，記得照新的改`); } }}
               onState={next => store(next, mode)}
-              onReset={() => { if (data && state) store(startState(data, job, state.groups[0].level, null, null), mode); }}
+              onReset={() => { if (data && state) { storeExtra(NO_EXTRA); store(startState(data, job, state.groups[0].level, null, null), mode); setNote(null); } }}
             />
           ) : tab === "look" ? (
             <LookTab kind={look.kind} thumbs={{ ...look.thumbs, default: `/arena/thumb-${heroKey(shownJob, weaponType, HERO_KEYS).split("-")[0]}.webp` }} status={look.status} editHref={look.editHref} onPick={look.pick} />
-          ) : tab === "mob" ? <MobTab data={data} state={state} onState={next => store(next, mode)} /> : (
+          ) : tab === "mob" ? <MobTab data={data} state={state} extra={extra} onState={next => store(next, mode)} /> : (
             <KeysTab keys={keys} onKeys={next => { setKeys(next); saveKeys(next); }} />
           )}
         </Panel>

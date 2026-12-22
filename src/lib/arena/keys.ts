@@ -3,11 +3,14 @@ import type { Input } from "./world";
 
 export type Action = keyof Input;
 export const ACTIONS: Array<{ key: Action; name: string }> = [
-  { key: "left", name: "往左" }, { key: "right", name: "往右" }, { key: "jump", name: "跳" }, { key: "attack", name: "攻擊" }, { key: "down", name: "往下（按著再跳＝下平台）" },
+  { key: "left", name: "往左" }, { key: "right", name: "往右" }, { key: "jump", name: "跳" }, { key: "attack", name: "攻擊" }, { key: "attack2", name: "第二招" }, { key: "up", name: "往上爬繩子" }, { key: "down", name: "往下（按著再跳＝下平台）" },
 ];
 /** 每個動作 [主要鍵, 第二組]；玩家改的是主要鍵 */
 export type Keys = Record<Action, string[]>;
-export const DEFAULT_KEYS: Keys = { left: ["ArrowLeft"], right: ["ArrowRight"], jump: ["AltLeft", "Space"], attack: ["ControlLeft", "KeyZ"], down: ["ArrowDown"] };
+export const DEFAULT_KEYS: Keys = { left: ["ArrowLeft"], right: ["ArrowRight"], jump: ["AltLeft", "Space"], attack: ["ControlLeft", "KeyZ"], attack2: ["KeyX"], up: ["ArrowUp"], down: ["ArrowDown"] };
+/** 第二招不用 Shift 當預設：Windows 連按 5 次會跳相黏鍵視窗 */
+/** v3.24 才有的動作：以前存的按鍵裡沒有，補預設鍵；預設鍵被別的動作用走了就往後找一個沒人用的 */
+const ADDED: Partial<Record<Action, string[]>> = { attack2: ["KeyX", "KeyC", "KeyV", "KeyB"], up: ["ArrowUp", "KeyE", "KeyR", "KeyT", "KeyY"] };
 /** Mac 的 Ctrl＋方向鍵是系統的切桌面，網頁擋不掉：攻擊改成 Z 在前 */
 export const defaultKeys = (mac = typeof navigator !== "undefined" && /Mac/.test(navigator.userAgent)): Keys => (mac ? { ...DEFAULT_KEYS, attack: ["KeyZ", "ControlLeft"] } : DEFAULT_KEYS);
 const KEY = "ms-arena-keys";
@@ -33,6 +36,12 @@ export function rebind(keys: Keys, action: Action, code: string): { keys: Keys; 
 export function parseKeys(raw: string | null): Keys {
   try {
     const value = JSON.parse(raw ?? "null");
+    const used = new Set(ACTIONS.flatMap(({ key }) => (Array.isArray(value[key]) ? value[key] : [])));
+    for (const [key, codes] of Object.entries(ADDED)) if (value[key] === undefined) {
+      const code = codes.find(entry => !used.has(entry))!;
+      value[key] = [code];
+      used.add(code);
+    }
     const seen = new Set<string>();
     for (const { key } of ACTIONS) {
       const codes = value[key];

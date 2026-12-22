@@ -2,13 +2,15 @@
 import { BUFFS } from "../damage-skills";
 import type { CalcState } from "../damage-view";
 import { jobOption } from "../jobs";
+import { NO_EXTRA, type Extra } from "./config";
 import { clampJobLevel, isArenaJob } from "./jobs";
 import type { Run } from "./score";
+import { ACCURACY_MAX } from "./store";
 
 const STATS = ["STR", "DEX", "INT", "LUK"] as const;
-export type Shared = { state: CalcState; run: Run };
+export type Shared = { state: CalcState; run: Run; extra: Extra };
 
-export function shareHash(state: CalcState, run: Run): string {
+export function shareHash(state: CalcState, run: Run, extra: Extra = NO_EXTRA): string {
   const [group] = state.groups;
   const params = new URLSearchParams({
     j: String(state.shared.job), l: String(group.level), k: `${state.shared.skillId}.${state.shared.skillLevel}`, m: String(state.shared.monsterId ?? 0),
@@ -20,6 +22,8 @@ export function shareHash(state: CalcState, run: Run): string {
   if (group.tab) params.set("t", group.tab);
   if (group.buffs.length) params.set("u", group.buffs.join("."));
   if (group.charge !== null) params.set("c", String(group.charge));
+  if (extra.accuracy) params.set("y", String(extra.accuracy));
+  if (extra.alt !== null) params.set("z", String(extra.alt));
   const levels = Object.entries(group.levels).filter(([, level]) => level > 0).map(([id, level]) => `${id}-${level}`);
   if (levels.length) params.set("v", levels.join("."));
   return `#${params}`;
@@ -58,6 +62,7 @@ export function parseShare(hash: string): Shared | null {
   };
   return {
     state: { shared: { job, skillId, skillLevel: Math.max(1, Math.min(30, skillLevel)), monsterId }, groups: [group, { ...group }] },
-    run: { job, level: lv, monsterId, weaponId, power: group.weaponAtk, kills, damage, best, landed, exp },
+    extra: { accuracy: whole(get("y"), ACCURACY_MAX) ?? 0, alt: whole(get("z"), 99_999_999) },
+    run: { job, level: lv, monsterId, weaponId, power: group.weaponAtk, kills, damage, best, landed, exp, skillId },
   };
 }

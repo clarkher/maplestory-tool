@@ -101,7 +101,7 @@ async function desk() {
   check("有打死怪、有畫面", /打死 [1-9]/.test(card) && await c.run(`return !!document.querySelector('[role="dialog"] img[src^="data:image"]')`), card.replace(/\n/g, " ").slice(0, 150));
 
   // 朋友連結
-  const href = await c.run(`let got = ""; navigator.clipboard.writeText = async t => { got = t; }; button("傳給朋友比").click(); await new Promise(r => setTimeout(r, 200)); return got.split("\\n").pop()`);
+  const href = await c.run(`let got = ""; navigator.clipboard.writeText = async t => { got = t; }; button("傳給朋友").click(); await new Promise(r => setTimeout(r, 200)); return got.split("\\n").pop()`);
   await c.navigate("about:blank");
   await c.navigate(href);
   const invite = await c.run(`await until(() => button("用他的數值"), 30000); return document.querySelector("[data-arena-phase]").innerText`);

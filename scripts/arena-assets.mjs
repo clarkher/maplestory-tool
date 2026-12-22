@@ -57,6 +57,8 @@ async function pool(list, size, work) {
   return out;
 }
 
+/** 檔名固定、瀏覽器快取一天：網址帶內容雜湊，重抓才不會拿新座標去切舊圖 */
+const version = file => createHash("sha1").update(fs.readFileSync(path.join(OUT, file))).digest("hex").slice(0, 8);
 /** 一串格子（各有像素與腳底位置）→ 裁成一樣大、橫排成一張 */
 async function sheet(name, acts) {
   const frames = Object.values(acts).flat();
@@ -75,7 +77,7 @@ async function sheet(name, acts) {
   const index = {};
   let start = 0;
   for (const [act, list] of Object.entries(acts)) { index[act] = [start, list.length]; start += list.length; }
-  return { src: `/arena/${file}`, w, h, ax: Math.round(left), ay: Math.round(up), acts: index };
+  return { src: `/arena/${file}?v=${version(file)}`, w, h, ax: Math.round(left), ay: Math.round(up), acts: index };
 }
 /** 有畫到東西的範圍 */
 function bounds(data, w, h) {
@@ -95,13 +97,13 @@ async function hero([look, type, weapon, walk, attack]) {
     const loop = all.findIndex((f, i) => i > 0 && f.w === all[0].w && f.h === all[0].h && f.data.equals(all[0].data));
     return all.slice(0, loop < 0 ? all.length : loop);
   };
-  const [stand, step, jump, hitting] = await Promise.all([act(`stand${walk}`), act(`walk${walk}`), act("jump"), act(attack)]);
+  const [stand, step, jump, hitting, climb] = await Promise.all([act(`stand${walk}`), act(`walk${walk}`), act("jump"), act(attack), act("ladder")]);
   // 面板「外觀」那頁的小圖：每一系第一種武器的站姿
   if (HEROES.find(entry => entry[0] === look)[1] === type) {
     const f = stand[0];
     await sharp(f.data, { raw: { width: f.w, height: f.h, channels: 4 } }).extract({ left: f.x0, top: f.y0, width: f.x1 - f.x0 + 1, height: f.y1 - f.y0 + 1 }).webp({ lossless: true }).toFile(path.join(OUT, `thumb-${look}.webp`));
   }
-  return [`${look}-${type}`, await sheet(`hero-${look}-${weapon}`, { stand, walk: step, jump: jump.slice(0, 1), attack: hitting })];
+  return [`${look}-${type}`, await sheet(`hero-${look}-${weapon}`, { stand, walk: step, jump: jump.slice(0, 1), attack: hitting, climb: climb.slice(0, 2) })];
 }
 async function mob(id) {
   const info = JSON.parse(await grab(`${API}/GMS/83/mob/${id}`));
@@ -141,7 +143,7 @@ async function map() {
   const spawns = data.mobs.filter(m => m.id < 9_000_000 && lines.some(l => l[2] === m.y && m.x > l[0] + 20 && m.x < l[1] - 20)).map(m => [m.x, m.y]);
   const image = await sharp(png).webp({ quality: 82, alphaQuality: 90 }).toFile(path.join(OUT, "map.webp"));
   // 圖上位置＝世界座標＋(ox, oy)：腳本量法＝最下面那條地板的草皮高度、最左地板的左緣
-  return { id: MAP, w: image.width, h: image.height, ox: 630, oy: 611, lines, spawns: [...new Map(spawns.map(s => [s.join(), s])).values()] };
+  return { id: MAP, w: image.width, h: image.height, ox: 630, oy: 611, lines, ropes: (data.ladderRopes ?? []).map(r => [r.x, r.y1, r.y2]), spawns: [...new Map(spawns.map(s => [s.join(), s])).values()] };
 }
 
 const [mapInfo, mobs, heroes] = await Promise.all([map(), pool(MOBS, 4, mob), pool(HEROES, 3, hero)]);
@@ -161,7 +163,7 @@ const [mapInfo, mobs, heroes] = await Promise.all([map(), pool(MOBS, 4, mob), po
 }
 const write = (name, value) => fs.writeFileSync(`src/lib/arena/${name}`, `${JSON.stringify(value)}\n`);
 fs.mkdirSync("src/lib/arena", { recursive: true });
-write("map.gen.json", mapInfo);
+write("map.gen.json", { ...mapInfo, v: version("map.webp") });
 write("sprites.gen.json", { mobs: Object.fromEntries(mobs), heroes: Object.fromEntries(heroes) });
 for (const f of fs.readdirSync(OUT)) console.log(f, Math.round(fs.statSync(path.join(OUT, f)).size / 1024), "KB");
 console.log("地板", mapInfo.lines.length, "刷怪點", mapInfo.spawns.length, JSON.stringify(mapInfo.lines));

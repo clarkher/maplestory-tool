@@ -1,27 +1,33 @@
 /** 練功場的畫法：把 world.ts 算好的狀態畫到 canvas，不改狀態。 */
-import { DIE_SECONDS, type Terrain, type World } from "@/lib/arena/world";
+import { DIE_SECONDS, type Attack, type Terrain, type World } from "@/lib/arena/world";
 
 export type Sheet = { img: CanvasImageSource; w: number; h: number; ax: number; ay: number; acts: Record<string, [number, number]> };
 export type MobSheet = Sheet & { top: number };
 export type Fx = "star" | "arrow" | "magic" | "slash" | "ring";
-export type Assets = { map: HTMLImageElement; origin: [number, number]; mapSize: [number, number]; hero: Sheet; mob: MobSheet; ammo: HTMLImageElement | null; fx: Fx };
+/** 技能特效圖（scripts/arena-fx.mjs）：出手、打中、飛出去的，各自一排；沒有的就用下面簡單畫的 */
+export type FxAct = { y: number; w: number; h: number; ax: number; ay: number; ms: number[] };
+export type FxInfo = Partial<Record<"effect" | "hit" | "ball", FxAct>> & { v?: string };
+export type Move = { fx: Fx; img: HTMLImageElement | null; info: FxInfo };
+export type Assets = { map: HTMLImageElement; origin: [number, number]; mapSize: [number, number]; hero: Sheet; mob: MobSheet; ammo: HTMLImageElement | null; moves: [Move, Move] };
 export type Camera = { x: number; y: number };
 /** width、height 是畫面 CSS 像素；cover 是右邊（電腦）或下面（手機）被面板蓋掉的寬高；scale 是遊戲放大幾倍 */
 export type View = { width: number; height: number; scale: number; coverRight: number; coverBottom: number };
 
-export const scaleFor = (width: number, height: number) => (width < 640 ? Math.max(0.8, Math.min(1, height / 640)) : Math.max(0.8, Math.min(1.6, height / 560)));
+export const scaleFor = (width: number, height: number) => (width < 640 ? Math.max(0.8, Math.min(0.88, height / 640)) : Math.max(0.8, Math.min(1.6, height / 560)));
 
 /** 鏡頭左上角（世界座標）：角色放中間，不照到地圖外面；follow＝這一格追多少（1＝直接到位） */
-export function moveCamera(camera: Camera, player: { x: number; y: number }, view: View, map: { origin: [number, number]; size: [number, number]; terrain: Terrain }, follow: number): void {
+export function moveCamera(camera: Camera, player: { x: number; y: number; dir: 1 | -1 }, view: View, map: { origin: [number, number]; size: [number, number]; terrain: Terrain }, follow: number): void {
   const w = (view.width - view.coverRight) / view.scale;
   const h = (view.height - view.coverBottom) / view.scale;
   const [ox, oy] = map.origin;
   const left = map.terrain.left - 40;
   const right = map.terrain.right + 40;
   const bottom = Math.min(map.size[1] - oy, 455 + (view.width < 768 ? 200 : 105));
-  const x = right - left <= w ? (left + right - w) / 2 : Math.min(right - w, Math.max(left, player.x - w / 2));
+  // 手機窄：往面對的方向多看 70，遠距離職業打中的怪才在畫面裡
+  const ahead = view.width < 640 ? player.dir * 70 : 0;
+  const x = right - left <= w ? (left + right - w) / 2 : Math.min(right - w, Math.max(left, player.x + ahead - w / 2));
   const y = Math.min(bottom - h, player.y - h * 0.62);
-  camera.x += (x - camera.x) * follow;
+  camera.x += (x - camera.x) * (ahead ? follow * 0.6 + (follow === 1 ? 0.4 : 0) : follow);
   camera.y += (y - camera.y) * follow;
 }
 
@@ -33,6 +39,24 @@ function frame(ctx: CanvasRenderingContext2D, sheet: Sheet, index: number, x: nu
   ctx.restore();
 }
 const loop = (act: [number, number], clock: number, seconds: number) => act[0] + (Math.floor(clock / seconds) % act[1]);
+
+/** 特效播到第幾格；播完回 -1。span＝整段最長播幾秒（出招比特效快就播快一點） */
+function fxFrame(act: FxAct, age: number, span: number): number {
+  const total = act.ms.reduce((sum, ms) => sum + ms, 0) / 1000;
+  let left = age * Math.max(1, total / span) * 1000;
+  for (let i = 0; i < act.ms.length; i++) {
+    left -= act.ms[i];
+    if (left < 0) return i;
+  }
+  return -1;
+}
+function stamp(ctx: CanvasRenderingContext2D, img: HTMLImageElement, act: FxAct, index: number, x: number, y: number, dir: 1 | -1): void {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  if (dir === -1) ctx.scale(-1, 1);
+  ctx.drawImage(img, index * act.w, act.y, act.w, act.h, -act.ax, -act.ay, act.w, act.h);
+  ctx.restore();
+}
 
 function clouds(ctx: CanvasRenderingContext2D, view: View, camera: Camera): void {
   ctx.fillStyle = "rgb(255 255 255 / 0.55)";
@@ -48,7 +72,7 @@ function clouds(ctx: CanvasRenderingContext2D, view: View, camera: Camera): void
   }
 }
 
-function number(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, crit: boolean, alpha: number): void {
+function number(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, crit: boolean, alpha: number, miss = false): void {
   ctx.globalAlpha = alpha;
   ctx.font = `900 ${crit ? 34 : 27}px Inter, "Noto Sans TC", sans-serif`;
   ctx.textAlign = "center";
@@ -57,8 +81,8 @@ function number(ctx: CanvasRenderingContext2D, text: string, x: number, y: numbe
   ctx.strokeStyle = "#fff";
   ctx.strokeText(text, x, y);
   const fill = ctx.createLinearGradient(0, y - 26, 0, y);
-  fill.addColorStop(0, crit ? "#ff5a8a" : "#ffb347");
-  fill.addColorStop(1, crit ? "#c2185b" : "#f0651e");
+  fill.addColorStop(0, miss ? "#8b93a7" : crit ? "#ff5a8a" : "#ffb347");
+  fill.addColorStop(1, miss ? "#4a5168" : crit ? "#c2185b" : "#f0651e");
   ctx.fillStyle = fill;
   ctx.fillText(text, x, y);
   ctx.globalAlpha = 1;
@@ -66,6 +90,8 @@ function number(ctx: CanvasRenderingContext2D, text: string, x: number, y: numbe
 
 export function draw(ctx: CanvasRenderingContext2D, world: World, assets: Assets, view: View, camera: Camera, clock: number, ratio: number): void {
   const { player, cfg } = world;
+  const attack: Attack = player.move === 1 && cfg.alt ? cfg.alt : cfg;
+  const move = assets.moves[player.move];
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   const sky = ctx.createLinearGradient(0, 0, 0, view.height);
   sky.addColorStop(0, "#5fb6f2");
@@ -102,10 +128,12 @@ export function draw(ctx: CanvasRenderingContext2D, world: World, assets: Assets
 
   // 角色：出手 → 空中 → 走 → 站
   const { acts } = assets.hero;
-  const p = player.attack > 0 ? 1 - player.attack / (cfg.ms / 1000) : 0;
+  const p = player.attack > 0 ? 1 - player.attack / (attack.ms / 1000) : 0;
   const attacking = player.attack > 0;
   const stand = [0, 1, 2, 1][Math.floor(clock / 0.45) % 4];
-  const index = attacking
+  const index = player.rope !== null
+    ? acts.climb ? (player.walking ? loop(acts.climb, clock, 0.2) : acts.climb[0]) : acts.jump[0]
+    : attacking
     ? acts.attack[0] + Math.min(acts.attack[1] - 1, p < 0.25 ? 0 : p < 0.42 ? 1 : 2)
     : player.line === null ? acts.jump[0] : player.walking ? loop(acts.walk, clock, 0.13) : acts.stand[0] + Math.min(stand, acts.stand[1] - 1);
   // 被碰到之後閃一下；開場那 1.5 秒無敵不閃
@@ -113,21 +141,27 @@ export function draw(ctx: CanvasRenderingContext2D, world: World, assets: Assets
   frame(ctx, assets.hero, index, player.x, player.y, player.dir);
   ctx.globalAlpha = 1;
 
-  if (attacking && assets.fx === "slash" && p > 0.35 && p < 0.7) {
+  const age = world.t - player.castAt;
+  const cover = move.img ? move.info.effect : undefined;
+  if (cover && age >= 0) {
+    const at = fxFrame(cover, age, Math.max(0.3, attack.ms / 1000));
+    if (at >= 0) stamp(ctx, move.img!, cover, at, player.x, player.y, player.dir);
+  }
+  if (attacking && !cover && move.fx === "slash" && p > 0.35 && p < 0.7) {
     const q = (p - 0.35) / 0.35;
     ctx.strokeStyle = `rgb(255 246 214 / ${0.9 * (1 - q)})`;
     ctx.lineWidth = 9 * (1 - q) + 2;
     ctx.beginPath();
     const middle = player.dir === 1 ? 0 : Math.PI;
-    ctx.arc(player.x + player.dir * 12, player.y - 32, Math.min(cfg.reach * 0.62, 78), middle - 1 + q * 0.7, middle + 0.5 + q * 0.7);
+    ctx.arc(player.x + player.dir * 12, player.y - 32, Math.min(attack.reach * 0.62, 78), middle - 1 + q * 0.7, middle + 0.5 + q * 0.7);
     ctx.stroke();
   }
-  if (attacking && assets.fx === "ring" && p > 0.3) {
+  if (attacking && !cover && move.fx === "ring" && p > 0.3) {
     const q = (p - 0.3) / 0.7;
     ctx.strokeStyle = `rgb(255 214 102 / ${1 - q})`;
     ctx.lineWidth = 7 * (1 - q) + 1;
     ctx.beginPath();
-    ctx.ellipse(player.x, player.y - 14, cfg.reach * q, 34 * q, 0, 0, Math.PI * 2);
+    ctx.ellipse(player.x, player.y - 14, attack.reach * q, 34 * q, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
   for (const shot of world.shots) {
@@ -135,12 +169,18 @@ export function draw(ctx: CanvasRenderingContext2D, world: World, assets: Assets
     const q = (world.t - shot.from) / Math.max(0.01, shot.to - shot.from);
     const x = shot.x + (shot.tx - shot.x) * q;
     const y = shot.y + (shot.ty - shot.y) * q;
+    const from = assets.moves[shot.move];
+    const ball = from.img ? from.info.ball : undefined;
+    if (ball) {
+      stamp(ctx, from.img!, ball, Math.floor(clock / 0.08) % ball.ms.length, x, y, shot.tx >= shot.x ? 1 : -1);
+      continue;
+    }
     ctx.save();
     ctx.translate(x, y);
-    if (assets.fx === "star" && assets.ammo) {
+    if (from.fx === "star" && assets.ammo) {
       ctx.rotate(clock * 26);
       ctx.drawImage(assets.ammo, -13, -13, 26, 26);
-    } else if (assets.fx === "arrow") {
+    } else if (from.fx === "arrow") {
       ctx.rotate(Math.atan2(shot.ty - shot.y, shot.tx - shot.x));
       ctx.fillStyle = "#8a5a2b";
       ctx.fillRect(-20, -1.5, 32, 3);
@@ -164,9 +204,17 @@ export function draw(ctx: CanvasRenderingContext2D, world: World, assets: Assets
     }
     ctx.restore();
   }
+  for (const spark of world.sparks) {
+    const { img, info } = assets.moves[spark.move];
+    if (!img || !info.hit) continue;
+    const at = fxFrame(info.hit, world.t - spark.at, 0.6);
+    // 原點在圖的底部＝從地上冒出來的，對腳底；其他的對身體中間
+    const ground = info.hit.ay > info.hit.h * 0.75;
+    if (at >= 0) stamp(ctx, img, info.hit, at, spark.x, spark.y - (ground ? 0 : assets.mob.top / 2), spark.dir);
+  }
   for (const pop of world.pops) {
     const age = world.t - pop.at;
-    number(ctx, pop.value.toLocaleString(), pop.x, pop.y - assets.mob.top - 18 - pop.order * 27 - age * 26, pop.crit, Math.min(1, (1 - age) * 2.5));
+    number(ctx, pop.miss ? "MISS" : pop.value.toLocaleString(), pop.x, pop.y - assets.mob.top - 18 - pop.order * 27 - age * 26, pop.crit, Math.min(1, (1 - age) * 2.5), pop.miss);
   }
 }
 

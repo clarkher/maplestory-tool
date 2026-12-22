@@ -31,7 +31,7 @@ it("只換職業、只切簡易複雜：記得住，存好的數值不動", () =
   const before = readArena(store).jobs;
   saveChoice(store, { job: 200 });
   saveChoice(store, { mode: "full" });
-  expect(readArena(store)).toEqual({ job: 200, mode: "full", jobs: before });
+  expect(readArena(store)).toEqual({ job: 200, mode: "full", jobs: before, extras: {} });
 });
 
 it("沒有這個職業的分享連結當沒有", () => {

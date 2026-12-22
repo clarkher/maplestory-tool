@@ -718,6 +718,7 @@ node scripts/verify/arena-shot.mjs [網址，預設 http://localhost:3000] [輸�
 - 電腦（鍵盤）跟手機（觸控、CPU 慢 4 倍、擋掉 maplestory.io）同時各打完一場 60 秒，整支約 90 秒；只跑一邊用 `ARENA_ONLY=desk` 或 `phone`。
 - 各職業的畫面、真紙娃娃、首頁卡：`arena-jobs.mjs`（埠 9643，約 60 秒；`ARENA_PART=1`、`2` 可以分兩邊同時跑，埠要不同）。
 - 存檔與連結（攻略連結、朋友連結不蓋掉自己的、換職業記得住、橫放）：`arena-store.mjs`（埠 9647，約 40 秒）。
+- v3.24 的爬繩子、第二招、打空、連殺、聲音、並排比、前幾名、存成圖：`arena-feel.mjs`（埠 9661、9662，約 85 秒，電腦手機各打滿一場）。技能特效圖用 `node scripts/arena-fx.mjs` 重抓。
 - 量每秒幾格時電腦不要同時跑別的重活，不然會低估。圖、地形、角色用 `node scripts/arena-assets.mjs <暫存資料夾>` 重抓。
 
 #### `rename-shot.mjs`：名字變怪物 `/plan/rename`（v2.44，埠 9631）
@@ -833,3 +834,11 @@ node scripts/verify/go-door-shot.mjs <輸出資料夾> <網址>
   舊部署大約一小時就會被收掉（410），改前要趁剛合併時量。分支名太長、分支預覽網址被截斷時也用這招。
 - **寫死的資料會過期**：角色（狂戰士 45 是 `{ level: 45, job: 110 }`）、搜尋字、10/15 日期、頁面上的字
   （「我的路線」「查資料」）。產品或遊戲資料改了對不上，就要跟著改。
+
+#### `html-only.mjs`：只留 html 的單獨頁（道具、任務、NPC，v3.23，埠 9671）
+
+站內連過去沒有 404、返回還在原位，約 40 秒。要對部署好的網站跑，開發伺服器沒有刪檔驗不到：
+
+```bash
+node scripts/verify/html-only.mjs https://maplehelper-dev.pipicards.workers.dev
+```

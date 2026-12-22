@@ -20,11 +20,11 @@ describe("練功場的圖", () => {
     for (const id of ARENA_MOBS) {
       const sprite = (sprites.mobs as Record<string, { src: string; acts: object }>)[id];
       expect(Object.keys(sprite.acts), String(id)).toEqual(["stand", "move", "hit", "die"]);
-      expect(fs.existsSync(`public${sprite.src}`)).toBe(true);
+      expect(fs.existsSync(`public${sprite.src.split("?")[0]}`)).toBe(true);
     }
     for (const sprite of Object.values(sprites.heroes)) {
-      expect(Object.keys(sprite.acts)).toEqual(["stand", "walk", "jump", "attack"]);
-      expect(fs.existsSync(`public${sprite.src}`)).toBe(true);
+      expect(Object.keys(sprite.acts)).toEqual(["stand", "walk", "jump", "attack", "climb"]);
+      expect(fs.existsSync(`public${sprite.src.split("?")[0]}`)).toBe(true);
     }
   });
   it("刷怪點都站在地板上", () => {
@@ -105,7 +105,7 @@ describe("練功場的存檔與成績", () => {
     expect(storage.data["ms-damage"]).toBe("原本的");
   });
   it("存檔壞掉當沒存過", () => {
-    for (const raw of ["{", "[]", "null", '{"job":"x","jobs":{"400":{"shared":1}}}']) expect(readArena(memory({ "ms-arena": raw }))).toEqual({ job: null, mode: "simple", jobs: {} });
+    for (const raw of ["{", "[]", "null", '{"job":"x","jobs":{"400":{"shared":1}}}']) expect(readArena(memory({ "ms-arena": raw }))).toEqual({ job: null, mode: "simple", jobs: {}, extras: {} });
     expect(readArena(null).jobs).toEqual({});
   });
   it("同職業等級怪才比上一場，最好的一場先比隻數", () => {
