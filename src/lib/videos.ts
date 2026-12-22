@@ -594,6 +594,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "oleumqTOLUk",
     tool: { href: "/guides/xinhuo-1217", text: "薪火改版整理" },
   },
+  {
+    title: "天空階梯 II怎麼去？",
+    summary: "從天空之城出發 6 段、經過 7 張圖，每段走哪個門。",
+    publishAt: "2026-12-18T04:00:00.000Z",
+    main: "d7ddIHI3AYM",
+    shorts: "x9iSHQ8RqEU",
+    tool: { href: "/go?to=200010300&from=200000000", text: "地圖導航" },
+  },
+  {
+    title: "厄運死神在哪打？",
+    summary: "最多在亡者之林Ⅰ（1 個刷怪點），一共出現在 4 張圖。",
+    publishAt: "2026-12-18T11:00:00.000Z",
+    main: "h5AWsCXZg84",
+    shorts: "-wYkjrvdEB0",
+    tool: { href: "/db/monsters/6090000", text: "厄運死神資料" },
+  },
+  {
+    title: "月牙牛魔王在哪打？",
+    summary: "最多在寺院通道Ⅰ（4 個刷怪點），一共出現在 4 張圖。",
+    publishAt: "2026-12-18T01:00:00.000Z",
+    shorts: "CahwlVyZGIA",
+    tool: { href: "/db/monsters/7130100", text: "月牙牛魔王資料" },
+  },
+  {
+    title: "冰雪峽谷Ⅰ怎麼去？",
+    summary: "從冰原雪域出發 5 段、經過 6 張圖，每段走哪個門。",
+    publishAt: "2026-12-18T13:00:00.000Z",
+    shorts: "ieK0OGpFgRU",
+    tool: { href: "/go?to=211040100&from=211000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
