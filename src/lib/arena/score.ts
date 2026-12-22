@@ -1,7 +1,9 @@
 /** 練功場一場的成績 */
 import { ROUND_SECONDS, type Stats } from "./world";
 
-export type Run = { job: number; level: number; monsterId: number; weaponId: number | null; power: number | null } & Omit<Stats, "casts">;
+export type Run = { job: number; level: number; monsterId: number; weaponId: number | null; power: number | null } & Omit<Stats, "casts" | "missed" | "streak"> & {
+  /** v3.24 才開始記，舊成績沒有 */
+  skillId?: number; streak?: number; missed?: number };
 
 export const runKey = (run: Run) => `${run.job}-${run.level}-${run.monsterId}`;
 export const betterRun = (a: Run, b: Run) => a.kills > b.kills || (a.kills === b.kills && a.damage > b.damage);
@@ -12,6 +14,10 @@ export function isRun(value: unknown): value is Run {
   const run = value as Record<string, unknown>;
   return NUMBERS.every(key => typeof run[key] === "number" && Number.isFinite(run[key]) && (run[key] as number) >= 0);
 }
+
+/** 自己的前幾名（同職業、等級、怪） */
+export const TOP_COUNT = 5;
+export const topRuns = (runs: Run[], run: Run): Run[] => [...runs, run].sort((a, b) => b.kills - a.kills || b.damage - a.damage).slice(0, TOP_COUNT);
 
 /** 平均幾次打死；一隻都沒打死回 null */
 export const usesPerKill = (run: Run) => (run.kills > 0 ? run.landed / run.kills : null);

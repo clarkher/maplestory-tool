@@ -276,3 +276,12 @@ export function magicSureHitAccuracy(charLevel: number, monster: { lv: number | 
 export function sureHitAccuracy(charLevel: number, monster: { lv: number | null; eva: number }): number {
   return Math.ceil(monster.eva * (3.68 + 0.14 * levelGap(charLevel, monster.lv ?? 0)) - EPS);
 }
+
+/**
+ * 物理打中的機率 0～1：命中÷((1.84＋0.07×等級差)×迴避)−1（跟必中門檻同一條舊版公式：命中到必中的一半以下全 miss）。
+ * 法師的公式玩家整理各說各話，不算。
+ */
+export function hitChance(accuracy: number, charLevel: number, monster: { lv: number | null; eva: number }): number {
+  if (monster.eva <= 0) return 1;
+  return Math.min(1, Math.max(0, accuracy / ((1.84 + 0.07 * levelGap(charLevel, monster.lv ?? 0)) * monster.eva) - 1));
+}

@@ -1,4 +1,5 @@
 /** 練功場的設定 → 遊戲數值：傷害、出手時間、下數全部走傷害計算機的 computeGroup，不另寫公式。 */
+import { hitChance } from "../damage";
 import { attackSkillIds, BASIC_ATTACK, HEAL, HEAL_TARGETS_MAX, MOB_COUNT, SKILL_RULES } from "../damage-skills";
 import { computeGroup, defaultState, relevel, type CalcData, type CalcState, type GroupResult } from "../damage-view";
 import { skillBaseMs } from "../damage-speed";
@@ -6,7 +7,7 @@ import { isMagicJob } from "../gear";
 import { baseJob, clampJobLevel } from "./jobs";
 import type { Monster } from "../types";
 import sprites from "./sprites.gen.json";
-import type { ArenaConfig, HitSpec } from "./world";
+import type { ArenaConfig, Attack, HitSpec } from "./world";
 
 /** 練功場有的怪（圖在 public/arena，scripts/arena-assets.mjs）；數值一律讀 monsters.json */
 export const ARENA_MOBS = [210100, 1110100, 1210103, 2110200, 2230101, 3230100, 3210800, 4230103, 4230126, 5130103, 5130101, 6130100, 7130100, 8140000];
@@ -86,7 +87,34 @@ export function changeLevel(data: CalcData, state: CalcState, level: number): Ca
   return fixState(data, { ...next, shared: { ...next.shared, monsterId: auto ? null : monsterId } });
 }
 
-export function arenaConfig(data: CalcData, state: CalcState): ArenaConfig | { reason: string } {
+/** 練功場自己的設定（計算機沒有這兩格）：能力視窗的命中（0＝沒填，當每下都中）、第二招（null＝不用；0 是普通攻擊） */
+export type Extra = { accuracy: number; alt: number | null };
+export const NO_EXTRA: Extra = { accuracy: 0, alt: null };
+
+/** 第二招能選的：跟第一招不同、打得到現在這隻怪的 */
+export function altSkills(data: CalcData, state: CalcState): number[] {
+  return arenaSkills(data, state).filter(id => id !== state.shared.skillId && !("reason" in attackFor(data, withSkill(data, state, id), 0)));
+}
+/** 換成這招（等級照有點的，沒點過就滿級） */
+export function withSkill(data: CalcData, state: CalcState, skillId: number): CalcState {
+  const skillLevel = skillId === BASIC_ATTACK ? 1 : state.groups[0].levels[skillId] || (data.skills.get(skillId)?.levels?.length ?? 1);
+  return { ...state, shared: { ...state.shared, skillId, skillLevel } };
+}
+
+export function arenaConfig(data: CalcData, state: CalcState, extra: Extra = NO_EXTRA): ArenaConfig | { reason: string } {
+  const main = attackFor(data, state, extra.accuracy);
+  if ("reason" in main) return main;
+  const monster = monsterOf(data, state)!;
+  const second = extra.alt !== null && altSkills(data, state).includes(extra.alt) ? attackFor(data, withSkill(data, state, extra.alt), extra.accuracy) : null;
+  return {
+    ...main,
+    alt: second && !("reason" in second) ? second : null,
+    mob: { hp: monster.hp, exp: monster.exp, speed: Math.max(18, 70 * (1 + (monster.spd ?? 0) / 100)), half: Math.min(60, (sprites.mobs as Record<string, { w: number }>)[monster.id].w * 0.28) },
+  };
+}
+
+/** 一招的數值 */
+function attackFor(data: CalcData, state: CalcState, accuracy: number): Attack | { reason: string } {
   const monster = monsterOf(data, state);
   if (!monster) return { reason: "先選一隻怪" };
   const result = resultOf(data, state);
@@ -114,7 +142,7 @@ export function arenaConfig(data: CalcData, state: CalcState): ArenaConfig | { r
       ? Array.from({ length: HEAL_TARGETS_MAX }, (_, i) => spec(computeGroup(data, { ...state.shared, targets: i + 1 }, state.groups[0], monster)))
       : null,
     splash: result.splash?.hit ?? null,
-    mob: { hp: monster.hp, exp: monster.exp, speed: Math.max(18, 70 * (1 + (monster.spd ?? 0) / 100)), half: Math.min(60, (sprites.mobs as Record<string, { w: number }>)[monster.id].w * 0.28) },
+    hitRate: magic || accuracy <= 0 ? 1 : hitChance(accuracy, state.groups[0].level, monster),
   };
 }
 

@@ -710,7 +710,7 @@ GA4 資源「楓谷幫手 maplehelper.tw」，追蹤 ID `G-B0T3VGC7F2`（`src/li
 | `arena_gear` | 練功場（v3.21）改了裝備數值、技能、怪（停 1.5 秒） | `job`、`level`、`level_band`、`monster` |
 | `arena_start` | 練功場開始一場 | `job`、`level`、`level_band`、`skill`、`monster`（怪物 id）、`look`（default 預設／mine 自己的紙娃娃／random 隨機） |
 | `arena_finish` | 練功場打完 60 秒、出成績卡。「開打 → 打完」＝`arena_finish` ÷ `arena_start` | `job`、`level`、`level_band`、`monster`、`kills`、`damage` |
-| `arena_share` | 練功場成績卡按「傳給朋友比」（手機系統分享要真的送出才算） | `method`（share／copy_link）、`job`、`level`、`level_band` |
+| `arena_share` | 練功場成績卡按「傳給朋友」「存成圖」（手機系統分享要真的送出才算） | `method`（share／copy_link／image_share、image_download 存成圖，v3.24）、`job`、`level`、`level_band` |
 | `share` | 野王計時複製房間連結、練功測速複製／下載分享圖、紙娃娃、公會徽章分享 | `page`（boss／speed／avatar／guild）、`method`（野王計時、紙娃娃、公會徽章 copy_link 複製連結；紙娃娃、公會徽章 share 系統分享（只有手機、平板；電腦一律 copy_link）；練功測速 copy_image／download_image） |
 
 外連點擊、捲動、網頁瀏覽（含查資料 `?id=` 換網址）由 GA「加強型評估」自動收，不另外埋。

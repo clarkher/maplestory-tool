@@ -1,5 +1,5 @@
 /**
- * 練功場的外觀：預設造型（圖在 public/arena），或自己的紙娃娃（跟 maplestory.io 要站、走、跳、打 11 格，拼成一樣的格式）。
+ * 練功場的外觀：預設造型（圖在 public/arena），或自己的紙娃娃（跟 maplestory.io 要站、走、跳、打、爬 13 格，拼成一樣的格式）。
  * 外觀不影響傷害；武器畫玩家選的那把，那把畫不出來就畫同一種最基本的。
  */
 import { itemIndex, type Outfit } from "../avatar/outfit";
@@ -12,7 +12,7 @@ export const WEAPON_POSE: Record<string, [number, 1 | 2, string]> = {
   雙手棍: [1422000, 1, "swingT1"], 槍: [1432000, 2, "stabT1"], 矛: [1442000, 2, "swingP1"], 弓: [1452002, 1, "shoot1"], 弩: [1462001, 1, "shoot2"],
   短杖: [1372005, 1, "swingO1"], 長杖: [1382000, 1, "swingO1"], 拳套: [1472000, 1, "swingO1"], 短刀: [1332000, 1, "stabO1"],
 };
-const COUNTS = { stand: 3, walk: 4, jump: 1, attack: 3 };
+const COUNTS = { stand: 3, walk: 4, jump: 1, attack: 3, climb: 2 };
 const TIMEOUT_MS = 20_000;
 
 /** 拿著這把武器的穿搭（表情、動作、翻面都用預設） */
@@ -27,7 +27,7 @@ export function armed(outfit: Outfit, data: AvatarData, weaponId: number | null,
 
 export function lookUrls(outfit: Outfit, data: AvatarData, type: string): Array<{ act: keyof typeof COUNTS; url: string }> {
   const [, pose, attack] = WEAPON_POSE[type] ?? WEAPON_POSE.單手劍;
-  const stance = { stand: `stand${pose}`, walk: `walk${pose}`, jump: "jump", attack };
+  const stance = { stand: `stand${pose}`, walk: `walk${pose}`, jump: "jump", attack, climb: "ladder" };
   return (Object.keys(COUNTS) as Array<keyof typeof COUNTS>).flatMap(act =>
     Array.from({ length: COUNTS[act] }, (_, frame) => ({ act, url: characterUrl(outfit, data, { frame, resize: 1, mode: 4 }).replace(/\/stand\d\/(\d+)\?/, `/${stance[act]}/$1?`) })),
   );
@@ -45,7 +45,7 @@ export function loadImage(url: string, signal?: AbortSignal): Promise<HTMLImageE
   });
 }
 
-/** 全部 11 格都到了才算好；超過 20 秒或有一格失敗就丟錯（畫面留原本的造型） */
+/** 全部 13 格都到了才算好；超過 20 秒或有一格失敗就丟錯（畫面留原本的造型） */
 export async function loadLook(outfit: Outfit, data: AvatarData, type: string) {
   const urls = lookUrls(outfit, data, type);
   const stop = new AbortController();

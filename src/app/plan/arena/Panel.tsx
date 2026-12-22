@@ -4,16 +4,19 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { GroupFields, LevelStepper, Row, SELECT } from "@/app/plan/damage/parts";
+import { DraftNumber, GroupFields, LevelStepper, Row, SELECT } from "@/app/plan/damage/parts";
 import { ChoiceGroup } from "@/components/ChoiceGroup";
 import { CloseIcon } from "@/components/Icons";
 import { OPTION_OFF, OPTION_ON } from "@/components/option-style";
 import { Sprite } from "@/components/route/bits";
 import { ACTIONS, defaultKeys, isBlocked, keyLabel, rebind, type Action, type Keys } from "@/lib/arena/keys";
-import { arenaMobs, arenaSkills, fixState } from "@/lib/arena/config";
+import { altSkills, arenaMobs, arenaSkills, fixState, type Extra } from "@/lib/arena/config";
+import { ACCURACY_MAX } from "@/lib/arena/store";
+import { isMagicJob } from "@/lib/gear";
 import { ARENA_JOB_GROUPS } from "@/lib/arena/jobs";
 import type { Mode } from "@/lib/arena/store";
 import { BASIC_ATTACK, HEAL } from "@/lib/damage-skills";
+import { hitChance } from "@/lib/damage";
 import { computeGroup, HEAL_ASSUMPTION, damageLinkHref, type CalcData, type CalcState, type GroupResult } from "@/lib/damage-view";
 import { monsterImage, skillImage } from "@/lib/asset-paths";
 import { jobAvatar } from "@/lib/jobs";
@@ -80,14 +83,17 @@ export function Panel({ tab, onTab, onClose, onStart, waiting, playing, children
   );
 }
 
-export function GearTab({ data, job, state, result, before, mode, pending, note, onMode, onJob, onLevel, onState, onReset }: {
+export function GearTab({ data, job, state, result, before, mode, pending, note, extra, onExtra, onMode, onJob, onLevel, onState, onReset }: {
   data: CalcData | null; job: number; state: CalcState | null; result: GroupResult | null;
   /** 打開面板時那套每下多少：改了數值馬上看得到差多少 */
   before: string | null;
   mode: Mode; pending: boolean; note: string | null;
+  /** 命中跟第二招：計算機沒有這兩格，練功場自己記 */
+  extra: Extra; onExtra: (extra: Extra) => void;
   onMode: (mode: Mode) => void; onJob: (job: number) => void; onLevel: (level: number) => void; onState: (state: CalcState) => void; onReset: () => void;
 }) {
   const skills = useMemo(() => (data && state ? arenaSkills(data, state) : []), [data, state]);
+  const seconds = useMemo(() => (data && state ? altSkills(data, state) : []), [data, state]);
   const avatar = jobAvatar(job);
   const now = result ? hitText(result) : null;
   const monster = data?.monsters.find(entry => entry.id === state?.shared.monsterId);
@@ -138,6 +144,18 @@ export function GearTab({ data, job, state, result, before, mode, pending, note,
               </select>
             ) : null}
           </Row>
+          <Row label="第二招">
+            <select aria-label="第二招" className={SELECT} value={extra.alt !== null && seconds.includes(extra.alt) ? extra.alt : ""} onChange={event => onExtra({ ...extra, alt: event.target.value === "" ? null : Number(event.target.value) })}>
+              <option value="">不用</option>
+              {seconds.map(id => <option key={id} value={id}>{id === BASIC_ATTACK ? "普通攻擊" : data.skills.get(id)?.n}</option>)}
+            </select>
+          </Row>
+          {mode === "full" && !isMagicJob(job) ? (
+            <Row label="命中">
+              <span className="text-[12px] ink-soft">{extra.accuracy && monster ? `打中 ${Math.round(hitChance(extra.accuracy, group.level, monster) * 100)}%` : "沒填就每下都中"}</span>
+              <DraftNumber aria-label="命中（看能力視窗，沒填就每下都中）" className={`${SELECT} w-16 text-center`} min={0} max={ACCURACY_MAX} value={extra.accuracy} onCommit={accuracy => onExtra({ ...extra, accuracy })} />
+            </Row>
+          ) : null}
           <GroupFields data={data} job={job} group={group} result={result} side={0} simple={mode === "simple"} onGroup={next => onState({ ...state, groups: [next, state.groups[1]] })} />
           {mode === "simple" ? (
             <p className="py-2 text-[12px] ink-faint">能力值{group.stats.STR}／{group.stats.DEX}／{group.stats.INT}／{group.stats.LUK}（力敏智幸）、技能等級、增益先用建議值；要改就切到「複雜設定」，改過的照樣算進去</p>
