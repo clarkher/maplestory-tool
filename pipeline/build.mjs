@@ -24,6 +24,7 @@ import path from "node:path";
 import { isClassicJob } from "./lib/classic-jobs.mjs";
 import { buildAtlas, doorEdges } from "./lib/atlas.mjs";
 import { goDoors } from "./lib/go-doors.mjs";
+import { checkDoors, noEntryMaps } from "./lib/tw-doors.mjs";
 import { compactElemental } from "./lib/elemental.mjs";
 import { readJson, writeJson, humanBytes } from "./lib/http.mjs";
 import { HELD_BACK_MAPS, officialName } from "./lib/map-names.mjs";
@@ -116,6 +117,8 @@ function main() {
   const regions = buildRegions(v83);
   const maps = buildMaps(v83, zhNames, regions, msio);
   const graph = buildGraph(v83, maps, artale.maps);
+  // 舊版有、台服沒有的門拿掉之後進不去的圖（可疑的山丘）：地圖頁照樣有，練功、打寶、「最多的圖」都不算它
+  for (const id of graph.noEntry) maps.records[id].ne = 1;
   // 要過 NPC 傳送（傑夫 50 等）才走得到的圖記幾等（maps.json 的 g）：沒載傳送門圖的頁面（打怪練功）照它擋
   const namedTowns = Object.entries(maps.records).filter(([, record]) => record.t && record.zh).map(([id]) => Number(id));
   for (const [id, level] of Object.entries(gateLevels(graph.edges, namedTowns))) if (maps.records[id]) maps.records[id].g = level;
@@ -224,7 +227,9 @@ function main() {
     mapRecords: maps.records,
     graphEdges: graph.edges,
     // graph.json 同一個目的地只留一條邊；地圖頁要每個門都標，另外給完整的門清單（不動 graph.json）
-    portalEdges: doorEdges(v83.maps, maps.records),
+    portalEdges: checkDoors(doorEdges(v83.maps, maps.records), {
+      v83Maps: v83.maps, upstreamMaps: artale.maps, isOpen: id => Boolean(maps.records[id]?.zh),
+    }).edges,
     items: items.list,
     quests: quests.list,
     monsterIds: new Set(monsters.list.map(monster => monster.id)),
@@ -247,6 +252,11 @@ function main() {
   console.log("\n=== 統計 ===");
   console.log(JSON.stringify(meta.counts, null, 2));
   console.log(JSON.stringify(meta.coverage, null, 2));
+  const doorLine = ([from, to, name]) => `  ${from} ${maps.records[from].zh} → ${to} ${maps.records[to].zh}（${name}）`;
+  console.log(`\n=== 舊版有、台服沒有的門，已拿掉 ${graph.gone.length} 條 ===`);
+  for (const row of graph.gone) console.log(doorLine(row));
+  console.log(`=== 台服沒寫通到哪的門，留著但不講方向 ${graph.unsure.length} 條 ===`);
+  for (const row of graph.unsure) console.log(doorLine(row));
   console.log(`\n=== 地圖、NPC 圖鑑 ===\n  圖 ${atlas.maps.length} 張、NPC ${atlas.npcs.length} 個`);
   if (Object.keys(heldBack).length) {
     console.log("\n=== 有中文名但地區尚未開放，沒有收錄 ===");
@@ -404,10 +414,11 @@ function buildMaps(v83, zhNames, regions, msio) {
 /**
  * 傳送門圖。走得過去的門原則上走得回來，所以一般傳送門（pt 2、3）建成雙向；
  * 只有腳本型／單向門保持有向，避免規劃出走不通的路。
+ * 接著拿台服客戶端對一次（lib/tw-doors.mjs）：台服沒有的門拿掉、不確定的門名加記號。
  * 靠 NPC 傳送的路（lib/npc-warps.mjs，冰雪峽谷Ⅱ的傑夫）最後補、單向；同兩張圖已經有門就用門。
  */
 function buildGraph(v83, maps, upstreamMaps) {
-  const edges = {};
+  let edges = {};
   const addEdge = (from, to, name, x, y, minLevel) => {
     const list = (edges[from] ||= []);
     if (list.some(edge => edge[0] === to)) return;
@@ -423,10 +434,13 @@ function buildGraph(v83, maps, upstreamMaps) {
       if (type === 2 || type === 3) addEdge(to, from, targetName || "", 0, 0);
     }
   }
+  const isOpen = id => Boolean(maps.records[id]?.zh);
+  const checked = checkDoors(edges, { v83Maps: v83.maps, upstreamMaps, isOpen });
+  edges = checked.edges;
   for (const [from, [to, name, x, y, minLevel]] of npcWarpEdges(upstreamMaps)) {
     if (maps.records[from] && maps.records[to]) addEdge(from, to, name, x, y, minLevel);
   }
-  return { edges };
+  return { edges, gone: checked.gone, unsure: checked.unsure, noEntry: noEntryMaps(edges, checked.gone, isOpen) };
 }
 
 /** 標出各個「走得到彼此」的區塊，跨區塊就是要搭船／計程車。 */
@@ -502,7 +516,7 @@ function buildMonsters(artale, spawns, maps, canonItem) {
   }
 
   const released = new Set(
-    Object.entries(maps.records).filter(([, record]) => record.zh).map(([key]) => Number(key)),
+    Object.entries(maps.records).filter(([, record]) => record.zh && !record.ne).map(([key]) => Number(key)),
   );
 
   let withSpawnData = 0;
@@ -893,7 +907,8 @@ function buildTraining(maps, spawns, monsters) {
     const mapId = Number(key);
     const record = maps.records[mapId];
     // 沒有中文名的地圖不進推薦——玩家在遊戲裡找不到它
-    if (!record || !record.zh || !list?.length) continue;
+    // 進不去的（ne，lib/tw-doors.mjs）也不推
+    if (!record || !record.zh || record.ne || !list?.length) continue;
 
     let totalSpawn = 0;
     let density = 0;

@@ -13,6 +13,7 @@ import { avatarCoverage, MIN_DRAWABLE_RATIO as AVATAR_MIN_RATIO, MIN_SHOP_PRICED
 import { HELD_BACK_MAPS, OFFICIAL_MAP_NAMES } from "./lib/map-names.mjs";
 import { missingFrames } from "./lib/monster-frames.mjs";
 import { NPC_WARPS } from "./lib/npc-warps.mjs";
+import { UNSURE, checkDoors } from "./lib/tw-doors.mjs";
 import { officialNoteStatus, OFFICIAL_SKILL_NOTES } from "./lib/official-skill-notes.mjs";
 
 const OUT = path.resolve(import.meta.dirname, "..", "public", "data");
@@ -191,6 +192,19 @@ function main() {
   const stranded = (training ?? []).filter(row => !fromTowns.has(row.m) && !NOT_BY_PORTAL.has(row.m)).map(row => `${row.m} ${maps[String(row.m)]?.zh ?? ""}`);
   check("已開放的練功圖都有城鎮走得到", stranded.length === 0,
     stranded.length ? `走不到：${stranded.slice(0, 8).join("、")}${stranded.length > 8 ? ` 等 ${stranded.length} 張` : ""}` : `${(training?.length ?? 0) - NOT_BY_PORTAL.size} 張`);
+
+  // 傳送門圖拿台服客戶端對過（lib/tw-doors.mjs）：建好的圖裡不准還有台服沒有的門（玩家回報：可疑的山丘找不到傳送點）。
+  // 上游原始檔不在（只重跑驗證）就跳過
+  const rawArtale = readJson(path.resolve(import.meta.dirname, "..", "data", "raw", "artale.json"), null);
+  const rawV83 = readJson(path.resolve(import.meta.dirname, "..", "data", "raw", "v83-maps.json"), null);
+  if (rawArtale && rawV83) {
+    const { gone } = checkDoors(plainDoors(graph), { v83Maps: rawV83.maps, upstreamMaps: rawArtale.maps, isOpen: id => Boolean(maps?.[String(id)]?.zh) });
+    check("導航沒有用到台服沒有的門", gone.length === 0,
+      gone.length ? gone.slice(0, 8).map(([from, to, name]) => `${maps[String(from)].zh}→${maps[String(to)].zh}（${name}）`).join("、") : "跟台服客戶端對過");
+  }
+  const noEntry = Object.keys(maps ?? {}).filter(id => maps[id].ne).map(Number);
+  const pushed = (training ?? []).filter(row => noEntry.includes(row.m)).map(row => row.m);
+  check("進不去的圖沒有被推薦去練功", pushed.length === 0, `找不到入口：${noEntry.map(id => maps[String(id)].zh).join("、") || "沒有"}`);
 
   // 有等級門檻的 NPC 傳送（傑夫 50 等）：傳送門圖裡那條要帶著門檻、送到的那張圖要標等級（maps.json 的 g）。
   // 上游哪天補上同兩張圖的真門，傑夫那條會被門蓋掉、門檻跟著不見，路線照樣通、上面那條擋不到（code review）
@@ -381,6 +395,11 @@ function main() {
     process.exit(1);
   }
   console.log("\n全部通過。");
+}
+
+/** 只留一般的門：NPC 傳送、已經標不確定的不用再對 */
+function plainDoors(graph) {
+  return Object.fromEntries(Object.entries(graph ?? {}).map(([from, list]) => [from, list.filter(([, name]) => !name.startsWith("npc:") && !name.startsWith(UNSURE))]));
 }
 
 function routeExists(graph, from, to, maxHops) {

@@ -46,6 +46,20 @@ export function npcWarp(via: string): { npc: string; spot: string } | null {
   return kind === "npc" && npc ? { npc, spot: spot ?? "" } : null;
 }
 
+/**
+ * 台服資料沒寫通到哪的門（門名開頭 `unsure:`，pipeline/lib/tw-doors.mjs）：可能是腳本門，也可能要靠 NPC、任務進去。
+ * 不講方向、不說一定有傳送門。
+ */
+export const unsureDoor = (via: string): boolean => via.startsWith("unsure:");
+
+export function unsureSentence(next: string): string {
+  return `往 ${next}：台服資料沒寫這裡的門在哪，可能要找 NPC 或接任務才進得去`;
+}
+
+/** 台服目前找不到入口的圖（maps.json 的 ne）：導航、地圖頁共用 */
+export const NO_ENTRY_TITLE = "台服目前找不到入口";
+export const NO_ENTRY_HINT = "舊版有傳送門通到這裡，台服的資料裡沒有，所以排不出路線。";
+
 /** 跟最上面的傑夫說話，他會送你到 尖銳的絕壁Ⅰ（寫在傑夫站的那張圖的卡片上） */
 export function npcSentence({ npc, spot }: { npc: string; spot: string }, next: string): string {
   return `跟${spot}的${npc}說話，他會送你到 ${next}`;

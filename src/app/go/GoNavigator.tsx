@@ -17,7 +17,7 @@ import { exitSide, pickDoor, type GoDoors } from "@/lib/go-view";
 /** 玩家上次自己選的起點（目的地本身是城鎮時拿來當預設起點） */
 import { GO_START_KEY as START_KEY } from "@/lib/go-start";
 import { normalizeJob } from "@/lib/jobs";
-import { exitSentence, npcLevelNote, npcSentence, npcWarp, portalDirection } from "@/lib/portal-text";
+import { NO_ENTRY_HINT, NO_ENTRY_TITLE, exitSentence, npcLevelNote, npcSentence, npcWarp, portalDirection, unsureDoor, unsureSentence } from "@/lib/portal-text";
 import { useProfile } from "@/lib/profile";
 import {
   MAIN_TOWNS, VICTORIA_PORT, crossAreaText, findRoute, goNoteText, goStart, isAirshipArea, suggestStart, townChips, townsTitle, victoriaReach, type GoNote, type RouteStep,
@@ -185,6 +185,8 @@ export function GoNavigator() {
 
           {!target ? (
             <EmptyBlock title="先選一個目的地" hint="或從練功、任務、打寶的結果直接按「帶我去」。" />
+          ) : maps![String(target)]?.ne && start !== target ? (
+            <EmptyBlock title={`${mapName(maps!, target)}：${NO_ENTRY_TITLE}`} hint={NO_ENTRY_HINT} />
           ) : choice?.kind === "ask" ? (
             <section className="space-y-3">
               {/* 跨區那句這時講的是目的地（黃金海灘本身跟維多利亞島之間沒有傳送門） */}
@@ -321,7 +323,9 @@ function RouteCard({
   // 這張圖要走的門：go-doors.json 有位置、又有地圖畫面才畫圖；進來的位置＝通往上一張圖的門
   const { doors, renders } = doorData;
   const entry = previous !== undefined ? pickDoor(doors, step.map, previous) : null;
-  const exit = next && !warp ? pickDoor(doors, step.map, next.map, entry) : null;
+  // 台服沒寫通到哪的門：不圈、不講方向
+  const unsure = next ? unsureDoor(next.via) : false;
+  const exit = next && !warp && !unsure ? pickDoor(doors, step.map, next.map, entry) : null;
   const render = renders[String(step.map)];
   const bounds = doors[String(step.map)]?.b;
   const figure = exit && bounds && render !== undefined ? { exit, bounds, src: `${mapRenderImage(step.map)}?v=${render}` } : null;
@@ -330,7 +334,7 @@ function RouteCard({
   let direction: string | null = null;
   if (figure) {
     direction = exitSide(figure.bounds, figure.exit, Object.values(doors[String(step.map)]?.d ?? {}).flat());
-  } else if (next && !warp) {
+  } else if (next && !warp && !unsure) {
     const siblings = (graph[String(step.map)] ?? []).filter(([, via]) => !npcWarp(via)).map(([, , px, py]) => [px, py] as [number, number]);
     direction = portalDirection(next.via, next.x, next.y, siblings);
   }
@@ -370,7 +374,7 @@ function RouteCard({
           {next ? (
             <>
               <p className="mt-0.5 text-[15px] font-bold" data-go-say>
-                {warp ? npcSentence(warp, nextName) : exitSentence(direction, nextName, Boolean(figure))}
+                {warp ? npcSentence(warp, nextName) : unsure ? unsureSentence(nextName) : exitSentence(direction, nextName, Boolean(figure))}
               </p>
               {warp && next.minLevel !== undefined ? <p className="mt-0.5 text-sm ink-soft">{npcLevelNote(warp.npc, next.minLevel)}</p> : null}
             </>

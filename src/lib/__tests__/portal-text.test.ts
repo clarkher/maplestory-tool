@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { npcLevelNote, npcSentence, npcWarp, exitSentence, portalDirection } from "@/lib/portal-text";
+import { npcLevelNote, npcSentence, npcWarp, exitSentence, portalDirection, unsureDoor, unsureSentence } from "@/lib/portal-text";
 
 const spread: Array<[number, number]> = [[-1400, 0], [-700, 0], [0, 0], [700, 0], [1400, 0], [0, -600]];
 
@@ -81,5 +81,13 @@ describe("NPC 傳送那一步（冰雪峽谷Ⅱ的傑夫，v1.04 使用者拍板
 
   it("有等級門檻再加一行：傑夫只讓 50 等以上的人進去，參考舊版資料", () => {
     expect(npcLevelNote("傑夫", 50)).toBe("（傑夫只讓 50 等以上的人進去，參考舊版資料）");
+  });
+});
+
+describe("台服沒寫通到哪的門（unsure:）", () => {
+  it("認得出記號；不講方向、不說走傳送門", () => {
+    expect(unsureDoor("unsure:st000")).toBe(true);
+    expect(unsureDoor("st000")).toBe(false);
+    expect(unsureSentence("弓箭手修練場")).toBe("往 弓箭手修練場：台服資料沒寫這裡的門在哪，可能要找 NPC 或接任務才進得去");
   });
 });
