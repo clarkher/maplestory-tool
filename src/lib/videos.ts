@@ -594,6 +594,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "oleumqTOLUk",
     tool: { href: "/guides/xinhuo-1217", text: "薪火改版整理" },
   },
+  {
+    title: "鋼之肥肥公園Ⅱ怎麼去？",
+    summary: "從弓箭手村出發 3 段、經過 4 張圖，每段走哪個門。",
+    publishAt: "2026-12-24T04:00:00.000Z",
+    main: "56UCCRn6Z5s",
+    shorts: "4Yu3dBQD9q4",
+    tool: { href: "/go?to=100000004&from=100000000", text: "地圖導航" },
+  },
+  {
+    title: "魔龍在哪打？",
+    summary: "最多在魔龍領土（13 個刷怪點），一共出現在 3 張圖。",
+    publishAt: "2026-12-24T11:00:00.000Z",
+    main: "9NVn-yYuLgw",
+    shorts: "IY9V9ZKEx54",
+    tool: { href: "/db/monsters/6230100", text: "魔龍資料" },
+  },
+  {
+    title: "雪山魔女在哪打？",
+    summary: "最多在冰面Ⅰ（1 個刷怪點），一共出現在 3 張圖。",
+    publishAt: "2026-12-24T01:00:00.000Z",
+    shorts: "6mc08FFkWzA",
+    tool: { href: "/db/monsters/6090001", text: "雪山魔女資料" },
+  },
+  {
+    title: "石人寺院Ⅲ怎麼去？",
+    summary: "從弓箭手村出發 5 段、經過 6 張圖，每段走哪個門。",
+    publishAt: "2026-12-24T13:00:00.000Z",
+    shorts: "nGgJ1wUV6j4",
+    tool: { href: "/go?to=106010105&from=100000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
