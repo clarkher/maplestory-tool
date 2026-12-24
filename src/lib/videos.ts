@@ -594,6 +594,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "oleumqTOLUk",
     tool: { href: "/guides/xinhuo-1217", text: "薪火改版整理" },
   },
+  {
+    title: "雲彩公園Ⅱ怎麼去？",
+    summary: "從天空之城出發 2 段、經過 3 張圖，每段走哪個門。",
+    publishAt: "2026-12-25T04:00:00.000Z",
+    main: "Qj9mJWhL-00",
+    shorts: "nOtbbJdjtRM",
+    tool: { href: "/go?to=200020000&from=200000000", text: "地圖導航" },
+  },
+  {
+    title: "冰龍在哪打？",
+    summary: "最多在龍族之地（21 個刷怪點），一共出現在 3 張圖。",
+    publishAt: "2026-12-25T11:00:00.000Z",
+    main: "EU7Q38jRHNU",
+    shorts: "4_YdWrO9c98",
+    tool: { href: "/db/monsters/6230600", text: "冰龍資料" },
+  },
+  {
+    title: "雪吉拉在哪打？",
+    summary: "最多在冰雪峽谷Ⅰ（9 個刷怪點），一共出現在 3 張圖。",
+    publishAt: "2026-12-25T01:00:00.000Z",
+    shorts: "uqA2pmzOLlg",
+    tool: { href: "/db/monsters/6300000", text: "雪吉拉資料" },
+  },
+  {
+    title: "冰雪峽谷Ⅱ怎麼去？",
+    summary: "從冰原雪域出發 6 段、經過 7 張圖，每段走哪個門。",
+    publishAt: "2026-12-25T13:00:00.000Z",
+    shorts: "v1HR0M1KJCE",
+    tool: { href: "/go?to=211040200&from=211000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
