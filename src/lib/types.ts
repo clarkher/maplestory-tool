@@ -21,6 +21,8 @@ export type MapRecord = {
   o?: string;
   /** 要幾等才走得到（要過 NPC 傳送才到得了的圖才有，冰雪峽谷Ⅱ的傑夫後面是 50；pipeline/lib/npc-warps.mjs gateLevels） */
   g?: number;
+  /** 1 = 台服目前找不到入口：舊版有門、台服拿掉了，沒有別張圖走得進去（pipeline/lib/tw-doors.mjs） */
+  ne?: 1;
 };
 
 /**

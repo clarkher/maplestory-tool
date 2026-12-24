@@ -228,9 +228,11 @@ function mapNpcs(spawns) {
  */
 function mapDoors(id, portals, edges, kept, mapRecords) {
   const portalAt = new Map();
+  const goesTo = new Map();
   for (const portal of portals || []) {
     if (!portal?.name || !PRESS_UP_DOORS.has(Number(portal.pt)) || portalAt.has(portal.name)) continue;
     portalAt.set(portal.name, [Number(portal.x) || 0, Number(portal.y) || 0]);
+    goesTo.set(portal.name, Number(portal.targetMapId) || 0);
   }
   const hasUpstream = (portals || []).length > 0;
   const byTarget = new Map();
@@ -247,11 +249,20 @@ function mapDoors(id, portals, edges, kept, mapRecords) {
       byTarget.set(target, door);
     }
     let point = portalAt.get(name);
+    // 同名的門台服寫明通到別張圖，就不是這一扇
+    if (point && goesTo.get(name) && goesTo.get(name) !== target) continue;
     if (!point) {
       if (hasUpstream) continue;
       point = [Number(x) || 0, Number(y) || 0];
       if (point[0] === 0 && point[1] === 0) continue;
     }
+    if (!door.p.some(([px, py]) => px === point[0] && py === point[1])) door.p.push(point);
+  }
+  // 台服寫明通到這張圖、門名卻跟 v83 不一樣的門也標（楓葉村西郊平原往小菇菇，v83 叫 in02、台服叫 in00）
+  for (const portal of portals || []) {
+    const door = byTarget.get(Number(portal?.targetMapId));
+    if (!door || !PRESS_UP_DOORS.has(Number(portal.pt))) continue;
+    const point = [Number(portal.x) || 0, Number(portal.y) || 0];
     if (!door.p.some(([px, py]) => px === point[0] && py === point[1])) door.p.push(point);
   }
   return [...byTarget.values()];

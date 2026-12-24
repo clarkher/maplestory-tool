@@ -187,6 +187,12 @@ test("門座標：上游完全沒有門清單的圖才用 v83／graph 的座標"
   assert.deepEqual(back.p, [[-189, 277], [275, -1090]]);
 });
 
+test("門通到哪以台服為準：同名的門通到別張圖就不標，門名不一樣但通到這張圖的要標", () => {
+  const camp = { ...fixture.maps[100040001], portals: [{ name: "out00", pt: 2, x: 1, y: 2, targetMapId: 999 }, { name: "east09", pt: 2, x: 3, y: 4, targetMapId: 100040000 }] };
+  const out = run({ upstreamMaps: { ...fixture.maps, 100040001: camp } });
+  assert.deepEqual(out.maps.find(map => map.id === 100040001).doors.find(door => door.to === 100040000).p, [[3, 4]]);
+});
+
 test("擋住的圖不收", () => {
   const held = run({ heldBackMaps: new Map([[100000101, "測試"]]) });
   assert.ok(!held.index.maps.includes(100000101));
