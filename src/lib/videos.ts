@@ -131,7 +131,7 @@ export const EPISODES: VideoEpisode[] = [
   },
   {
     title: "菇菇寶貝在哪打？",
-    summary: "最多在可疑的山丘（20 個刷怪點），一共出現在 24 張圖。",
+    summary: "最多在弓箭手訓練場Ⅱ（16 個刷怪點），一共出現在 23 張圖。影片裡說的可疑的山丘，台服目前找不到入口。",
     publishAt: "2026-11-19T11:00:00.000Z",
     main: "LaukYcq3RF4",
     shorts: "RI6uoudT3Bk",

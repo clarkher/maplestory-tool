@@ -6,6 +6,7 @@ import { MapView } from "@/components/atlas/MapView";
 import { SeoPage } from "@/components/SeoPage";
 import { mapRenderImage } from "@/lib/asset-paths";
 import { doorList, levelRange, mapRoute, mapSection, mapSummary, openShopCount } from "@/lib/atlas-view";
+import { NO_ENTRY_TITLE } from "@/lib/portal-text";
 import { aliasNote, breadcrumbLd, clip, mapTitle, OG_BASE, ogImages, webPageLd, DETAIL_ROBOTS } from "@/lib/seo";
 import { staticAtlasIndex, staticAtlasMaps, staticGraph, staticMapRenders, staticMaps, staticModified, staticNearestTown, staticNpcs } from "@/lib/static-data";
 import type { AtlasMap } from "@/lib/types";
@@ -27,6 +28,9 @@ function mapName(id: number): string | undefined {
   return staticAtlasMaps().find(map => map.id === id)?.n || staticMaps()[String(id)]?.zh || undefined;
 }
 
+/** 舊版有門、台服拿掉了，沒有別張圖走得進去 */
+const noEntry = (id: number) => Boolean(staticMaps()[String(id)]?.ne);
+
 /** 開頭那段話：路線放前面，搜尋結果顯示得到；不少玩家搜「○○怎麼去」 */
 function routeOf(map: AtlasMap) {
   return mapRoute(map.id, staticGraph(), staticMaps(), staticNearestTown());
@@ -35,7 +39,8 @@ function routeOf(map: AtlasMap) {
 /** 有別名（巫婆森林2、第一軍營）就寫在最前面，搜不同寫法也對得上（11/13 拍板 C） */
 function leadText(map: AtlasMap): string {
   const route = routeOf(map)?.text;
-  const summary = mapSummary(map, mapName);
+  // 進不去的圖（maps.json 的 ne，可疑的山丘）：那句放在怪物清單前面
+  const summary = `${noEntry(map.id) ? `${NO_ENTRY_TITLE}。` : ""}${mapSummary(map, mapName)}`;
   const note = aliasNote(map.n);
   if (route) return note ? `${map.n}${note}${route}${summary}` : `${route}${summary}`;
   return note ? `${map.n}${note}。${summary}` : summary;
@@ -105,9 +110,13 @@ export default async function Page({ params }: Props) {
         <>
           {levels ? <span className={`${chipClass} ink-soft`}>怪物 {levels}</span> : null}
           {retName ? <span className={`${chipClass} ink-soft`}>回城：{retName}</span> : null}
-          <Link href={`/go?to=${map.id}`} className={`${chipClass} tap-safe text-[color:var(--maple)] hover:border-[color:var(--maple)]`}>
-            帶我去
-          </Link>
+          {noEntry(map.id) ? (
+            <span className={`${chipClass} text-[color:var(--maple)]`}>{NO_ENTRY_TITLE}</span>
+          ) : (
+            <Link href={`/go?to=${map.id}`} className={`${chipClass} tap-safe text-[color:var(--maple)] hover:border-[color:var(--maple)]`}>
+              帶我去
+            </Link>
+          )}
         </>
       }
       lead={summary}

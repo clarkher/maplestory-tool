@@ -6,7 +6,7 @@
   "ingest": {
     "origin": "upstream",
     "ref": "https://github.com/morrisrrrrrrr-svg/morrisrrrrrrr-svg.github.io.git",
-    "fetchedAt": "2026-12-21T10:45:17.133Z"
+    "fetchedAt": "2026-12-23T08:30:05.259Z"
   },
   "parts": {
     "data.js": {
@@ -89,18 +89,18 @@
     "skills": 238,
     "maps": 5884,
     "mapsWithChineseName": 382,
-    "portalEdges": 4042,
+    "portalEdges": 4035,
     "towns": 343,
     "regions": 40,
-    "walkableAreas": 4046,
-    "trainingMaps": 278,
+    "walkableAreas": 4047,
+    "trainingMaps": 277,
     "farmableItems": 1411,
     "buyQuests": 100
   },
   "coverage": {
     "monstersWithSpawnData": 107,
     "monstersWithoutSpawnData": 20,
-    "largestWalkableArea": 294
+    "largestWalkableArea": 293
   },
-  "builtAt": "2026-12-21T11:47:36.054Z"
+  "builtAt": "2026-12-23T08:34:56.927Z"
 }
