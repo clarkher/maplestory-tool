@@ -594,6 +594,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "oleumqTOLUk",
     tool: { href: "/guides/xinhuo-1217", text: "薪火改版整理" },
   },
+  {
+    title: "鋼之肥肥公園Ⅰ怎麼去？",
+    summary: "從弓箭手村出發 2 段、經過 3 張圖，每段走哪個門。",
+    publishAt: "2026-12-26T04:00:00.000Z",
+    main: "moBygyGXP0U",
+    shorts: "r_xq9Xzvwus",
+    tool: { href: "/go?to=100000003&from=100000000", text: "地圖導航" },
+  },
+  {
+    title: "黑吉拉在哪打？",
+    summary: "最多在尖銳的絕壁Ⅰ（5 個刷怪點），一共出現在 3 張圖。",
+    publishAt: "2026-12-26T11:00:00.000Z",
+    main: "VE49u5DQG88",
+    shorts: "pFcqO2s2yX0",
+    tool: { href: "/db/monsters/6400000", text: "黑吉拉資料" },
+  },
+  {
+    title: "黑格里芬在哪打？",
+    summary: "最多在黑光庭園 II（15 個刷怪點），一共出現在 3 張圖。",
+    publishAt: "2026-12-26T01:00:00.000Z",
+    shorts: "yvBCcUvzIVM",
+    tool: { href: "/db/monsters/7130000", text: "黑格里芬資料" },
+  },
+  {
+    title: "火焰之地Ⅲ怎麼去？",
+    summary: "從勇士之村出發 5 段、經過 6 張圖，每段走哪個門。",
+    publishAt: "2026-12-26T13:00:00.000Z",
+    shorts: "t5ezwwJkI8A",
+    tool: { href: "/go?to=106000120&from=102000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
