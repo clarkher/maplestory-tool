@@ -594,6 +594,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "oleumqTOLUk",
     tool: { href: "/guides/xinhuo-1217", text: "薪火改版整理" },
   },
+  {
+    title: "石人寺院入口怎麼去？",
+    summary: "從弓箭手村出發 4 段、經過 5 張圖，每段走哪個門。",
+    publishAt: "2026-12-27T04:00:00.000Z",
+    main: "AnmHJ9cSgXM",
+    shorts: "8P8fR9pV-o0",
+    tool: { href: "/go?to=106010102&from=100000000", text: "地圖導航" },
+  },
+  {
+    title: "地獄獵犬在哪打？",
+    summary: "最多在試煉的洞穴2（13 個刷怪點），一共出現在 3 張圖。",
+    publishAt: "2026-12-27T11:00:00.000Z",
+    main: "zRJxJRYC5E8",
+    shorts: "XjQ1zdzDRts",
+    tool: { href: "/db/monsters/7130001", text: "地獄獵犬資料" },
+  },
+  {
+    title: "白狼人在哪打？",
+    summary: "最多在狼的領土Ⅲ（3 個刷怪點），一共出現在 3 張圖。",
+    publishAt: "2026-12-27T01:00:00.000Z",
+    shorts: "voPXqmOQLZU",
+    tool: { href: "/db/monsters/8140000", text: "白狼人資料" },
+  },
+  {
+    title: "螞蟻洞Ⅱ怎麼去？",
+    summary: "從奇幻村出發 2 段、經過 3 張圖，每段走哪個門。",
+    publishAt: "2026-12-27T13:00:00.000Z",
+    shorts: "xmUAeHf3JEo",
+    tool: { href: "/go?to=105050100&from=105040300", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
