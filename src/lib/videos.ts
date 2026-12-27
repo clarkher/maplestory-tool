@@ -594,6 +594,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "oleumqTOLUk",
     tool: { href: "/guides/xinhuo-1217", text: "薪火改版整理" },
   },
+  {
+    title: "幽深峽谷Ⅲ怎麼去？",
+    summary: "從勇士之村出發 3 段、經過 4 張圖，每段走哪個門。",
+    publishAt: "2026-12-28T04:00:00.000Z",
+    main: "hkWwsDWGJ4I",
+    shorts: "icRqwljdQsA",
+    tool: { href: "/go?to=106000200&from=102000000", text: "地圖導航" },
+  },
+  {
+    title: "藍水靈在哪打？",
+    summary: "最多在地鐵一號線[地區01]（64 個刷怪點），一共出現在 2 張圖。",
+    publishAt: "2026-12-28T11:00:00.000Z",
+    main: "KjdcwQkC_44",
+    shorts: "GJKhFmFwAFU",
+    tool: { href: "/db/monsters/1210103", text: "藍水靈資料" },
+  },
+  {
+    title: "發芽木妖在哪打？",
+    summary: "最多在遺跡發掘地Ⅰ（29 個刷怪點），一共出現在 2 張圖。",
+    publishAt: "2026-12-28T01:00:00.000Z",
+    shorts: "8nBlN8GJfMY",
+    tool: { href: "/db/monsters/1140100", text: "發芽木妖資料" },
+  },
+  {
+    title: "石人寺院Ⅰ怎麼去？",
+    summary: "從弓箭手村出發 5 段、經過 6 張圖，每段走哪個門。",
+    publishAt: "2026-12-28T13:00:00.000Z",
+    shorts: "OtArpbZlHRc",
+    tool: { href: "/go?to=106010103&from=100000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
