@@ -594,6 +594,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "oleumqTOLUk",
     tool: { href: "/guides/xinhuo-1217", text: "薪火改版整理" },
   },
+  {
+    title: "弓箭手村迷宮入口怎麼去？",
+    summary: "從弓箭手村出發 2 段、經過 3 張圖，每段走哪個門。",
+    publishAt: "2026-12-29T04:00:00.000Z",
+    main: "OfTJzO-mv34",
+    shorts: "gIPaCrBBMDE",
+    tool: { href: "/go?to=106010100&from=100000000", text: "地圖導航" },
+  },
+  {
+    title: "石面怪人在哪打？",
+    summary: "最多在遺跡發掘地Ⅲ（17 個刷怪點），一共出現在 2 張圖。",
+    publishAt: "2026-12-29T11:00:00.000Z",
+    main: "GQNSLH4ERyU",
+    shorts: "E6NkhKCpd2s",
+    tool: { href: "/db/monsters/2230111", text: "石面怪人資料" },
+  },
+  {
+    title: "幼紅獨角獅在哪打？",
+    summary: "最多在紅光庭園Ⅰ（22 個刷怪點），一共出現在 2 張圖。",
+    publishAt: "2026-12-29T01:00:00.000Z",
+    shorts: "wsBe8_kyCHQ",
+    tool: { href: "/db/monsters/3210200", text: "幼紅獨角獅資料" },
+  },
+  {
+    title: "天空之城塔<2層>怎麼去？",
+    summary: "從冰原雪域出發 3 段、經過 4 張圖，每段走哪個門。",
+    publishAt: "2026-12-29T13:00:00.000Z",
+    shorts: "aHoE684X8iI",
+    tool: { href: "/go?to=200082000&from=211000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
