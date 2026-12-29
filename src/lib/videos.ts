@@ -594,6 +594,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "oleumqTOLUk",
     tool: { href: "/guides/xinhuo-1217", text: "薪火改版整理" },
   },
+  {
+    title: "勇士之村迷宮入口怎麼去？",
+    summary: "從勇士之村出發 4 段、經過 5 張圖，每段走哪個門。",
+    publishAt: "2026-12-30T04:00:00.000Z",
+    main: "gmgwnfLhr04",
+    shorts: "BRrWQgDZzFE",
+    tool: { href: "/go?to=106000300&from=102000000", text: "地圖導航" },
+  },
+  {
+    title: "幼黃獨角獅在哪打？",
+    summary: "最多在黃光庭園Ⅰ（22 個刷怪點），一共出現在 2 張圖。",
+    publishAt: "2026-12-30T11:00:00.000Z",
+    main: "B0hsSkduvvU",
+    shorts: "E4750VEfKdY",
+    tool: { href: "/db/monsters/3210201", text: "幼黃獨角獅資料" },
+  },
+  {
+    title: "幼藍獨角獅在哪打？",
+    summary: "最多在藍光庭園Ⅰ（23 個刷怪點），一共出現在 2 張圖。",
+    publishAt: "2026-12-30T01:00:00.000Z",
+    shorts: "Lo1FHf1VAxw",
+    tool: { href: "/db/monsters/3210202", text: "幼藍獨角獅資料" },
+  },
+  {
+    title: "危險的峽谷Ⅱ怎麼去？",
+    summary: "從勇士之村出發 3 段、經過 4 張圖，每段走哪個門。",
+    publishAt: "2026-12-30T13:00:00.000Z",
+    shorts: "q8bLLQd2iAI",
+    tool: { href: "/go?to=106000002&from=102000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
