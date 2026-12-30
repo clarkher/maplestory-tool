@@ -594,6 +594,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "oleumqTOLUk",
     tool: { href: "/guides/xinhuo-1217", text: "薪火改版整理" },
   },
+  {
+    title: "前往三色庭園的路怎麼去？",
+    summary: "從天空之城出發 2 段、經過 3 張圖，每段走哪個門。",
+    publishAt: "2026-12-31T04:00:00.000Z",
+    main: "geQregukm9A",
+    shorts: "sAE-KKGkORQ",
+    tool: { href: "/go?to=200010100&from=200000000", text: "地圖導航" },
+  },
+  {
+    title: "超級綠水靈在哪打？",
+    summary: "最多在組隊訓練場<最後階段>（1 個刷怪點），一共出現在 2 張圖。",
+    publishAt: "2026-12-31T11:00:00.000Z",
+    main: "nA7DUfXcqy8",
+    shorts: "XOR6Dil6u78",
+    tool: { href: "/db/monsters/9300003", text: "超級綠水靈資料" },
+  },
+  {
+    title: "食人花在哪打？",
+    summary: "最多在暗影花園（18 個刷怪點），一共出現在 2 張圖。",
+    publishAt: "2026-12-31T01:00:00.000Z",
+    shorts: "7b3m8Ws-hHY",
+    tool: { href: "/db/monsters/4230105", text: "食人花資料" },
+  },
+  {
+    title: "天空之城塔<3層>怎麼去？",
+    summary: "從冰原雪域出發 4 段、經過 5 張圖，每段走哪個門。",
+    publishAt: "2026-12-31T13:00:00.000Z",
+    shorts: "zLKHrpT66BA",
+    tool: { href: "/go?to=200081900&from=211000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
