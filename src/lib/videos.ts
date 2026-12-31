@@ -594,6 +594,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "oleumqTOLUk",
     tool: { href: "/guides/xinhuo-1217", text: "薪火改版整理" },
   },
+  {
+    title: "天空之城塔<5層>怎麼去？",
+    summary: "從冰原雪域出發 6 段、經過 7 張圖，每段走哪個門。",
+    publishAt: "2027-01-01T04:00:00.000Z",
+    main: "KI3Trc8_RyI",
+    shorts: "MJuJJ31LvNc",
+    tool: { href: "/go?to=200081700&from=211000000", text: "地圖導航" },
+  },
+  {
+    title: "烏龜在哪打？",
+    summary: "最多在海龜沙灘（25 個刷怪點），一共出現在 2 張圖。",
+    publishAt: "2027-01-01T11:00:00.000Z",
+    main: "aD1AB89cv_I",
+    shorts: "_UAPlgmaF4k",
+    tool: { href: "/db/monsters/4130101", text: "烏龜資料" },
+  },
+  {
+    title: "黑食人花在哪打？",
+    summary: "最多在暗影花園（12 個刷怪點），一共出現在 2 張圖。",
+    publishAt: "2027-01-01T01:00:00.000Z",
+    shorts: "8swnCp04UZU",
+    tool: { href: "/db/monsters/4130102", text: "黑食人花資料" },
+  },
+  {
+    title: "蝙蝠洞怎麼去？",
+    summary: "從奇幻村出發 6 段、經過 7 張圖，每段走哪個門。",
+    publishAt: "2027-01-01T13:00:00.000Z",
+    shorts: "Mv55IXgZxRw",
+    tool: { href: "/go?to=105060000&from=105040300", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
