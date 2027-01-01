@@ -594,6 +594,36 @@ export const EPISODES: VideoEpisode[] = [
     shorts: "oleumqTOLUk",
     tool: { href: "/guides/xinhuo-1217", text: "薪火改版整理" },
   },
+  {
+    title: "地鐵一號線[地區01]怎麼去？",
+    summary: "從墮落城市出發 2 段、經過 3 張圖，每段走哪個門。",
+    publishAt: "2027-01-02T04:00:00.000Z",
+    main: "Idz3BOGVc3s",
+    shorts: "tSFrZ8B8qCU",
+    tool: { href: "/go?to=103000101&from=103000000", text: "地圖導航" },
+  },
+  {
+    title: "日光精靈在哪打？",
+    summary: "最多在雲彩公園Ⅵ（31 個刷怪點），一共出現在 2 張圖。",
+    publishAt: "2027-01-02T11:00:00.000Z",
+    main: "AuVui6DN_so",
+    shorts: "uV04YJAk4Mk",
+    tool: { href: "/db/monsters/5120000", text: "日光精靈資料" },
+  },
+  {
+    title: "黑鱷魚在哪打？",
+    summary: "最多在鱷魚潭Ⅰ（28 個刷怪點），一共出現在 2 張圖。",
+    publishAt: "2027-01-02T01:00:00.000Z",
+    shorts: "a9yUdPPNhbs",
+    tool: { href: "/db/monsters/5130103", text: "黑鱷魚資料" },
+  },
+  {
+    title: "火焰之地Ⅱ怎麼去？",
+    summary: "從勇士之村出發 4 段、經過 5 張圖，每段走哪個門。",
+    publishAt: "2027-01-02T13:00:00.000Z",
+    shorts: "akFvnr3PK8E",
+    tool: { href: "/go?to=106000110&from=102000000", text: "地圖導航" },
+  },
 ];
 
 /** 已經公開的集數，新的在前 */
