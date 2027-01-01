@@ -30,9 +30,11 @@ describe("未來視：預測的時間", () => {
   });
 
   it("預估窗過了標比預估晚，官方那站沒有窗", () => {
-    const next = STATIONS.find(s => s.id === "next")!;
-    expect(isLate(next, Date.parse("2026-12-18T12:00:00+08:00"))).toBe(false);
-    expect(isLate(next, Date.parse("2026-12-19T00:00:00+08:00"))).toBe(true);
+    const lantern = STATIONS.find(s => s.id === "lantern")!;
+    expect(isLate(lantern, Date.parse("2027-01-29T12:00:00+08:00"))).toBe(false);
+    expect(isLate(lantern, Date.parse("2027-01-30T00:00:00+08:00"))).toBe(true);
+    // 已開放、官方已公布內容的站，過了日期不能標成「官方還沒開放」
+    for (const id of ["next", "newyear", "jan"]) expect(isLate(STATIONS.find(s => s.id === id)!, Date.parse("2027-03-01T00:00:00+08:00")), id).toBe(false);
     expect(isLate(STATIONS.find(s => s.id === "party")!, Date.parse("2030-01-01"))).toBe(false);
   });
 });

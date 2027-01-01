@@ -33,7 +33,7 @@ related: /guides/zakum-1217, /guides/dim-tunnel-pq, /guides/classic-roadmap-1121
 |---|---|
 | 12/17（四） | 試煉洞穴（新地區）、殘暴炎魔（遠征隊）、昏暗坑道（組隊任務）、幸福村（聖誕活動） |
 | 1/1（五）～1/7（四） | [牧羊場的迎新年](/guides/sheep-2027)（時間表寫 12/31，那天是跨年倒數） |
-| 1/7（四） | 冒險家的戒指・第二次覺醒、[侵蝕地帶調查](/guides/erosion-zone) |
+| 1/7（四） | [冒險家的戒指・覺醒](/guides/adventurer-ring)、[侵蝕地帶調查](/guides/erosion-zone)（到 1/27）、[無盡之旅通行證](/guides/endless-journey-pass)（到 2/17） |
 | 1/28（四） | 福氣滿滿紅燈籠祭 |
 | 下一版 | 路德斯湖（時間通道） |
 

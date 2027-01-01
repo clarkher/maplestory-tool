@@ -5,7 +5,7 @@
  */
 
 /** 這份預測最後整理的日子 */
-export const FORECAST_UPDATED = "2026-11-21";
+export const FORECAST_UPDATED = "2027-01-01";
 /** 官方改版發佈會開始（11/21 13:00 台灣時間）。過了這個時間、預測還沒更新就要講 */
 export const PARTY_AT = "2026-11-21T13:00:00+08:00";
 /** V001 到 V002 隔幾天（7/29→10/15），下一版的估法就靠它 */
@@ -65,6 +65,9 @@ const S = {
   live: { label: "發佈會直播", href: "https://www.youtube.com/live/k_9xh-mwxgw" },
   teri: { label: "官方公告：泰里送好禮", href: "https://maplestoryclassic.beanfun.com/bulletin?Bid=84287" },
   mobile: { label: "官方公告：手機 Beta 版", href: "https://maplestoryclassic.beanfun.com/bulletin?Bid=84290" },
+  erosion: { label: "官方活動頁：侵蝕地帶調查", href: "https://maplestoryclassic-event.beanfun.com/EventAd/EventAd?eventAdId=20536" },
+  awaken: { label: "官方活動頁：冒險家戒指覺醒", href: "https://maplestoryclassic-event.beanfun.com/EventAd/EventAd?eventAdId=20502" },
+  pass: { label: "官方活動頁：無盡之旅通行證", href: "https://maplestoryclassic-event.beanfun.com/EventAd/EventAd?eventAdId=20504" },
   sheep: { label: "官方活動頁：牧羊場的迎新年", href: "https://maplestoryclassic-event.beanfun.com/EventAd/EventAd?eventAdId=20501" },
 } satisfies Record<string, Source>;
 
@@ -82,14 +85,13 @@ export const STATIONS: Station[] = [
     when: "12/17（四）",
     title: "殘暴炎魔、試煉洞窟、昏暗坑道、幸福村",
     certainty: "官方",
-    why: "發佈會投影片寫 12/17：遠征隊打殘暴炎魔（最多 30 人、限時 6 小時），新地區試煉洞窟常態開放，新組隊任務昏暗坑道（困難模式 85～100 等），聖誕活動幸福村。進場條件、前置任務官方還沒講，下面的前置是 Artale 的做法，只能當參考。",
-    endsAt: "2026-12-18T23:59:59+08:00",
+    why: "發佈會投影片寫 12/17：遠征隊打殘暴炎魔（最多 30 人、限時 6 小時），新地區試煉洞窟常態開放，新組隊任務昏暗坑道（困難模式 85～100 等），聖誕活動幸福村。四項都在 12/17 開放了，幸福村 12/30 已結束。下面的前置是開放前整理的 Artale 做法，台服實際條件看攻略專區的殘暴炎魔、昏暗坑道攻略。",
     prep: [
       { item: 4000082, name: "殭屍的金齒", count: "30 個", use: "Artale 的殘暴炎魔前置最後要交，換 5 顆進場用的火焰之眼；老玩家說買金齒比直接買火焰之眼便宜", how: "打礦山殭屍（廢棄礦坑）", basis: "Artale", source: S.mine },
       { item: 2050004, name: "萬能療傷藥", use: "打殘暴炎魔時解虛弱、技能封鎖、黑暗", how: "打蝴蝶精、黑格里芬", basis: "Artale", source: S.zakum },
     ],
     quests: [
-      { title: "殘暴炎魔前置任務", body: "Artale 有三段：廢棄礦坑打滿 7 把鑰匙、找到火石母礦，再跳過岩漿關，最後交 30 個殭屍的金齒換 5 顆火焰之眼。身上有火焰之眼才進得了祭壇。台服會不會一樣，要等開放。", source: S.mine },
+      { title: "殘暴炎魔前置任務", body: "Artale 有三段：廢棄礦坑打滿 7 把鑰匙、找到火石母礦，再跳過岩漿關，最後交 30 個殭屍的金齒換 5 顆火焰之眼。身上有火焰之眼才進得了祭壇。台服實際的前置看攻略專區的殘暴炎魔攻略。", source: S.mine },
       { title: "昏暗坑道（新組隊任務）", body: "發佈會講了五階段：破壞箱子集包裹拿零件開門、照需求收集不同顏色的燃油、照順序開信號燈引導礦車、解除鎖定裝置擋怪，最後打吞噬火光的魔物。困難模式 85～100 等，收集 10 個道具換新披風。", source: S.stage },
     ],
     sources: [S.stage, S.live],
@@ -100,17 +102,15 @@ export const STATIONS: Station[] = [
     title: "跨年活動：牧羊場的迎新年",
     certainty: "官方",
     why: "12/31 到弓箭手村廣場倒數跨年，1/1～1/7 打等級範圍內的怪撿 2、0、7 羊毛球，拼出 2027 拿特級桑那券、1.5 倍券跟椅子，10 等以上就能玩。",
-    endsAt: "2027-01-07T23:59:59+08:00",
     sources: [S.sheep, S.stage],
   },
   {
     id: "jan",
     when: "1/7（四）",
-    title: "冒險家的戒指第二次覺醒、侵蝕地帶調查",
+    title: "冒險家的戒指覺醒、侵蝕地帶調查、無盡之旅通行證",
     certainty: "官方",
-    why: "侵蝕地帶調查是台服原創的成長玩法：最多 3 人組隊打被侵蝕的怪，獎勵經驗，每日任務跟硬幣商店也會增加。六個地區各有入場等級：墮落城市 25～40、勇士之村 35～55、天空之城 50～70、奇幻村 65～85、冰原雪域 80～105、廢棄礦坑 100～150。戒指第二次覺醒的內容還沒公布。",
-    endsAt: "2027-01-08T23:59:59+08:00",
-    sources: [S.stage],
+    why: "官方 12/31 公布完整內容。侵蝕地帶調查開到 1/27，25 等以上、1～3 人組隊，一天 8 次、每次 12 分鐘拿經驗，每日任務給侵蝕結晶換勳章。六個地區各有入場等級：墮落城市 25～40、勇士之村 35～55、天空之城 50～70、奇幻村 65～85、冰原雪域 80～105、廢棄礦坑 100～150。戒指覺醒常態開放，要 70 等、三轉、解完戒指任務線，HP 或 MP 變 +1000、四屬性各 +1。無盡之旅通行證到 2/17，10 等以上，一個帳號選一隻角色。",
+    sources: [S.erosion, S.awaken, S.pass, S.stage],
   },
   {
     id: "lantern",
@@ -198,7 +198,7 @@ export function staleNotice(now: number, updated = FORECAST_UPDATED): string | n
   return null;
 }
 
-/** 這一站的預估窗過了還沒開：標出來，不要讓人以為還沒到 */
+/** 這一站的預估窗過了還沒開：標出來，不要讓人以為還沒到。官方確定日期或已經開放的站不要寫 endsAt，不然過了日期會被標成還沒開 */
 export function isLate(station: Station, now: number): boolean {
   return Boolean(station.endsAt) && now > Date.parse(station.endsAt as string);
 }

@@ -58,7 +58,7 @@ related: /guides/zakum-1217, /guides/erosion-zone, /guides/dim-tunnel-pq
 
 **侵蝕地帶調查**是台服原創的成長玩法：六個地區出現侵蝕裂縫，最多 3 人組隊進去打被侵蝕的怪，拿經驗，每日任務跟硬幣商店也會增加。各地區入場等級整理在[侵蝕地帶調查](/guides/erosion-zone)。
 
-**冒險家的戒指・第二次覺醒**：發佈會只有標題。現在的戒指任務線看[冒險家的戒指](/guides/adventurer-ring)，第二次覺醒的條件**等開放後補**。
+**冒險家的戒指・第二次覺醒**：發佈會只有標題。官方 12/31 公布：70 等、三轉、解完戒指任務線，HP 或 MP 變 +1000、四屬性各 +1，看[冒險家的戒指](/guides/adventurer-ring)。同一天還有發佈會沒講的[無盡之旅通行證](/guides/endless-journey-pass)。
 
 ## 1/28：福氣滿滿紅燈籠祭
 
