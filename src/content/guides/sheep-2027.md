@@ -119,7 +119,7 @@ related: /guides/exp-sauna-1217, /guides/erosion-zone, /guides/xinhuo-1217
 
 有人實測我們再補。
 
-- 下一個活動是 1/7 維護後的[侵蝕地帶調查](/guides/erosion-zone)，春節的福氣滿滿紅燈籠祭是 1/28。
+- 下一個活動是 1/7 維護後的[侵蝕地帶調查](/guides/erosion-zone)跟[無盡之旅通行證](/guides/endless-journey-pass)，春節的福氣滿滿紅燈籠祭是 1/28。
 
 官方活動頁：[牧羊場的迎新年](https://maplestoryclassic-event.beanfun.com/EventAd/EventAd?eventAdId=20501)
 

@@ -15,7 +15,8 @@ const CERTAINTY_CLASS: Record<Certainty, string> = {
   猜測: "bg-[color:var(--sky-wash)] text-[color:var(--sky)]",
 };
 
-const nextStation = STATIONS.find(station => station.id === "next") as Station;
+// 「下一版」指哪一站：手動維護，那一站開放後改成下一個
+const nextStation = STATIONS.find(station => station.id === "jan") as Station;
 const noSubscribe = () => () => {};
 
 /** 現在幾點，對齊到分鐘（每次讀到的值要一樣，不然 React 會一直重畫）。伺服器回 0 不判斷：第一格跟伺服器一樣，不會閃錯的字 */
