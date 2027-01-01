@@ -65,6 +65,7 @@ const S = {
   live: { label: "發佈會直播", href: "https://www.youtube.com/live/k_9xh-mwxgw" },
   teri: { label: "官方公告：泰里送好禮", href: "https://maplestoryclassic.beanfun.com/bulletin?Bid=84287" },
   mobile: { label: "官方公告：手機 Beta 版", href: "https://maplestoryclassic.beanfun.com/bulletin?Bid=84290" },
+  sheep: { label: "官方活動頁：牧羊場的迎新年", href: "https://maplestoryclassic-event.beanfun.com/EventAd/EventAd?eventAdId=20501" },
 } satisfies Record<string, Source>;
 
 export const STATIONS: Station[] = [
@@ -98,9 +99,9 @@ export const STATIONS: Station[] = [
     when: "12/31（四）",
     title: "跨年活動：牧羊場的迎新年",
     certainty: "官方",
-    why: "發佈會投影片寫 12/31，跟羊群一起倒數跨年。玩法、獎勵官方還沒公布。",
-    endsAt: "2027-01-01T23:59:59+08:00",
-    sources: [S.stage],
+    why: "12/31 到弓箭手村廣場倒數跨年，1/1～1/7 打等級範圍內的怪撿 2、0、7 羊毛球，拼出 2027 拿特級桑那券、1.5 倍券跟椅子，10 等以上就能玩。",
+    endsAt: "2027-01-07T23:59:59+08:00",
+    sources: [S.sheep, S.stage],
   },
   {
     id: "jan",

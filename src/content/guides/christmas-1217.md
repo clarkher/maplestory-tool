@@ -4,7 +4,7 @@ description: 楓之谷經典版幸福村聖誕活動 12/17 維護後開到 12/30
 category: 活動
 tags: 幸福村, 聖誕節, 薪火, 閃亮的紅鼻子, 聖誕禮物盒, 每日任務, 活動硬幣, 雪板
 published: 2026-12-11
-updated: 2026-12-21
+updated: 2027-01-01
 heroAlt: 下雪的幸福村夜晚，掛滿裝飾的大聖誕樹旁，戴紅鼻子的小麋鹿跟冒險家一起把星星掛上樹頂
 related: /guides/xinhuo-1217, /guides/classic-roadmap-1121, /guides/teri-gift-2026
 ---
@@ -196,7 +196,7 @@ related: /guides/xinhuo-1217, /guides/classic-roadmap-1121, /guides/teri-gift-20
 | 12/30（三）23:59 前 | 硬幣換光、禮物盒開完（硬幣 12/31 00:00 失效） |
 
 - 同一天開的還有[殘暴炎魔](/guides/zakum-1217)、[昏暗坑道](/guides/dim-tunnel-pq)，整個改版看[薪火改版整理](/guides/xinhuo-1217)。
-- 下一個活動是 12/31 的牧羊場的迎新年，官方 12/24 才公布內容。
+- 下一個活動是 1/1～1/7 的[牧羊場的迎新年](/guides/sheep-2027)。
 
 官方活動頁：[幸福村](https://maplestoryclassic-event.beanfun.com/EventAd/EventAd?eventAdId=20499)
 
