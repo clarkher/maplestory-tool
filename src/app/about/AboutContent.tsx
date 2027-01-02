@@ -1,3 +1,6 @@
+import Link from "@/components/PageLink";
+import { dataGapNote } from "@/lib/data-gap";
+import { BEYOND_PLANNED_GUIDES } from "@/lib/now-plan";
 import type { Meta } from "@/lib/types";
 
 const ADVANCEMENT = ["", "一轉", "二轉", "三轉", "四轉"];
@@ -9,6 +12,8 @@ const ADVANCEMENT = ["", "一轉", "二轉", "三轉", "四轉"];
 export function AboutContent({ meta }: { meta: Meta }) {
   // 開放到第幾轉照資料寫：以前寫死二轉，三轉開放時漏改
   const advancement = ADVANCEMENT[meta.release.maxAdvancementOrder];
+  // 遊戲資料比官方開放的內容舊時照實寫缺什麼；資料跟上就沒有這段
+  const gap = dataGapNote(meta);
   return (
     <article className="space-y-5 py-6">
       <h1 className="text-[26px] font-black tracking-tight sm:text-[32px]">資料從哪來</h1>
@@ -23,8 +28,23 @@ export function AboutContent({ meta }: { meta: Meta }) {
             台服《新楓之谷：經典版》<strong>{meta.release.version}</strong>，
             {meta.release.operator}，{meta.release.launchedAt} 上線。
             目前開放到 <strong>Lv.{meta.release.levelCap}、{advancement}</strong>，
-            地區只有 {meta.release.regions.join("、")}（含奇幻村、螞蟻礦坑）。
+            {gap ? "站上收錄的地區是" : "地區只有"} {meta.release.regions.join("、")}（含奇幻村、螞蟻礦坑）。
           </p>
+          {gap ? (
+            <p data-data-gap>
+              {gap}
+              改版的新內容先看攻略：
+              {BEYOND_PLANNED_GUIDES.map((guide, index) => (
+                <span key={guide.href}>
+                  {index > 0 ? "、" : ""}
+                  <Link href={guide.href} className="font-bold text-[color:var(--sky)] hover:underline">
+                    {guide.text}
+                  </Link>
+                </span>
+              ))}
+              。
+            </p>
+          ) : null}
           <p className="ink-soft">
             這<strong>不是 Artale，也不是 GMS Classic</strong>。那些是不同地區的產品，
             數值與內容不通用，本站不會把它們的數字搬過來當這裡的答案。
