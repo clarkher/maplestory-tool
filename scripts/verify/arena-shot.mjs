@@ -104,7 +104,7 @@ async function desk() {
   const href = await c.run(`let got = ""; navigator.clipboard.writeText = async t => { got = t; }; button("傳給朋友").click(); await new Promise(r => setTimeout(r, 200)); return got.split("\\n").pop()`);
   await c.navigate("about:blank");
   await c.navigate(href);
-  const invite = await c.run(`await until(() => button("用他的數值"), 30000); return document.querySelector("[data-arena-phase]").innerText`);
+  const invite = await c.run(`await until(() => button("用他的數值"), 30000); return document.querySelector("[data-arena]").innerText`);
   await c.shot("invite.png");
   await c.run(`button("用他的數值").click(); await new Promise(r => setTimeout(r, 400)); return 1`);
   check("朋友連結：看得到成績、按了才用、可以換回自己的", /朋友 60 秒打死/.test(invite) && await c.run(`return !!button("換回我自己")`), invite.replace(/\n/g, " ").slice(-120));

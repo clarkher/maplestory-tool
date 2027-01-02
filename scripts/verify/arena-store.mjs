@@ -39,10 +39,10 @@ check("換職業後重開還在那個職業", await run(`return !!(await until((
 const hash = "#j=400&l=25&k=4001344.20&m=1210103&w=1472004&s=4.50.4.87&x=0&b=1&r=12.3000.300.20.312&a=30&n=2070000&v=4001344-20";
 await run(`location.hash = ${JSON.stringify(hash)}; return 1`);
 check("同分頁貼朋友連結會問", await run(`return !!(await until(() => button("用他的數值"), 4000))`));
-const mine = await run(`button("用我自己的").click(); await wait(500); return { ask: document.querySelector("[data-arena-phase]").innerText, hash: location.hash, monster: stored().jobs[300]?.shared.monsterId }`);
+const mine = await run(`button("用我自己的").click(); await wait(500); return { ask: document.querySelector("[data-arena]").innerText, hash: location.hash, monster: stored().jobs[300]?.shared.monsterId }`);
 check("選自己的：換成朋友打的那隻怪、網址的 # 清掉", mine.monster === 1210103 && mine.hash === "" && mine.ask.includes("藍水靈"), mine);
 await go(`/plan/arena${hash}`);
-const theirs = await run(`(await until(() => button("用他的數值"))).click(); const early = !!button("開始打") && !document.querySelector("[data-arena-phase]").innerText.includes("盜賊 25 等・"); await until(() => button("開始打")); return { early, text: document.querySelector("[data-arena-phase]").innerText.replace(/\\n+/g, " "), job: stored().job, thief: !!stored().jobs[400] }`);
+const theirs = await run(`(await until(() => button("用他的數值"))).click(); const early = !!button("開始打") && !document.querySelector("[data-arena]").innerText.includes("盜賊 25 等・"); await until(() => button("開始打")); return { early, text: document.querySelector("[data-arena]").innerText.replace(/\\n+/g, " "), job: stored().job, thief: !!stored().jobs[400] }`);
 check("用朋友的數值：不寫進自己的存檔", !theirs.early && theirs.job === 300 && !theirs.thief && theirs.text.includes("盜賊 25 等"), theirs);
 await c.shot("friend.png");
 await c.page.send("Emulation.setDeviceMetricsOverride", { width: 667, height: 330, deviceScaleFactor: 2, mobile: true });

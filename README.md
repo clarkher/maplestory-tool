@@ -520,6 +520,13 @@ Vercel 免費方案不能商用（要放 AdSense），Pro 一個月 US$20；改�
   不再載 256×256 的 `public/brand-emblem.png`（125KB；原檔留著給影片片頭、驗收腳本）。首頁角色列還沒選職業時的頭像（60×60）也用這張，
   3 倍螢幕才另外抓 `emblem-256.webp`（53KB，v3.46；v3.37 漏了這顆，第一次來的人首頁兩張都抓）。分頁圖示 `src/app/favicon.ico`、`icon.png`、
   `apple-icon.png` 是 256 色調色盤 PNG（77／78／69KB → 27／25／23KB）。楓葉重畫或換圖示後跑 `node scripts/brand-icons.mjs`。
+- **練功場開場卡片不等資料（v3.50）**：`/plan/arena` 最大的一塊內容是開場那行「60 秒打死幾隻…？」，以前要等程式、六個資料檔、職業攻略、
+  地圖（476KB）都到齊才畫，手機 Lighthouse 把這些全算進 LCP（約 11 秒、74 分）。現在第一次來的人會看到的字建置時就算好
+  （`src/lib/arena/opening.ts` 的 `firstOpening`，跟瀏覽器同一套函式）寫進 html，卡片在 `page.tsx` 的 Suspense 外面（`plan/arena/Opening.tsx` 的
+  `OpeningSpot`）；資料到齊後 `Arena` 用 `<Opening>` 把真的內容送到同一批節點，字沒變就不重畫。**不要把卡片搬回 Suspense 裡面或 `Stage` 裡面**：
+  瀏覽器接手時節點會整塊換掉，LCP 又被算到資料載完之後。存過角色／練功場／計算機設定、網址帶職業或朋友成績的人，html 裡的行內程式先標
+  `data-arena-mine`，那份預設的字（`data-first`）藏著、位置留著，等自己的資料到了才顯示；站內換頁進來的一律先藏。
+  資料還沒到時卡片的按鈕寫「練功場準備中…」、不能按；分數列跟右上角按鈕也先畫（`ArenaLoading`）。
 - **單筆資料頁不給收錄**（v2.85，11/29 AdSense 第二次以「缺乏價值的內容」退件，拍板 A 只留文章跟工具）：`/db/<類別>/<編號>` 全部
   `noindex, follow`（`src/lib/seo.ts` 的 `DETAIL_ROBOTS`）、`sitemap.xml` 不列；頁面照常能看、站內照常連。sitemap 只剩攻略、職業、工具、清單頁。
   v2.43 那支量字數藏薄頁的 `scripts/cf/thin-pages.mjs` 已拿掉。測試：`src/lib/__tests__/db-noindex.test.ts`。
