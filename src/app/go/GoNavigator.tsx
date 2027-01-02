@@ -173,6 +173,7 @@ export function GoNavigator() {
               maps={maps!}
               onSelect={pickStart}
               placeholder={choice?.kind === "ask" ? "輸入地圖名稱" : "預設是最近的城鎮"}
+              linkMonster
             />
             <MapPicker
               label="要去哪裡"
@@ -180,6 +181,7 @@ export function GoNavigator() {
               maps={maps!}
               onSelect={mapId => setParam("to", mapId)}
               placeholder="輸入地圖名稱"
+              linkMonster
             />
           </div>
 

@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { AOE_TIERS, calcPick, goalText, CALC_PICK_PLUS } from "@/lib/calc-pick";
 import { HEAL, isAoeSkill, MOB_COUNT } from "@/lib/damage-skills";
 import { computeGroup, killLists, monsterChoices, type CalcData } from "@/lib/damage-view";
-import { dangerPenalty } from "@/lib/planner";
+import { dangerPenalty, levelFit } from "@/lib/planner";
 import type { GearData } from "@/lib/gear";
 import type { GuideCommon, GuideJob, MapRecord, Monster, PortalEdge, Skill, TrainingRow } from "@/lib/types";
 
@@ -94,10 +94,10 @@ describe("calcPick：照傷害算的推薦", () => {
       expect(option.hops).toBeDefined();
     }
   });
-  it("同一種條件裡照刷怪效率排（走 8 張圖以上打七折）", () => {
+  it("同一種條件裡照「刷怪效率 × 等級適配」排（走 8 張圖以上打七折；v3.48 起怪跟你差越多排越後面）", () => {
     const pick = pickFor(410, 45)!;
     const near = pick.rows.filter(row => row.goal === "nearTwo").map(row => row.option!);
-    const score = (option: (typeof near)[number]) => option.row.eff * ((option.hops ?? 0) >= 8 ? 0.7 : 1);
+    const score = (option: (typeof near)[number]) => option.row.eff * levelFit(45, option.lead.lv ?? 0) * ((option.hops ?? 0) >= 8 ? 0.7 : 1);
     for (let index = 1; index < near.length; index += 1) expect(score(near[index - 1])).toBeGreaterThanOrEqual(score(near[index]));
   });
   it("火毒 35：還沒學群體技能 → 單體；法師武器加的是魔攻（木製短杖攻擊、魔攻不同）", () => {
@@ -190,5 +190,34 @@ describe("要找傑夫（50 等，參考舊版）才進得去的圖（v1.04 使�
       const maps = (pickFor(200, level)?.options ?? []).map(option => option.map);
       expect(maps, `法師 ${level}`).not.toContain(211041800);
     }
+  });
+});
+
+describe("不推低你太多的怪（v3.48 使用者：72 等被推去打 43 等的怪）", () => {
+  const SECOND = [110, 120, 130, 210, 220, 230, 310, 320, 410, 420, 510, 520];
+  const jobs: Array<[number, number, number]> = [
+    ...[100, 200, 300, 400, 500].map(job => [job, 10, 29] as [number, number, number]),
+    ...SECOND.map(job => [job, 30, 69] as [number, number, number]),
+    ...SECOND.map(job => [job + 1, 70, 95] as [number, number, number]),
+  ];
+  it("每個職業、每 3 等：推出來的主力怪都過得了等級適配（跟「打怪練功」頁同一條，最多低 17 級）", () => {
+    const bad: string[] = [];
+    for (const [job, from, to] of jobs) for (let level = from; level <= to; level += 3) {
+      for (const option of pickFor(job, level)?.options ?? []) {
+        if (levelFit(level, option.lead.lv ?? 0) <= 0.05) bad.push(`${job} Lv${level} ${option.lead.n}${option.lead.lv}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+  it("十字軍 72：不再推小獵犬 43、小雪球 50，改推 57 等的骷髏士兵", () => {
+    const pick = pickFor(111, 72)!;
+    expect(pick.options.map(option => option.lead.n)).toEqual(["骷髏士兵"]);
+    expect(pick.options[0].lead.lv).toBe(57);
+  });
+  it("打得死的怪都低太多、一隻都不推時，記下來讓卡片講原因；有推薦就不算", () => {
+    const low = pickFor(411, 72)!;
+    expect(low.options).toEqual([]);
+    expect(low.onlyTooLow).toBe(true);
+    expect(pickFor(111, 72)!.onlyTooLow).toBe(false);
   });
 });

@@ -18,10 +18,16 @@ import { Chip, Sprite } from "./bits";
 /** 群體三段的總範圍，寫成「2～5」 */
 const AOE_RANGE = `${AOE_TIERS[0][0]}～${AOE_TIERS[AOE_TIERS.length - 1][1]}`;
 
-/** 找不到圖時寫要找的是哪一種圖：「雙飛斬兩下打得死的練功圖」「群體治癒約 2～5 下打得死的不死系練功圖」 */
+/** 找不到圖時寫要找的是哪一種：「雙飛斬兩下打得死的」「群體治癒約 2～5 下打得死的不死系」 */
 function goalPhrase(pick: CalcPick): string {
-  if (pick.mode === "aoe") return `${pick.skillName}約 ${AOE_RANGE} 下打得死的${pick.skillId === HEAL ? "不死系" : ""}練功圖`;
-  return `${pick.skillName}兩下打得死的練功圖`;
+  if (pick.mode === "aoe") return `${pick.skillName}約 ${AOE_RANGE} 下打得死的${pick.skillId === HEAL ? "不死系" : ""}`;
+  return `${pick.skillName}兩下打得死的`;
+}
+
+/** 一張都沒推時講原因（v3.48）：打得死的怪都低太多，跟真的沒有圖，是兩回事 */
+function emptyText(pick: CalcPick): string {
+  if (pick.onlyTooLow) return `${goalPhrase(pick)}怪都比你低太多，經驗很少，先照上面的推薦練。`;
+  return `照你的傷害，這個等級找不到${goalPhrase(pick)}練功圖，先照上面的推薦練。`;
 }
 
 /** 最下面小字寫找的是哪種怪（跟上面每一行對得上：穩穩兩下補位、群體治癒照範圍內 1 隻算都寫出來） */
@@ -153,7 +159,7 @@ export function CalcPickCard({ job, level, home, guides, guideStatus }: {
           {pick.rows.map(row => <Row key={row.label + (row.option?.map ?? "")} row={row} pick={pick} level={level} maps={home.maps} />)}
         </ul>
       ) : (
-        <p className="mt-2 text-[13px] ink-soft">照你的傷害，這個等級找不到{goalPhrase(pick)}，先照上面的推薦練。</p>
+        <p className="mt-2 text-[13px] ink-soft">{emptyText(pick)}</p>
       )}
       <p className="mt-2.5 text-[11px] leading-relaxed ink-faint">
         假設{pick.weapon.n}衝 {pick.plus} 張 100% 卷（{isMagicJob(job) ? "魔攻" : "攻擊"} +{pick.plus}）、能力值照「能力值與裝備」的點法；{goalNote(pick)}。

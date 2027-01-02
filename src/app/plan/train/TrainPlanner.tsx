@@ -221,7 +221,7 @@ function TrainCard({
 
       {open ? (
         <div className="space-y-3 border-t border-[color:var(--paper-edge)] bg-[color:var(--paper-deep)]/50 p-3.5">
-          <ul className="grid gap-1.5 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
             {row.mobs.map(([mobId, count, mobTime]) => {
               const monster = monsterIndex.get(mobId);
               if (!monster) return null;

@@ -182,7 +182,7 @@ export function FarmPlanner() {
                     <span className="text-[15px] font-black">{group.title}</span>
                     <span className="ml-2 text-xs ink-faint">{group.lead}</span>
                   </h2>
-                  <ul className="grid gap-1.5 sm:grid-cols-2">
+                  <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                     {group.items.map(suggestion => {
                       const picked = targets.includes(suggestion.item.id);
                       return (
