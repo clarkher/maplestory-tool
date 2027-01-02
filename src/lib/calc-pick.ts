@@ -3,6 +3,7 @@
  * 單體職業推三隻不同的怪：先放「差一點兩下」打得死的，不夠再用穩穩兩下的補（v0.94 使用者「單體的放三隻」）；
  * 群體技能分三段：約 2～3、3～4、4～5 下打死各推一隻、不重複（v0.94 使用者，取代 v0.93 的 4～8 下）。
  * 每隻怪挑牠當主力的練功圖裡刷怪效率最高那張。
+ * v3.48 使用者「推薦怪太低」：主力怪自己也要過等級適配（levelFit，最多低 17 級；跟「打怪練功」頁同一條），排序也乘上它。
  * 規格 docs/superpowers/specs/2026-10-13-route-calc-pick-design.md；測試 __tests__/calc-pick.test.ts。
  * 圖的篩選跟主推卡（now-plan.ts mainPick）同一套：楓之島照角色、有中文名、不是王圖、通過職業規則、城鎮走得到。
  */
@@ -75,6 +76,8 @@ export type CalcPick = {
   rows: CalcPickRow[];
   /** rows 裡有圖的那幾張（照行的順序） */
   options: CalcPickOption[];
+  /** 一張都沒推，是因為打得夠快的怪都比角色低太多（卡片要講這個原因） */
+  onlyTooLow: boolean;
 };
 
 /**
@@ -133,21 +136,28 @@ export function calcPick(args: {
   const index = new Map(data.monsters.map(monster => [monster.id, monster]));
   const spawns = spawnIndex(data.monsters);
   const island = onIsland(job, level);
+  let skippedLow = false;
   // 每隻符合條件的怪 → 牠當主力、刷怪效率最高的那張圖；照分數高到低回傳（同一隻怪只留一張）
   const mapsFor = (targets: Set<number>): CalcPickOption[] => {
     const found: Array<{ option: Omit<CalcPickOption, "kills" | "tenMinute">; score: number }> = [];
     for (const row of data.training) {
       const record = data.maps[String(row.m)];
       if (isIslandMap(row.m) !== island || !record?.zh || row.sp <= BOSS_SPAWN_MAX) continue;
-      // 跟 planTraining 一樣：地圖等級差太多、圖上最高等的怪高你 12 級以上（石巨人插在弓箭手村迷宮那種）都不列
-      if (levelFit(level, row.lv) <= 0.05 || dangerPenalty(level, row.lvMax) <= 0.2) continue;
       const mobs = spawns.get(row.m) ?? [];
       const lead = mobs[0] ? index.get(mobs[0][0]) : undefined;
       if (!lead || !targets.has(lead.id)) continue;
+      // 跟 planTraining 一樣：地圖等級差太多、圖上最高等的怪高你 12 級以上（石巨人插在弓箭手村迷宮那種）都不列。
+      // 主力怪自己也要過同一條（v3.48）：只看圖的平均等級的話，試煉的洞穴1（平均 55）會把 Lv43 的小獵犬推給 72 等
+      const fit = levelFit(level, lead.lv ?? 0);
+      if (fit <= 0.05 || levelFit(level, row.lv) <= 0.05) {
+        if ((lead.lv ?? 0) < level) skippedLow = true;
+        continue;
+      }
+      if (dangerPenalty(level, row.lvMax) <= 0.2) continue;
       if (!jobFit(stage, level, mobs, index).ok) continue;
       const route = townRoute(row.m, graph, data.maps, nearestTown, island, level);
       if (route.hops === undefined) continue;
-      found.push({ option: { map: row.m, title: record.zh, row, mobs, lead, ...route }, score: row.eff * (route.hops >= FAR_HOPS ? 0.7 : 1) });
+      found.push({ option: { map: row.m, title: record.zh, row, mobs, lead, ...route }, score: row.eff * fit * (route.hops >= FAR_HOPS ? 0.7 : 1) });
     }
     found.sort((a, b) => b.score - a.score);
     const seen = new Set<number>();
@@ -198,5 +208,5 @@ export function calcPick(args: {
     }
   }
   const options = rows.flatMap(row => (row.option ? [row.option] : []));
-  return { mode: aoe ? "aoe" : "single", skillId: chosen.skillId, skillName, weapon, plus, shared, group, rows, options };
+  return { mode: aoe ? "aoe" : "single", skillId: chosen.skillId, skillName, weapon, plus, shared, group, rows, options, onlyTooLow: options.length === 0 && skippedLow };
 }
