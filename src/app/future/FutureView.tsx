@@ -5,7 +5,7 @@ import Link from "@/components/PageLink";
 import { useState, useSyncExternalStore } from "react";
 import { ChevronRight } from "@/components/Icons";
 import { itemImage } from "@/lib/asset-paths";
-import { COMPARE, COMPARE_SOURCES, FORECAST_UPDATED, FOURTH_JOBS, RISKS, STATIONS, fourthJobOf, isLate, staleNotice, type Certainty, type Source, type Station } from "@/lib/future/forecast";
+import { COMPARE, COMPARE_SOURCES, FORECAST_UPDATED, FOURTH_JOBS, RISKS, fourthJobOf, isLate, isOpen, nextStation, splitStations, staleNotice, stationWhy, type Certainty, type Source, type Station } from "@/lib/future/forecast";
 import { useStoredProfile } from "@/lib/profile";
 import type { FutureCraft, FutureData, FutureNotNow } from "@/lib/types";
 
@@ -15,14 +15,15 @@ const CERTAINTY_CLASS: Record<Certainty, string> = {
   猜測: "bg-[color:var(--sky-wash)] text-[color:var(--sky)]",
 };
 
-// 「下一版」指哪一站：手動維護，那一站開放後改成下一個
-const nextStation = STATIONS.find(station => station.id === "jan") as Station;
 const noSubscribe = () => () => {};
 
-/** 現在幾點，對齊到分鐘（每次讀到的值要一樣，不然 React 會一直重畫）。伺服器回 0 不判斷：第一格跟伺服器一樣，不會閃錯的字 */
+/**
+ * 現在幾點，對齊到分鐘（每次讀到的值要一樣，不然 React 會一直重畫）。
+ * 伺服器跟第一格用建置時間（v3.40 前是 0＝不判斷）：哪些站已開放、下一版是哪一站，第一格就照建置那時候分好，進來後再照現在的時間對一次。
+ */
 const nowByMinute = () => Math.floor(Date.now() / 60_000) * 60_000;
-function useNow(): number {
-  return useSyncExternalStore(noSubscribe, nowByMinute, () => 0);
+function useNow(builtAt: number): number {
+  return useSyncExternalStore(noSubscribe, nowByMinute, () => builtAt);
 }
 
 function SourceLinks({ sources }: { sources: Source[] }) {
@@ -130,6 +131,7 @@ function StationBlock({ station, now, crafts, notNow, fourthJob, itemHrefs }: {
   itemHrefs: Record<number, string>;
 }) {
   const late = now > 0 && isLate(station, now);
+  const open = isOpen(station, now);
   return (
     <li className="relative pl-6">
       <span aria-hidden="true" className="absolute left-[-7px] top-1.5 size-3 rounded-full bg-[color:var(--maple)]" />
@@ -144,7 +146,18 @@ function StationBlock({ station, now, crafts, notNow, fourthJob, itemHrefs }: {
             {station.title}
           </h2>
           {late ? <p className="text-sm font-bold text-[color:var(--maple)]">已經過了預估時間，官方還沒開放，這一站可能更晚。</p> : null}
-          <p className="text-sm leading-relaxed ink-soft">{station.why}</p>
+          <p className="text-sm leading-relaxed ink-soft">{stationWhy(station, now)}</p>
+          {station.guides?.length ? (
+            <p className="text-sm leading-relaxed">
+              <span className="ink-soft">{open ? "站上的攻略：" : "先看攻略："}</span>
+              {station.guides.map((guide, index) => (
+                <span key={guide.href}>
+                  {index ? "、" : ""}
+                  <Link href={guide.href} prefetch={false} className="font-bold text-[color:var(--sky)] underline underline-offset-4">{guide.label}</Link>
+                </span>
+              ))}
+            </p>
+          ) : null}
           <SourceLinks sources={station.sources} />
         </header>
 
@@ -183,14 +196,21 @@ function StationBlock({ station, now, crafts, notNow, fourthJob, itemHrefs }: {
   );
 }
 
-export function FutureView({ crafts, notNow, fourthJob, itemHrefs }: {
+export function FutureView({ crafts, notNow, fourthJob, itemHrefs, builtAt = 0 }: {
   crafts: FutureCraft[];
   notNow: FutureNotNow[];
   fourthJob: FutureData["fourthJob"];
   itemHrefs: Record<number, string>;
+  /** 建置時間：第一格照它分「接下來／已開放」 */
+  builtAt?: number;
 }) {
-  const now = useNow();
+  const now = useNow(builtAt);
   const stale = now > 0 ? staleNotice(now) : null;
+  const { upcoming, opened } = splitStations(now);
+  const next = nextStation(now);
+  const blocks = (stations: Station[]) => stations.map(station => (
+    <StationBlock key={station.id} station={station} now={now} crafts={crafts} notNow={notNow} fourthJob={fourthJob} itemHrefs={itemHrefs} />
+  ));
   return (
     <div className="space-y-6 py-3 sm:py-6">
       <nav aria-label="麵包屑" className="flex items-center gap-1 text-sm ink-faint">
@@ -201,23 +221,30 @@ export function FutureView({ crafts, notNow, fourthJob, itemHrefs }: {
 
       <header className="space-y-1.5">
         <h1 className="text-[26px] font-black tracking-tight sm:text-[32px]">未來視</h1>
-        <p className="text-[15px] leading-relaxed ink-soft">接下來什麼時候、會開什麼，現在先把東西準備好。標「官方」的是 11/21 發佈會公布的日期；四轉還沒公布，只能推估。常提到的 Artale 是另一個早就開到四轉的經典服，台服不一定照它。</p>
+        <p className="text-[15px] leading-relaxed ink-soft">接下來什麼時候、會開什麼，現在先把東西準備好；已經開放的排在下面，附站上的攻略。標「官方」的是 11/21 發佈會公布的日期；四轉還沒公布，只能推估。常提到的 Artale 是另一個早就開到四轉的經典服，台服不一定照它。</p>
         <p className="text-xs ink-faint">整理於 {FORECAST_UPDATED.replaceAll("-", "/")}</p>
       </header>
 
       {stale ? <p role="status" className="rounded-[var(--radius-card)] bg-[color:var(--maple-wash)] px-4 py-3 text-sm font-bold text-[color:var(--maple)]">{stale}</p> : null}
 
       <section aria-label="先看結論" className="rounded-[var(--radius-card)] glass p-4 text-sm leading-relaxed">
-        <p><b>下一版：</b>{nextStation.when}，{nextStation.title.replace("下一版：", "")}（{nextStation.certainty}）</p>
+        {next ? <p><b>下一版：</b>{next.when}，{next.title.replace("下一版：", "")}（{next.certainty}）</p> : null}
         <p><b>現在先留：</b>{crafts.slice(0, 3).map(row => row.n).join("、")}，練功掉了先別賣</p>
         <p><b>別一次囤太多：</b><a href="#h-risk" className="underline underline-offset-2 hover:text-[color:var(--maple)]">別的版本價格跌過、也被鎖過</a></p>
       </section>
 
-      <ol className="ml-1.5 space-y-8 border-l-[3px] border-[color:var(--wood)]">
-        {STATIONS.map(station => (
-          <StationBlock key={station.id} station={station} now={now} crafts={crafts} notNow={notNow} fourthJob={fourthJob} itemHrefs={itemHrefs} />
-        ))}
-      </ol>
+      <section aria-labelledby="h-upcoming" className="space-y-4">
+        <h2 id="h-upcoming" className="text-lg font-black">接下來</h2>
+        <ol className="ml-1.5 space-y-8 border-l-[3px] border-[color:var(--wood)]">{blocks(upcoming)}</ol>
+      </section>
+
+      {opened.length ? (
+        <section aria-labelledby="h-opened" className="space-y-4">
+          <h2 id="h-opened" className="text-lg font-black">已開放</h2>
+          <p className="text-sm leading-relaxed ink-soft">日期已經到的，最近的排前面。怎麼玩看各站的攻略。</p>
+          <ol className="ml-1.5 space-y-8 border-l-[3px] border-[color:var(--paper-edge)]">{blocks(opened)}</ol>
+        </section>
+      ) : null}
 
       <section aria-labelledby="h-risk" className="space-y-3">
         <h2 id="h-risk" className="text-lg font-black">囤之前先想想</h2>

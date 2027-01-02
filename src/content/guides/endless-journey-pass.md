@@ -7,6 +7,10 @@ published: 2027-01-01
 updated: 2027-01-01
 heroAlt: 楓之谷經典版無盡之旅通行證介面，冒險家搭船出航，下面是冒險之路、躍進之路、綻放之路三排獎勵
 related: /guides/erosion-zone, /guides/exp-sauna-1217, /guides/adventurer-ring
+eventStart: 2027-01-07
+eventEnd: 2027-02-17
+eventName: 無盡之旅通行證
+eventHint: 免費拿什麼、每週 400 足跡怎麼湊、要不要買
 ---
 # 楓之谷經典版無盡之旅通行證 1/7～2/17：免費拿什麼、每週 400 足跡怎麼湊、要不要買
 

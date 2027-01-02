@@ -7,6 +7,10 @@ published: 2027-01-01
 updated: 2027-01-01
 heroAlt: 楓之谷經典版牧羊場的迎新年活動介面，左邊拼出 2027，右邊傳遞羊毛跟交換羊毛，四周趴著小羊
 related: /guides/exp-sauna-1217, /guides/erosion-zone, /guides/xinhuo-1217
+eventStart: 2027-01-01
+eventEnd: 2027-01-07
+eventName: 羊年活動：牧羊場的迎新年
+eventHint: 羊毛球怎麼換、最快 3 天拼完 2027
 ---
 # 楓之谷經典版羊年活動「牧羊場的迎新年」1/1～1/7：羊毛球怎麼換、最快 3 天拼完 2027
 

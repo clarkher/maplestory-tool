@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ChevronDown, ChevronRight } from "@/components/Icons";
 import { itemImage, monsterImage, npcImage } from "@/lib/data";
-import { HALLOWEEN, halloweenChapterFor, type HalloweenChapter, type HalloweenHunt, type HalloweenNpc } from "@/lib/halloween";
+import { eventLabel, monthDay, ongoingEvents, taipeiDate, type EventLink } from "@/lib/guide-events";
+import { HALLOWEEN, halloweenChapterFor, halloweenOn, type HalloweenChapter, type HalloweenHunt, type HalloweenNpc } from "@/lib/halloween";
+import { useNowAfterMount } from "@/lib/use-now";
 import { OPTION_OFF, OPTION_ON } from "@/components/option-style";
 
 /** 打勾記在這支裝置（localStorage）：活動做好幾天，關掉分頁還要在 */
@@ -19,7 +21,17 @@ function readDone(): Record<string, boolean> {
   }
 }
 
-export function HalloweenGuide() {
+/** 活動最後一天（11/11）：結束那一刻的前一天 */
+const LAST_DAY = monthDay(taipeiDate(Date.parse(HALLOWEEN.ends) - 1));
+
+/**
+ * events、builtAt（v3.40）：活動結束後頁首寫「活動已結束」，下面接現在進行中的活動（沒有就導去攻略專區）；
+ * 第一格照建置時間，進來後照現在的時間。內容留著當參考。
+ */
+export function HalloweenGuide({ events = [], builtAt = 0 }: { events?: readonly EventLink[]; builtAt?: number } = {}) {
+  const now = useNowAfterMount(builtAt);
+  const ended = !halloweenOn(now);
+  const live = ended ? ongoingEvents(events, now) : [];
   const [chapterNo, setChapterNo] = useState<1 | 2 | 3>(() => halloweenChapterFor(Date.now()));
   const [done, setDone] = useState<Record<string, boolean>>({});
 
@@ -62,9 +74,33 @@ export function HalloweenGuide() {
       </nav>
 
       <header className="space-y-1.5">
-        <p className="text-xs font-bold tracking-[0.12em] text-[color:var(--maple)]">雪原的面具祭典 · 到 11/11 23:59</p>
+        <p className="text-xs font-bold tracking-[0.12em] text-[color:var(--maple)]">
+          雪原的面具祭典 · {ended ? `活動已結束（${LAST_DAY}）` : `到 ${LAST_DAY} 23:59`}
+        </p>
         <h1 className="text-[26px] font-black tracking-tight [text-wrap:balance] sm:text-[32px]">萬聖節任務攻略</h1>
         <p className="text-[15px] leading-relaxed ink-soft">三章照順序列好，要打的怪附地圖，做完一段打一個勾。</p>
+        {ended ? (
+          <p className="text-[15px] leading-relaxed">
+            {live.length ? (
+              <>
+                現在進行中的活動：
+                {live.map((event, index) => (
+                  <span key={event.href}>
+                    {index ? "、" : ""}
+                    <Link href={event.href} className="font-bold text-[color:var(--sky)] underline underline-offset-4">{event.name}</Link>
+                    <span className="ink-soft">（{eventLabel(event, now)}）</span>
+                  </span>
+                ))}
+                。這頁的內容留著當參考。
+              </>
+            ) : (
+              <>
+                這頁的內容留著當參考。其他攻略在
+                <Link href="/guides" className="mx-1 font-bold text-[color:var(--sky)] underline underline-offset-4">攻略專區</Link>。
+              </>
+            )}
+          </p>
+        ) : null}
       </header>
 
       <Dailies />
