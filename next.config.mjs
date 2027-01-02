@@ -1,4 +1,4 @@
-import { CACHE_HEADERS } from "./cache-headers.mjs";
+import { CACHE_HEADERS, SECURITY_HEADERS } from "./cache-headers.mjs";
 
 // Cloudflare 建置（scripts/cf/build.mjs 設 CF_STATIC=1）：整站輸出成靜態檔到 out/，API 另由 cf/worker.ts 跑。
 // 靜態輸出不吃 redirects／headers：快取規則改寫成 out/_headers；舊 Vercel 網址的 301 只在 Vercel 那邊有意義。
@@ -29,7 +29,7 @@ if (!CF_STATIC) {
       statusCode: 301,
     },
   ];
-  nextConfig.headers = async () => CACHE_HEADERS;
+  nextConfig.headers = async () => [...CACHE_HEADERS, ...SECURITY_HEADERS];
 }
 
 export default nextConfig;

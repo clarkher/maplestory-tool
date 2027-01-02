@@ -11,7 +11,7 @@
  *   1. 底稿＝真的地圖畫面（public/assets/map_renders）或 AI 背景（data/guide-backdrops），貼上真的怪／NPC 圖
  *      （public/assets/monster_frames、public/assets/npcs，最近鄰放大保留像素感），1536×864。
  *   2. 底稿丟 Azure gpt-image-2 edits 重繪成動畫風主圖，prompt 寫在下面 SCENES 每一張的 idea。
- *   3. 存 public/assets/guides/<slug>/hero.webp、hero.jpg（都壓在 300KB 內）。
+ *   3. 存 public/assets/guides/<slug>/hero.webp、hero.jpg（都壓在 300KB 內）；列表卡片的小圖（scripts/guide-card-thumbs.mjs）跟著重產。
  *
  * 快取：data/cache/guide-images/（gitignore）。底稿存 cardsrc-<slug>.png，AI 原檔存 cardhero-<slug>-<雜湊>.png，
  *   prompt 跟底稿都沒變就直接用快取，不再花錢。
@@ -24,6 +24,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { writeCardThumbs } from "./guide-card-thumbs.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ASSETS = path.join(ROOT, "public/assets");
@@ -921,6 +922,8 @@ for (const scene of SCENES) {
   const pipeline = () => sharp(cached).removeAlpha().resize(W, H, { fit: "cover" });
   const jpgBytes = await writeUnder(pipeline, jpg, (p, q) => p.jpeg({ quality: q, mozjpeg: true }), 88);
   const webpBytes = await writeUnder(pipeline, webp, (p, q) => p.webp({ quality: q }), 80);
+  // 列表卡片用的小圖（v3.37）跟著主圖重產
+  await writeCardThumbs(scene.slug);
   console.log(`  原檔 ${meta.width}×${meta.height}，jpg ${(jpgBytes / 1024).toFixed(0)}KB、webp ${(webpBytes / 1024).toFixed(0)}KB`);
 }
 if (missing.length) console.log(`還缺主圖（要畫加 --ai）：${missing.join("、")}`);

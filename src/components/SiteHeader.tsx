@@ -1,10 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createFingerScroll, nextHeader, type HeaderMotion } from "@/lib/header-hide";
+import brand from "@/lib/brand.gen.json";
 import { activeNav, navItems } from "@/lib/nav";
 import { MoonIcon, SunIcon } from "./Icons";
 
@@ -25,12 +25,14 @@ export function SiteHeader() {
     >
       <div className="mx-auto flex w-full max-w-6xl items-center gap-1.5 px-3 py-2.5 min-[400px]:gap-2 sm:gap-3 sm:px-6">
         <Link href="/" className="flex shrink-0 items-center gap-2 tap-safe" aria-label="楓谷幫手首頁">
-          <Image
-            src="/brand-emblem.png"
+          {/* v3.37：畫面上只畫 30×30，原本每頁載 256×256 的原檔（125KB）；改載 128×128 的（16KB，scripts/brand-icons.mjs 產，畫出來跟原檔一樣） */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- 全站靜態輸出，不走 next/image */}
+          <img
+            src={brand.emblem}
             alt=""
             width={30}
             height={30}
-            priority
+            decoding="async"
             className="size-[30px] shrink-0"
           />
           {/* v2.01：品牌字底下小字「經典版」，一眼看出是經典版的站（使用者選 D2）；兩行疊著不加寬，導覽列量過的寬度不動 */}

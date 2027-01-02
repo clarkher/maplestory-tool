@@ -47,10 +47,14 @@ describe("攻略文的圖", () => {
     expect(problems).toEqual([]);
   });
 
-  it("攻略文的圖每次回伺服器確認：檔名固定，一年 immutable 的話換圖使用者看不到", () => {
+  it("攻略文的圖不能放一年：檔名固定，一年 immutable 的話換圖使用者看不到。v3.37 起 10 分鐘內直接用、之後一天內先用手上的再背景問（原本每次都回伺服器確認）", () => {
     // 同一路徑命中多條時後面的蓋前面的（cache-headers.mjs）
     const rule = CACHE_HEADERS.filter(({ source }) => new RegExp(`^${source.replace(":path*", ".*")}$`).test("/assets/guides/priest-31-50/hero.jpg")).at(-1);
-    expect(rule?.headers[0].value).toContain("must-revalidate");
+    const value = rule?.headers[0].value ?? "";
+    expect(value).not.toContain("immutable");
+    // 換圖後最慢多久看得到：直接用的時間不超過 10 分鐘，背景重問的時間不超過一天
+    expect(Number(/max-age=(\d+)/.exec(value)?.[1])).toBeLessThanOrEqual(600);
+    expect(Number(/stale-while-revalidate=(\d+)/.exec(value)?.[1])).toBeLessThanOrEqual(86400);
     const other = CACHE_HEADERS.filter(({ source }) => new RegExp(`^${source.replace(":path*", ".*")}$`).test("/assets/monster_frames/100100.png")).at(-1);
     expect(other?.headers[0].value).toContain("immutable");
   });

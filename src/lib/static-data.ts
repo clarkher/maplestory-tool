@@ -3,6 +3,7 @@
  * 瀏覽器那邊照舊走 data.ts 的 fetch；這裡只在 server component、generateStaticParams 裡用。
  * 職業×等級攻略文的文字在 src/data/job-articles/（v1.43），一樣建置時讀。
  */
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { mapHref, npcHref } from "./atlas-view";
@@ -239,6 +240,33 @@ export function staticGuideDocs(): GuideDoc[] {
   return cache.get(key) as GuideDoc[];
 }
 
+/**
+ * 卡片小圖（v3.37）：public/assets/guide-cards/<slug>.<主圖雜湊前 8 碼>-384.webp、-768.webp（scripts/guide-card-thumbs.mjs 產，檔名規則同一套）。
+ * 兩張都在才給；主圖換了還沒重產（雜湊對不上）、或根本沒產，就不給，卡片照舊載主圖。
+ */
+export function cardThumbs(image: string): GuideCard["thumbs"] {
+  const slug = /^\/assets\/guides\/([^/]+)\/hero\.webp$/.exec(image)?.[1];
+  if (!slug) return undefined;
+  const key = `card-thumbs:${slug}`;
+  if (!cache.has(key)) {
+    const pub = path.join(/* turbopackIgnore: true */ process.cwd(), "public");
+    const hero = path.join(pub, "assets", "guides", slug, "hero.webp");
+    const hash = fs.existsSync(hero) ? createHash("sha1").update(fs.readFileSync(hero)).digest("hex").slice(0, 8) : "";
+    const src = (width: number) => `/assets/guide-cards/${slug}.${hash}-${width}.webp`;
+    const ok = hash && [384, 768].every(width => fs.existsSync(path.join(pub, src(width))));
+    cache.set(key, ok ? { w384: src(384), w768: src(768) } : undefined);
+  }
+  return cache.get(key) as GuideCard["thumbs"];
+}
+
+const withThumbs = (card: GuideCard): GuideCard => {
+  const thumbs = cardThumbs(card.image);
+  return thumbs ? { ...card, thumbs } : card;
+};
+
+/** 站上攻略頁的卡片（guide-pages.ts），補上小圖 */
+const staticPageCards = (): GuideCard[] => guidePagesWithDates().map(withThumbs);
+
 /** 一篇職業攻略文的卡片：要算計算表才填得出標題，算一次記起來 */
 function staticJobCard(entry: ArticleEntry): GuideCard {
   const key = `job-card:${entry.href}`;
@@ -247,7 +275,7 @@ function staticJobCard(entry: ArticleEntry): GuideCard {
     const raw = staticJobArticle(entry.job, entry.from, entry.to)!;
     const table = buildCalcTable({ ...entry, data, gear: raw.gear, statCap: raw.statCap });
     const fill = (text: string) => fillTokens(text, table, data);
-    cache.set(key, jobArticleCard({ ...entry, jobName: staticGuide(entry.job).name, title: fill(raw.title), description: fill(raw.description), heroAlt: raw.heroAlt, updated: raw.updated }));
+    cache.set(key, withThumbs(jobArticleCard({ ...entry, jobName: staticGuide(entry.job).name, title: fill(raw.title), description: fill(raw.description), heroAlt: raw.heroAlt, updated: raw.updated })));
   }
   return cache.get(key) as GuideCard;
 }
@@ -256,12 +284,12 @@ function staticJobCard(entry: ArticleEntry): GuideCard {
 const staticDocCards = (): GuideCard[] =>
   staticGuideDocs().map((doc): GuideCard => {
     if (!isGuideCategory(doc.category)) throw new Error(`${doc.slug}.md 的 category「${doc.category}」不在 GUIDE_CATEGORIES`);
-    return { href: `/guides/${doc.slug}`, title: doc.title, excerpt: doc.description, image: `/assets/guides/${doc.slug}/hero.webp`, imageAlt: doc.heroAlt, category: doc.category, tags: doc.tags, date: doc.updated, ...(doc.event ? { event: doc.event } : {}) };
+    return withThumbs({ href: `/guides/${doc.slug}`, title: doc.title, excerpt: doc.description, image: `/assets/guides/${doc.slug}/hero.webp`, imageAlt: doc.heroAlt, category: doc.category, tags: doc.tags, date: doc.updated, ...(doc.event ? { event: doc.event } : {}) });
   });
 
 /** 攻略專區的全部卡片（職業攻略文＋一般攻略文＋站上攻略頁）：進行中的活動先、其餘新到舊（看建置時間，頁面上再照看的人的時間排一次） */
 export function staticGuideCards(now = Date.now()): GuideCard[] {
-  return sortCards([...staticDocCards(), ...staticArticleEntries().map(staticJobCard), ...guidePagesWithDates()], now);
+  return sortCards([...staticDocCards(), ...staticArticleEntries().map(staticJobCard), ...staticPageCards()], now);
 }
 
 /** 有寫活動名字的攻略（首頁活動列、萬聖節頁「現在進行中的活動」用）；照時間篩是畫面的事（ongoingEvents） */
@@ -277,7 +305,7 @@ export function staticGuideRelated(href: string, now = Date.now()): { series?: J
   // 自動挑只會挑到 RELATED_RULES 的頁（一般文、攻略頁）；職業文只在下一段跟手動 related 用到，用到才算（每篇都算 37 張太慢）
   const entries = staticArticleEntries();
   const jobCards = (links: readonly string[]) => entries.filter(item => links.includes(item.href)).map(staticJobCard);
-  const base = [...staticDocCards(), ...guidePagesWithDates()];
+  const base = [...staticDocCards(), ...staticPageCards()];
   const entry = entries.find(item => item.href === href);
   if (entry) {
     const series = jobSeries(entries.map(item => ({ ...item, jobName: staticGuide(item.job).name })), entry.job, entry.from);
