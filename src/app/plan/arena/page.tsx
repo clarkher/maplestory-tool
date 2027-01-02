@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { firstOpening } from "@/lib/arena/opening";
 import { withOpenGraph } from "@/lib/seo";
+import { staticCalcData } from "@/lib/static-data";
 import { Arena, ArenaLoading } from "./Arena";
+import { OpeningSpot } from "./Opening";
 
 export const metadata: Metadata = withOpenGraph({
   title: "練功場｜填你的裝備，直接操控角色打怪看多痛",
@@ -14,9 +17,12 @@ export default function Page() {
   return (
     <div data-full-bleed>
       <h1 className="sr-only">楓之谷經典版練功場</h1>
-      <Suspense fallback={<ArenaLoading />}>
-        <Arena />
-      </Suspense>
+      {/* 開場卡片的字建置時算好、寫進 html（OpeningSpot 在 Suspense 外面），不用等資料就畫得出來 */}
+      <OpeningSpot first={firstOpening(staticCalcData())}>
+        <Suspense fallback={<ArenaLoading />}>
+          <Arena />
+        </Suspense>
+      </OpeningSpot>
       <div className="mx-auto max-w-3xl space-y-2 px-4 pt-6 text-[14px] leading-relaxed ink-soft">
         <h2 className="text-[18px] font-black text-[color:var(--ink)]">怎麼玩</h2>
         <p>按「換裝備」選職業、等級、武器，填衝卷後的武器攻擊，再挑一隻怪打 60 秒。同一個等級改一個數值再打一場，就看得出差多少：成績卡會把兩場並排，也記你的前五名。</p>

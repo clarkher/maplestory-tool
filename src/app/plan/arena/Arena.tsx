@@ -15,13 +15,14 @@ import { arenaConfig, arenaMobs, changeLevel, heroKey, monsterOf, NO_EXTRA, resu
 import { arenaProfile, clampJobLevel, isArenaJob } from "@/lib/arena/jobs";
 import { defaultKeys, keyLabel, readKeys, saveKeys, type Keys } from "@/lib/arena/keys";
 import { armed, loadLook } from "@/lib/arena/look";
+import { openingTitle } from "@/lib/arena/opening";
 import type { Run } from "@/lib/arena/score";
 import { parseShare, shareHash, type Shared } from "@/lib/arena/share";
 import sprites from "@/lib/arena/sprites.gen.json";
 import { createPlayer, type Effect, type Player as Audio } from "@/lib/arena/sound";
 import { extraOf, readArena, readSound, rememberRun, saveArena, saveChoice, saveExtra, saveSound, type Mode } from "@/lib/arena/store";
 import { SoundIcon } from "@/components/Icons";
-import type { Stats } from "@/lib/arena/world";
+import { ROUND_SECONDS, type Stats } from "@/lib/arena/world";
 import { defaultOutfit, outfitQuery, parseOutfit, type Outfit } from "@/lib/avatar/outfit";
 import { randomOutfit } from "@/lib/avatar/random";
 import { characterUrl } from "@/lib/avatar/render";
@@ -33,9 +34,10 @@ import { loadAvatar } from "@/lib/data";
 import { jobOption } from "@/lib/jobs";
 import { useStoredProfile } from "@/lib/profile";
 import type { Fx, Sheet } from "./draw";
+import { Ask, Opening, OpeningCard } from "./Opening";
 import { GearTab, hitText, KeysTab, LookTab, MobTab, Panel, type LookKind, type Tab } from "./Panel";
 import { ResultCard, type Outcome } from "./ResultCard";
-import { Stage, type Phase } from "./Stage";
+import { Hud, Stage, type Phase } from "./Stage";
 
 type HeroInfo = { src: string; w: number; h: number; ax: number; ay: number; acts: Record<string, [number, number]> };
 const HEROES = sprites.heroes as unknown as Record<string, HeroInfo>;
@@ -78,17 +80,39 @@ export function Arena() {
   const { base, failed } = useBaseData();
   const { profile, loaded } = useStoredProfile();
   const search = useSearchParams();
-  // 本機存的東西要等瀏覽器接手才讀得到：伺服器那一格先畫預設角色的場景
   if (failed) return <Frame><p role="alert" className="text-[15px] font-bold text-[#2a1b12]">資料讀取失敗，重新整理一次試試</p></Frame>;
-  if (!loaded || !base) return <Frame><p role="status" className="text-[15px] font-bold text-[#2a1b12]">練功場準備中…</p></Frame>;
+  // 本機存的東西要等瀏覽器接手才讀得到；資料也還在路上
+  if (!loaded || !base) return <ArenaLoading />;
   return <Game base={base} start={arenaProfile(profile)} search={search.toString()} />;
 }
 
+/** 只有一句話要講（讀取失敗、這個職業拿不了這把武器）：開場卡片先收起來，不要蓋住這句 */
 function Frame({ children }: { children: React.ReactNode }) {
-  return <div className="flex h-[calc(100svh-var(--header-h))] min-h-[240px] items-center justify-center bg-[#8fd0f5]">{children}</div>;
+  return (
+    <div className="flex h-[calc(100svh-var(--header-h))] min-h-[240px] items-center justify-center bg-[#8fd0f5]">
+      <Opening>{null}</Opening>
+      {children}
+    </div>
+  );
 }
-export function ArenaLoading() {
-  return <Frame><p role="status" className="text-[15px] font-bold text-[#2a1b12]">練功場準備中…</p></Frame>;
+/**
+ * 資料還在路上的畫面（伺服器畫的也是這個）：分數列跟右上角的按鈕先到位、還不能按；
+ * 開場卡片在外面的 OpeningSpot（字已經寫在 html 裡），「準備中」寫在卡片的按鈕上。
+ */
+export function ArenaLoading({ status = "練功場準備中…" }: { status?: string }) {
+  return (
+    <div className="relative h-[calc(100svh-var(--header-h))] min-h-[240px] w-full overflow-clip bg-[#8fd0f5]">
+      <p role="status" className="sr-only">{status}</p>
+      <Hud left={ROUND_SECONDS} damage={0} kills={0} exp={0} />
+      <div className="absolute right-3 top-3 flex gap-2 sm:right-4 sm:top-4">
+        {/* 聲音開還是關存在本機：存過東西的人先不畫圖示（data-first），等讀到了再畫 */}
+        <button type="button" disabled aria-label="聲音" className="flex w-11 items-center justify-center rounded-lg hud"><span data-first className="flex"><SoundIcon on size={20} /></span></button>
+        <button type="button" disabled className="rounded-lg hud px-3.5 py-3 text-[14px] font-black sm:px-4">
+          換裝備<span className="hidden sm:inline">、造型、怪</span>
+        </button>
+      </div>
+    </div>
+  );
 }
 
 function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: ReturnType<typeof arenaProfile>; search: string }) {
@@ -220,7 +244,7 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
   const fx = fxOf(kept?.cfg);
   const fx2 = fxOf(kept?.cfg.alt);
   const second = kept?.cfg.alt ? kept.extra.alt ?? 0 : 0;
-  const title = kept ? `${jobOption(shownJob)?.name ?? ""} ${kept.state.groups[0].level} 等・${weapon?.n ?? ""}・${skill?.n ?? "普通攻擊"}` : "";
+  const title = kept ? openingTitle(kept.data, kept.state) : "";
 
   const look = useLook(search, shownJob, weaponType, weapon?.id ?? null, tab === "look");
   useEffect(() => {
@@ -310,7 +334,7 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
   };
   const compare: Run | null = friend && outcome && friend.run.monsterId === outcome.run.monsterId ? { ...friend.run, setup: friend.run.job === outcome.run.job ? setupOf(friend.state, friend.extra, id => (id === 0 ? "普通攻擊" : base.skills.get(id)?.n ?? ""), ammoName(base, friend.state)) : undefined } : null;
   const hints: Array<[string, string]> = [[`${keyLabel(keys.left[0])} ${keyLabel(keys.right[0])}`, "走"], [keyLabel(keys.jump[0]), "跳"], [keyLabel(keys.attack[0]), "攻擊"], ...(kept?.cfg.alt ? [[keyLabel(keys.attack2[0]), "第二招"] as [string, string]] : []), [keyLabel(keys.up[0]), "爬繩子"], [`${keyLabel(keys.down[0])}＋${keyLabel(keys.jump[0])}`, "下平台"]];
-  if (!kept) return <Frame><p role="status" className="px-6 text-center text-[15px] font-bold text-[#2a1b12]">{reason ?? "整理武器跟技能中…"}</p></Frame>;
+  if (!kept) return reason ? <Frame><p role="status" className="px-6 text-center text-[15px] font-bold text-[#2a1b12]">{reason}</p></Frame> : <ArenaLoading status="整理武器跟技能中…" />;
 
   return (
     <Stage cfg={kept.cfg} hero={hero} look={look.sheet} mob={mob} ammoSrc={(fx === "star" || fx2 === "star") && kept.state.groups[0].ammoId ? itemImage(kept.state.groups[0].ammoId) : null} fx={fx} fx2={fx2} skill={kept.state.shared.skillId} skill2={second} play={play} wake={wake} keys={keys} phase={phase} round={round} paused={tab !== null} cover={tab !== null} onDone={done}>
@@ -336,9 +360,10 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
           </div>
         </div>
       ) : null}
-      {phase === "ready" && tab === null ? (
-        <div className="absolute inset-x-3 top-[24%] flex justify-center [@media(max-height:460px)]:inset-y-2 [@media(max-height:460px)]:overflow-y-auto">
-          <div className="my-auto w-full max-w-[400px] rounded-[var(--radius-card)] bg-[color:var(--paper)] p-4 text-center">
+      {/* 開場卡片畫在外面的 OpeningSpot（html 裡先有字的那個位置），這裡只送內容過去 */}
+      <Opening>
+        {phase === "ready" && tab === null ? (
+          <OpeningCard>
             {invite ? (
               <>
                 <p className="text-[19px] font-black leading-snug">朋友 60 秒打死 {invite.run.kills} 隻{base.monsters.find(entry => entry.id === invite.run.monsterId)?.n}</p>
@@ -347,18 +372,13 @@ function Game({ base, start, search }: { base: Omit<CalcData, "guides">; start: 
                 <button type="button" onClick={() => keepMine(invite)} className="mt-2 w-full rounded-md border border-[color:var(--paper-edge)] py-2.5 text-[15px] font-bold">用我自己的</button>
               </>
             ) : (
-              <>
-                <p className="text-[19px] font-black leading-snug">60 秒打死幾隻{monster?.n}？</p>
-                <p className="mt-0.5 text-[13px] font-bold ink-soft">{waiting ? `${jobOption(job)?.name ?? ""} ${level} 等` : title}</p>
-                {note ? <p className="mt-1 text-[13px] font-bold text-[color:var(--gold)]">{note}</p> : null}
-                <button type="button" onClick={begin} disabled={waiting || !!reason} className="mt-3 w-full rounded-md bg-[color:var(--maple)] py-3 text-[17px] font-black text-[color:var(--on-accent)] hover:brightness-110 disabled:opacity-60">{waiting ? "換數值中…" : "開始打"}</button>
-                <button type="button" onClick={() => open("gear")} className="mt-2 w-full rounded-md border border-[color:var(--paper-edge)] py-2.5 text-[15px] font-bold">先填我的裝備</button>
+              <Ask monster={monster?.n} sub={waiting ? `${jobOption(job)?.name ?? ""} ${level} 等` : title} note={note} label={waiting ? "換數值中…" : "開始打"} off={waiting || !!reason} onStart={begin} onGear={() => open("gear")}>
                 {borrowed ? <button type="button" onClick={returnMine} className="mt-2 w-full py-1 text-[14px] font-bold text-[color:var(--sky)]">換回我自己的數值</button> : null}
-              </>
+              </Ask>
             )}
-          </div>
-        </div>
-      ) : null}
+          </OpeningCard>
+        ) : null}
+      </Opening>
       {tab ? (
         <Panel tab={tab} onTab={setTab} onClose={() => { wake(); setTab(null); }} onStart={begin} waiting={waiting} playing={phase === "run"}>
           {tab === "gear" ? (

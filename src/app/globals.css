@@ -344,3 +344,12 @@ main:has(> [data-full-bleed]) {
   background: rgb(28 18 12 / 0.8);
   color: #fff;
 }
+
+/*
+  練功場開場卡片：html 裡先寫好第一次來的人會看到的字（data-first）。
+  存過角色或設定的人、站內換頁進來的人（data-arena-mine，見 plan/arena/Opening.tsx）資料到了會是別的字：
+  先藏起來、位置留著，等自己的那份到了才顯示。
+*/
+[data-arena-mine] [data-first] {
+  visibility: hidden;
+}

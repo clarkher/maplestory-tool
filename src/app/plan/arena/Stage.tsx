@@ -244,20 +244,13 @@ export function Stage({ cfg, hero, look, mob, ammoSrc, fx, fx2, skill, skill2, k
   }, []);
 
   const onPad = useCallback((patch: Partial<Input>) => Object.assign(input.current, patch), []);
-  const cells: Array<[string, string, string]> = [["剩下", String(hud.left), "秒"], ["總傷害", hud.damage.toLocaleString(), ""], ["打死", String(hud.kills), "隻"], ["經驗", hud.exp.toLocaleString(), ""]];
   return (
     <div className="relative h-[calc(100svh-var(--header-h))] min-h-[240px] w-full overflow-clip bg-[#8fd0f5]" data-arena-phase={phase} data-arena-rope={hud.rope}>
       <canvas ref={canvas} role="img" aria-label="練功場：操控角色打怪的畫面" className={`absolute inset-0 size-full ${running && !paused ? "touch-none" : ""}`} />
-      <dl className="absolute left-3 top-3 flex gap-3.5 rounded-lg hud px-3 py-2 sm:left-4 sm:top-4 sm:gap-5 sm:px-4">
-        {cells.map(([name, value, unit]) => (
-          <div key={name} className={name === "總傷害" ? "hidden min-[420px]:block" : undefined}>
-            <dt className="text-[11px] font-bold opacity-85">{name}</dt>
-            <dd className="text-[19px] font-black leading-tight tabular-nums sm:text-[22px]" data-hud={name}>{value}{unit ? <span className="ml-0.5 text-[12px]">{unit}</span> : null}</dd>
-          </div>
-        ))}
-      </dl>
+      <Hud left={hud.left} damage={hud.damage} kills={hud.kills} exp={hud.exp} />
       {running && hud.combo >= 2 ? <p data-combo className="pointer-events-none absolute left-3 top-[72px] rounded-lg bg-[color:var(--maple)] px-3 py-1 text-[17px] font-black tabular-nums text-[color:var(--on-accent)] sm:left-4 sm:top-[84px]">{hud.combo} 連殺</p> : null}
-      {!images && !failed ? <p role="status" className="absolute inset-x-0 top-1/2 text-center text-[15px] font-bold text-[#2a1b12]">地圖載入中…</p> : null}
+      {/* 還沒開打時畫面中間是開場卡片，這句只留給讀螢幕的；按了開始打地圖還沒到才寫出來 */}
+      {!images && !failed ? <p role="status" className={running ? "absolute inset-x-0 top-1/2 text-center text-[15px] font-bold text-[#2a1b12]" : "sr-only"}>地圖載入中…</p> : null}
       {failed ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
           <p role="alert" className="text-[15px] font-bold text-[#2a1b12]">圖沒有載到，網路可能斷了</p>
@@ -270,7 +263,23 @@ export function Stage({ cfg, hero, look, mob, ammoSrc, fx, fx2, skill, skill2, k
           <span className="rounded-lg bg-[color:var(--maple)] px-6 py-3 text-[color:var(--on-accent)]">暫停中，按一下繼續打</span>
         </button>
       ) : null}
-      {images ? children : null}
+      {/* 開場卡片、右上角的按鈕、設定面板不等地圖；圖載失敗時收起來，不要蓋住「再載一次」 */}
+      {failed ? null : children}
     </div>
+  );
+}
+
+/** 左上角的分數列；資料還沒到的載入畫面（Arena.tsx 的 ArenaLoading）也畫這個，開打前的數字一樣 */
+export function Hud({ left, damage, kills, exp }: { left: number; damage: number; kills: number; exp: number }) {
+  const cells: Array<[string, string, string]> = [["剩下", String(left), "秒"], ["總傷害", damage.toLocaleString(), ""], ["打死", String(kills), "隻"], ["經驗", exp.toLocaleString(), ""]];
+  return (
+    <dl className="absolute left-3 top-3 flex gap-3.5 rounded-lg hud px-3 py-2 sm:left-4 sm:top-4 sm:gap-5 sm:px-4">
+      {cells.map(([name, value, unit]) => (
+        <div key={name} className={name === "總傷害" ? "hidden min-[420px]:block" : undefined}>
+          <dt className="text-[11px] font-bold opacity-85">{name}</dt>
+          <dd className="text-[19px] font-black leading-tight tabular-nums sm:text-[22px]" data-hud={name}>{value}{unit ? <span className="ml-0.5 text-[12px]">{unit}</span> : null}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
