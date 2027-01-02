@@ -20,6 +20,7 @@
     "data:gear": "node pipeline/build-gear.mjs",
     "data:future": "node pipeline/build-future.mjs",
     "verify:db": "node scripts/verify-db.mjs",
+    "client:check": "node scripts/client/check.mjs",
     "speed:glyphs": "vitest run -c vitest.gen.config.ts src/lib/speed/gen",
     "avatar:showcase": "vitest run -c vitest.gen.config.ts src/lib/avatar/showcase.gen.ts",
     "video:cast": "vitest run -c vitest.gen.config.ts src/lib/avatar/video-cast.gen.ts",
