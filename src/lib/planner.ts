@@ -1,3 +1,4 @@
+import { beyondPlanned, PLANNED_LEVEL } from "./jobs";
 import { MARKET_PICKS } from "./market-data";
 import type { FarmingRow, Item, MapRecord, Monster, Profile, Quest, TrainingRow } from "./types";
 
@@ -247,6 +248,24 @@ export function planTraining(
   }
   picks.sort((a, b) => b.score - a.score);
   return picks.slice(0, limit);
+}
+
+/**
+ * 練功推薦一張圖都排不出來時的說明。數字照站上資料算（v3.44）：
+ * 以前寫死「怪物圖鑑目前收錄到 Lv.180」，那是客戶端原始檔的數字，站上濾掉未開放內容後最高是 Lv.100。
+ * Lv.121 以上另外講「還在整理」，不說成是玩家等級的問題。
+ */
+export function trainEmptyHint(level: number, training: TrainingRow[], monsters: Iterable<Monster>): string {
+  let mapTop = 0;
+  for (const row of training) mapTop = Math.max(mapTop, row.lvMax);
+  let bookTop = 0;
+  for (const monster of monsters) bookTop = Math.max(bookTop, monster.lv ?? 0);
+  if (!mapTop || !bookTop) return "站上現在沒有排得出來的練功圖資料。";
+
+  const facts = `站上的練功圖裡，怪物最高到 Lv.${mapTop}；怪物圖鑑收錄到 Lv.${bookTop}。`;
+  if (beyondPlanned(level)) return `${facts}Lv.${PLANNED_LEVEL + 1} 以上的練功圖還在整理。`;
+  if (level > mapTop) return `${facts}你的等級比這些怪高太多，所以排不出適合的圖。`;
+  return `${facts}這個等級排不出適合的圖，可以把等級調到鄰近的數字看看。`;
 }
 
 /**
