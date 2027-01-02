@@ -291,6 +291,51 @@ node scripts/client/wzjs.mjs "$TEMP/skills.bin" 500 skill/5001005/level
 - 同一包的 `Act` 是任務的獎勵／扣除：`<任務 id>/1/money` 是負的＝交任務時要付（流浪煉金術師的新技術 -1,000,000）。任務卡的獎勵那行只寫正的楓幣，
   要付的寫在「要交的東西」底下（`rewardSummary`、`payText`，跟 /plan/buy 同一句「另外要付 N 楓幣」；沒有要交的道具寫「要付 N 楓幣」）。
 
+#### 客戶端抽檔現況（2027-01-02，v3.41）：3.0.1 客戶端的檔頭被加密，抽不出來
+
+**結論：12/17「V003 薪火」之後的怪物、地圖、道具、任務，現在沒有來源可以補。** 上游 `morrisrrrrrrr-svg` 停在 10/15 的 2.0.0（10/21 後沒再更新），
+原本打算改用這台 Mac 上的客戶端（`~/Games/MapleStoryClassic`，12/24 更新，catalog 檔名 `json_catalog_3.0.1.bin`）自己抽，卡在下面這件事。
+
+看到的證據（都是唯讀統計，指令 `npm run client:check` 重現）：
+
+- `aa/w/` 底下 38 個 `.bundle`（遊戲資料 `json_*` 17 個，加上 atlas、spritesheet、sound、default…全部）開頭 4 個位元組都是 `a4 ac ef 29`，不是 `UnityFS`；
+  `scripts/client/decomp.mjs` 以前直接丟 `not UnityFS`，v3.41 起改成講清楚原因。
+- 接著兩個整數：大檔都是 `4096`、`4112`；小檔 `json_430887…`（1,196 bytes）是 `1099`、`1104`；`default_…`（700 bytes）是 `604`、`608`。
+  第二個數字都是 16 的倍數、比第一個多 1～16，那一段的亂度 7.96 bits/byte → 原本檔案最前面的 4,096 個位元組（UnityFS 檔頭＋區塊表）被區塊加密。
+- 上面「客戶端技能數值」那一節寫的 10/08、10/24 兩次抽檔（在 Windows 跑，10/24 那次是 1.15.3 客戶端）當時還是 `UnityFS`，是之後的客戶端才加的。
+
+**這是遊戲方刻意加的保護，`scripts/client/` 的工具不解密、也不繞過檔頭去掃後面的內容。** 要不要做那件事是使用者的決定（法律與帳號風險要先評估），不是排程或哪個 session 自己決定。
+
+現在站上怎麼處理（v3.38）：
+
+- 等級上限照官方改成 Lv.150，輸入、計算都收；Lv.121 以上的練功圖、點法、必解任務畫面寫「還在整理」（`src/lib/jobs.ts` 的 `PLANNED_LEVEL`）。
+- 怪物只收到 Lv.120（`pipeline/build.mjs` 的 `RELEASE.monsterLevelCap`）：10/15 資料裡 Lv.140 的殘暴炎魔是改版前的數值、混沌殘暴炎魔還沒開放，不放上站。
+- `/updates` 最新還是 2.0.0：沒有新資料就比不出差異，`src/content/patches/` 不寫沒有依據的版本。
+- `data-refresh.yml` 每天兩次只比對上游，上游沒動就「沒變、跳過」；它不會自己發現遊戲改版了（官網公告由 `announce-watch.yml` 另外通知）。
+
+**客戶端改版後的流程**（在這台 Mac）：
+
+```bash
+# 1. 先把遊戲更新到最新，再看抽不抽得出來（只讀每個 bundle 前 12 個位元組）
+npm run client:check                       # 預設找 ~/Games/MapleStoryClassic；別的位置：npm run client:check -- "<客戶端資料夾>"
+```
+
+- **結束碼 1（現在是這個）**：檔頭被加密，到此為止。改版內容只能照官方公告、遊戲內截圖人工整理成攻略文（`src/content/guides/`），資料庫不動。
+- **結束碼 0（哪天恢復成 UnityFS）**：照「客戶端技能數值」那一節用 `decomp.mjs` → `wzjs.mjs` 抽。
+  把抽出來的東西合成 `data/raw/artale.local.json`（`pipeline/fetch-artale.mjs` 有這個檔就不讀上游）的那支腳本**還沒寫**——
+  要先讀得到 3.0.1 的 WZJS 才對得出欄位（上游的欄位長相在 `pipeline/lib/upstream.mjs`，怪物掉落機率客戶端沒有、照實不寫）。寫好之後：
+
+```bash
+npm run data:all          # 重建＋檢查（data:verify）
+npm test                  # 全部測試
+npm run verify:db -- <測試機網址>   # 查資料四頁（合進 dev、測試機建好之後）
+```
+
+  同一個 PR 要做的：`RELEASE.monsterLevelCap` 拿掉、還沒開放的（混沌殘暴炎魔）另外列名單擋、`src/content/patches/<版本>.md` 照差異檔寫四行重點、PR 進 `dev`。
+  抽出來的原始檔（解開的 bundle 幾百 MB）不進版控，只 commit 建置要用的結果，跟 `data/raw/artale.json` 一樣。
+
+還缺什麼才能把資料補到 12/17 之後（擇一）：上游恢復更新；遊戲方把檔頭改回來；或使用者決定另找來源。
+
 #### 上游漏抽的技能欄位（`data/upstream-fallback/skills.json`，v1.00）
 
 2026-10-15 上游 2.0.0（V002）抽檔漏了熟練度 `#M` 等欄位：站上 36 個技能整列數值不見（全職業的精準系、法師全部攻擊魔法、楓幣炸彈、虎咆哮、龍咆哮…），
