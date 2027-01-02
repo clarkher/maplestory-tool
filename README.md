@@ -511,7 +511,8 @@ Vercel 免費方案不能商用（要放 AdSense），Pro 一個月 US$20；改�
   （`cf/headers.test.ts` 會擋新資料夾沒寫）：影片封面、職業頭像、小地圖、分頁圖示等一天內直接用、七天內先用舊的再背景問；
   練功場網址帶 `?v=<雜湊>` 的圖（地圖、怪、角色、特效）一年；攻略文的圖見「職業×等級攻略文」那節。要馬上換圖就換檔名或加 `?v=`。
 - **品牌圖（v3.37）**：導覽列楓葉畫 30×30，用 `public/assets/brand/emblem-128.webp`（128×128、16KB，原檔對半平均，網址在 `src/lib/brand.gen.json`），
-  不再載 256×256 的 `public/brand-emblem.png`（125KB；原檔留著給角色列預設頭像、影片片頭、驗收腳本）。分頁圖示 `src/app/favicon.ico`、`icon.png`、
+  不再載 256×256 的 `public/brand-emblem.png`（125KB；原檔留著給影片片頭、驗收腳本）。首頁角色列還沒選職業時的頭像（60×60）也用這張，
+  3 倍螢幕才另外抓 `emblem-256.webp`（53KB，v3.46；v3.37 漏了這顆，第一次來的人首頁兩張都抓）。分頁圖示 `src/app/favicon.ico`、`icon.png`、
   `apple-icon.png` 是 256 色調色盤 PNG（77／78／69KB → 27／25／23KB）。楓葉重畫或換圖示後跑 `node scripts/brand-icons.mjs`。
 - **單筆資料頁不給收錄**（v2.85，11/29 AdSense 第二次以「缺乏價值的內容」退件，拍板 A 只留文章跟工具）：`/db/<類別>/<編號>` 全部
   `noindex, follow`（`src/lib/seo.ts` 的 `DETAIL_ROBOTS`）、`sitemap.xml` 不列；頁面照常能看、站內照常連。sitemap 只剩攻略、職業、工具、清單頁。
