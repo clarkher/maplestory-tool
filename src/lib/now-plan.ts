@@ -3,7 +3,7 @@
  * 規則：docs/superpowers/specs/2026-10-05-now-plan-design.md。全部是純函式，測試在 __tests__/now-plan.test.ts。
  */
 import { jobFit, type JobFit } from "./job-rules";
-import { JOB_LINES, advancementLevel, baseJob, stageJob } from "./jobs";
+import { JOB_LINES, PLANNED_LEVEL, advancementLevel, baseJob, stageJob } from "./jobs";
 import { jobLineage, planTraining, questEligible } from "./planner";
 import { boatNote, findRoute, suggestStart, victoriaReach } from "./route";
 import {
@@ -626,11 +626,36 @@ export type TrainOption = {
  */
 export type Ceiling = { level: number; top: number; best: boolean };
 
-/** 封頂提示的文字（用戶 10/05 定的寫法，最好的版本中間用逗號） */
-export function ceilingText(ceiling: Ceiling): string {
+/**
+ * 封頂提示的文字（用戶 10/05 定的寫法，最好的版本中間用逗號）。
+ * beyond：Lv.121 以上（jobs.ts beyondPlanned）。練功圖只整理到 120，這時只說站上收到幾等，
+ * 不說「目前開放的最高」「已經是你能去最好的」——121 以上遊戲裡還有沒有更好的圖，站上還沒查。
+ */
+export function ceilingText(ceiling: Ceiling, beyond = false): string {
+  if (beyond) return `站上收錄的練功圖最高到 Lv.${ceiling.top}。`;
   return ceiling.best
     ? `目前開放的練功圖最高到 Lv.${ceiling.top}，這張已經是你能去最好的。`
     : `目前開放的練功圖最高到 Lv.${ceiling.top}。`;
+}
+
+/**
+ * Lv.121 以上（jobs.ts 的 PLANNED_LEVEL 之後）站上還沒整理的東西，照實講、不拿 120 以前的硬湊。
+ * 薪火（12/17）把上限開到 150，四轉沒開；玩家攻略的練功段、點法都只寫到 120。連到已經寫好的三篇改版攻略。
+ */
+export const BEYOND_PLANNED_GUIDES: Array<{ href: string; text: string }> = [
+  { href: "/guides/xinhuo-1217", text: "薪火改版整理" },
+  { href: "/guides/zakum-1217", text: "殘暴炎魔" },
+  { href: "/guides/dim-tunnel-pq", text: "昏暗坑道" },
+];
+
+/** train：主推卡的練功圖；skill：技能條的點法；band：升級路線 120 以上那一段（練功、點法、任務一起講） */
+export type BeyondPlannedKind = "train" | "skill" | "band";
+
+export function beyondPlannedText(kind: BeyondPlannedKind): string {
+  const from = PLANNED_LEVEL + 1;
+  if (kind === "skill") return `點法只排到 Lv.${PLANNED_LEVEL}。Lv.${from} 以上多出來的技能點怎麼排還在整理；四轉還沒開，這些點數只能點在三轉技能上。`;
+  if (kind === "band") return `Lv.${from} 以上的練功圖、技能點法、必解任務還在整理，下面只列站上現有資料排得出來的。`;
+  return `Lv.${from} 以上的練功圖還在整理。上面是站上資料裡你能去等級最高的圖，不是替 Lv.${from} 以上排的。`;
 }
 
 export type Instructor = { job: number; line: string; npcId: number; npcName: string; map: number; level: number };

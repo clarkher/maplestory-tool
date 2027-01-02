@@ -1,4 +1,5 @@
 // src/lib/speed/server/rules.ts
+import { LEVEL_CAP } from "@/lib/jobs";
 import type { Monster, TrainingRow } from "@/lib/types";
 import { backCalc, mapPartyExp, membersOf } from "../party-exp";
 
@@ -82,12 +83,12 @@ export function checkRun(body: unknown, now: number = Date.now()): { ok: true; r
   const b = body as Record<string, unknown>;
   const id = checkCharId(b.charId);
   if (!id.ok) return id;
-  if (!isInt(b.level, 1, 120)) return { ok: false, error: "等級不對" };
+  if (!isInt(b.level, 1, LEVEL_CAP)) return { ok: false, error: "等級不對" };
   if (!isInt(b.durationSec, 300, 6 * 3600)) return { ok: false, error: "時間要 5 分鐘到 6 小時" };
   if (!isInt(b.expGained, 0, Number.MAX_SAFE_INTEGER)) return { ok: false, error: "經驗不對" };
   const partyLevels = b.partyLevels;
   if (!Array.isArray(partyLevels) || partyLevels.length > MAX_OTHERS) return { ok: false, error: "組隊的其他隊員最多 5 個" };
-  if (!partyLevels.every(level => isInt(level, 1, 120))) return { ok: false, error: "組隊隊員的等級要 1～120" };
+  if (!partyLevels.every(level => isInt(level, 1, LEVEL_CAP))) return { ok: false, error: `組隊隊員的等級要 1～${LEVEL_CAP}` };
   if (!isInt(b.partyHitter, 0, partyLevels.length)) return { ok: false, error: "組隊裡打怪的人不對" };
   if (b.mode !== "auto" && b.mode !== "manual") return { ok: false, error: "模式不對" };
   const startedMs = typeof b.startedAt === "string" ? Date.parse(b.startedAt) : Number.NaN;
@@ -110,7 +111,7 @@ export function checkRun(body: unknown, now: number = Date.now()): { ok: true; r
       startedAt: new Date(startedMs).toISOString(),
       durationSec: b.durationSec,
       expGained: b.expGained,
-      levelUps: isInt(b.levelUps, 0, 120) ? b.levelUps : 0,
+      levelUps: isInt(b.levelUps, 0, LEVEL_CAP) ? b.levelUps : 0,
       deaths: isInt(b.deaths, 0, 1000) ? b.deaths : 0,
       clientVer: cleanText(b.clientVer, 20) ?? "",
     },

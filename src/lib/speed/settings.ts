@@ -2,6 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { LEVEL_CAP } from "@/lib/jobs";
 
 /**
  * 存在這台電腦（localStorage）：
@@ -16,9 +17,9 @@ export const DEFAULT_SETTINGS: SpeedSettings = { isPublic: false, askId: true, m
 
 const KEY = "ms-speed";
 const MAP_KEY = "ms-speed-maps";
-/** 隊伍最多 6 人：自己＋其他 5 人；等級 1～120 */
+/** 隊伍最多 6 人：自己＋其他 5 人；等級 1～等級上限（jobs.ts 的 LEVEL_CAP） */
 const MAX_OTHERS = 5;
-const MAX_LEVEL = 120;
+const MAX_LEVEL = LEVEL_CAP;
 
 function defaults(): SpeedSettings {
   return { ...DEFAULT_SETTINGS, party: { ...DEFAULT_SETTINGS.party, others: [] } };

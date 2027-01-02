@@ -6,6 +6,7 @@ import { LoadingBlock } from "@/components/PlanShell";
 import { jobParams, track } from "@/lib/analytics";
 import { playBeep, unlockAudio } from "@/lib/boss/sound";
 import { loadGuideCommon, loadItems, loadMaps, loadMonsters, loadSpeedNames, loadTraining, mapName, monsterImage } from "@/lib/data";
+import { oldExpTableNote } from "@/lib/jobs";
 import { formatNumber } from "@/lib/format";
 import { useStoredProfile } from "@/lib/profile";
 import { startCapture, type CaptureHandle } from "@/lib/speed/capture";
@@ -1050,6 +1051,7 @@ export function PracticeSpeed() {
             per10={per10 !== null ? formatNumber(per10) : "—"}
             perLevel={perLevel !== null ? `這一級的 ${perLevel.toFixed(1)}%` : undefined}
             eta={eta !== null ? etaText(eta) : "—"}
+            expNote={seg ? oldExpTableNote(seg.level) : null}
             bars={bars}
             lowText={bars ? lowRunText(bars, totalMinutes) : null}
             segLine={seg ? segmentLine(durationText(elapsed), seg.gained) : null}

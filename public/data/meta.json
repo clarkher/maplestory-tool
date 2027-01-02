@@ -46,10 +46,11 @@
     "extractedAt": "2026-08-04T09:30:11.459Z"
   },
   "release": {
-    "version": "V002",
+    "version": "V003",
     "operator": "遊戲橘子（NEXON Korea 授權）",
     "launchedAt": "2026-07-29",
-    "levelCap": 120,
+    "levelCap": 150,
+    "monsterLevelCap": 120,
     "maxAdvancementOrder": 3,
     "regions": [
       "楓之島",

@@ -238,6 +238,8 @@ export type Meta = {
     operator: string;
     launchedAt: string;
     levelCap: number;
+    /** 怪物只收到幾等：資料比等級上限舊的那段期間才有（pipeline/build.mjs 的 RELEASE.monsterLevelCap） */
+    monsterLevelCap?: number;
     maxAdvancementOrder: number;
     regions: string[];
     /** 已開放的地區（上游資料的地區名），地圖要在這裡面才收錄 */

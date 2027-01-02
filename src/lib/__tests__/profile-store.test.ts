@@ -156,7 +156,10 @@ describe("所有頁共用同一份角色", () => {
     store.saveProfile({ level: 25, job: 110 });
     expect(store.readProfile()).toEqual({ level: 25, job: 100 });
     store.saveProfile({ level: 999, job: 110 });
-    expect(store.readProfile()).toEqual({ level: 120, job: 110 });
+    expect(store.readProfile()).toEqual({ level: 150, job: 110 });
+    // 薪火（12/17）上限開到 150：121～150 存進去不會被壓回 120
+    store.saveProfile({ level: 130, job: 111 });
+    expect(store.readProfile()).toEqual({ level: 130, job: 111 });
   });
 
   it("角色沒變時每次讀到的是同一份（React 才不會一直重畫），變了才換新的", async () => {

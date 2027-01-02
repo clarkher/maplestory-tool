@@ -18,6 +18,7 @@ export function ExpCard({
   backLine,
   readingLine,
   lastLine,
+  expNote,
 }: {
   per10: string;
   perLevel: string | undefined;
@@ -28,6 +29,8 @@ export function ExpCard({
   backLine: string | null;
   readingLine: string;
   lastLine: string | null;
+  /** 升級經驗還沒對過的等級才有（jobs.ts oldExpTableNote）：寫在兩個大數字下面 */
+  expNote?: string | null;
 }) {
   return (
     <Card>
@@ -35,6 +38,7 @@ export function ExpCard({
         <BigNumber label="10 分鐘經驗" value={per10} note={perLevel} />
         <BigNumber label="升級還要" value={eta} />
       </div>
+      {expNote ? <p className="mt-1.5 text-[12px] ink-faint">{expNote}</p> : null}
       {bars && bars.length ? <Chart bars={bars} /> : null}
       {lowText ? <p className="mt-1.5 text-[13px] font-bold text-[color:var(--gold)]">{lowText}</p> : null}
       {segLine ? <p className="mt-2 text-[13px] ink-soft">{segLine}</p> : null}

@@ -3,15 +3,15 @@
  * 練功測速頁（src/app/plan/speed）畫面上的字跟要送出去的資料：純函式，頁面只管接線。
  */
 import { formatNumber } from "@/lib/format";
-import { jobOption } from "@/lib/jobs";
+import { jobOption, LEVEL_CAP } from "@/lib/jobs";
 import type { MemberExp } from "./party-exp";
 import type { RunPayload } from "./server/rules";
 import type { SpeedParty } from "./settings";
 import { durationMs, startManual, switchMode, type Mode, type Segment, type Step, type Tracker } from "./tracker";
 
-/** 隊伍最多 6 人：自己＋其他 5 人；等級 1～120（跟 settings.ts、伺服器的檢查一樣） */
+/** 隊伍最多 6 人：自己＋其他 5 人；等級 1～等級上限（跟 settings.ts、伺服器的檢查一樣） */
 export const MAX_OTHERS = 5;
-const MAX_LEVEL = 120;
+const MAX_LEVEL = LEVEL_CAP;
 
 /** 經驗占這一級的幾 %：用讀到的經驗 ÷ 經驗表算，不用畫面認的 % 數字（那幾位比較容易認錯）；表裡沒有這級回 null */
 export function levelPercent(exp: number, level: number, toNext: number[]): number | null {
@@ -26,7 +26,7 @@ export function jobName(job: number | null): string | null {
   return jobOption(job)?.name ?? null;
 }
 
-/** 隊友等級欄打的字：1～120 的整數才算，其他（空的、小數、超過）回 null */
+/** 隊友等級欄打的字：1～等級上限的整數才算，其他（空的、小數、超過）回 null */
 export function partyLevel(text: string): number | null {
   const trimmed = text.trim();
   if (!/^\d{1,3}$/.test(trimmed)) return null;
