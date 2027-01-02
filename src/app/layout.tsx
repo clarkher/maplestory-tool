@@ -33,7 +33,7 @@ export const metadata: Metadata = {
     template: TITLE_TEMPLATE,
   },
   description:
-    "選職業、填等級，馬上知道現在去哪練、先解哪些任務、技能點哪個。29 個職業一路排到 Lv.120，還會帶你一步步走過去。台服新楓之谷經典版專用。",
+    "選職業、填等級，馬上知道現在去哪練、先解哪些任務、技能點哪個。29 個職業從 Lv.1 排到 Lv.120（等級上限 Lv.150，121 以上整理中），還會帶你一步步走過去。台服新楓之谷經典版專用。",
   keywords: ["新楓之谷經典版", "楓之谷", "練功地圖", "技能配點", "必解任務", "任務攻略", "轉職", "MapleStory Classic"],
   alternates: { canonical: "/" },
   openGraph: {

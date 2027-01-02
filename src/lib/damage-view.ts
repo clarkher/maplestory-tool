@@ -47,7 +47,7 @@ import { canWear, isMagicJob, kitStats, obtainableBy, statShortfall, weaponTypes
 import { gearPlan, tabsFor } from "./gear-view";
 import { canJobUse } from "./item-view";
 import { LEAF_INT_BONUS, LEAF_SCROLL_BONUS } from "./leaf-bonus";
-import { jobOption, jobTier, LEVEL_CAP, minLevelFor, previousJob, SECOND_JOB_LEVEL, stageJob, THIRD_JOB_LEVEL, tierStartLevel } from "./jobs";
+import { jobOption, jobTier, LEVEL_CAP, minLevelFor, oldExpTableNote, previousJob, SECOND_JOB_LEVEL, stageJob, THIRD_JOB_LEVEL, tierStartLevel } from "./jobs";
 import { BOSS_SPAWN_MAX } from "./now-plan";
 import { jobLineage, planTraining } from "./planner";
 import { addReachedLevels, buildProgress, lastLevelOfJob, mainBuild, spAtLevel } from "./skill-plan";
@@ -263,7 +263,7 @@ export function weaponChoices(gear: GearData, job: number): GearWeapon[] {
   return [...list].sort((a, b) => a.lv - b.lv || a.s.localeCompare(b.s) || a.id - b.id);
 }
 
-/** 等級夾在這個職業的轉職等級到 120 */
+/** 等級夾在這個職業的轉職等級到等級上限 */
 export function clampLevel(job: number, level: number): number {
   return Math.min(LEVEL_CAP, Math.max(minLevelFor(job), Math.round(level) || 1));
 }
@@ -271,7 +271,7 @@ export function clampLevel(job: number, level: number): number {
 const TIER_WORD: Record<number, string> = { 1: "一轉", 2: "二轉", 3: "三轉" };
 
 /**
- * 等級打字（或換職業）時被夾回範圍的說明：比這個職業最低等級低→「三轉最低 70 等，已調成 70」、超過上限→「等級上限 120，已調成 120」；
+ * 等級打字（或換職業）時被夾回範圍的說明：比這個職業最低等級低→「三轉最低 70 等，已調成 70」、超過上限→「等級上限 150，已調成 150」；
  * 合法的回 null（不寫）。換職業時拿「換之前畫面上的等級」來問。
  */
 export function levelNoticeText(job: number, level: number): string | null {
@@ -726,7 +726,9 @@ export function tenMinuteExpText(value: number): string {
 /** 「10 分鐘約 26,250 經驗，Lv.50 升級經驗的 3.7%」；滿等沒有下一級就不寫 %（計算機結果卡、首頁照傷害算的推薦同一句） */
 export function tenMinuteText(value: TenMinute, level: number): string {
   const head = `10 分鐘約 ${tenMinuteExpText(value.exp)} 經驗`;
-  return value.percent === null ? head : `${head}，Lv.${level} 升級經驗的 ${levelPercentText(value.percent)}`;
+  if (value.percent === null) return head;
+  // Lv.120 以上的升級經驗還沒跟改版後的遊戲對過（jobs.ts oldExpTableNote），% 後面照實註明
+  return `${head}，Lv.${level} 升級經驗的 ${levelPercentText(value.percent)}${oldExpTableNote(level) ? "（舊版經驗表）" : ""}`;
 }
 
 /** 占這一級幾 %：10 以上取整、以下一位小數、太小寫「不到 0.1%」 */

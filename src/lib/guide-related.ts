@@ -8,6 +8,7 @@
 import type { ArticleEntry } from "./article-entry";
 import { cardExcerpt, type GuideCard } from "./guide-catalog";
 import { HALLOWEEN } from "./halloween";
+import { LEVEL_CAP } from "./jobs";
 
 /** 文末相關卡固定幾張（測試也照這個擋） */
 export const RELATED_MIN = 3;
@@ -17,47 +18,47 @@ export type RelatedRule = { from: number; to: number; rank: number; until?: stri
 
 export const RELATED_RULES: Record<string, RelatedRule> = {
   // 活動：期間內排最前面
-  "/guides/maple-leaf-shop": { from: 10, to: 120, rank: 0, until: "2026-12-17T00:00:00+08:00" },
+  "/guides/maple-leaf-shop": { from: 10, to: LEVEL_CAP, rank: 0, until: "2026-12-17T00:00:00+08:00" },
   // v2.18（#329）的新文章；還沒合進來時這行不作用（pickRelated 只挑攻略專區找得到的頁）
   "/guides/maple-leaf-weapon-jobs": { from: 30, to: 70, rank: 0, until: "2026-12-17T00:00:00+08:00" },
-  "/event/halloween": { from: 10, to: 120, rank: 0, until: HALLOWEEN.ends },
+  "/event/halloween": { from: 10, to: LEVEL_CAP, rank: 0, until: HALLOWEEN.ends },
   // v2.38 11/19 更新整理：活動（皇家美容院、閃亮彗星）到 12/3，之後照一般文排
-  "/guides/update-1119": { from: 10, to: 120, rank: 0, until: "2026-12-03T14:00:00+08:00" },
+  "/guides/update-1119": { from: 10, to: LEVEL_CAP, rank: 0, until: "2026-12-03T14:00:00+08:00" },
   // v2.77 11/26 更新整理：補償最晚 12/31、轉蛋券到 12/17 維護前
-  "/guides/update-1126": { from: 10, to: 120, rank: 0, until: "2026-12-17T08:00:00+08:00" },
+  "/guides/update-1126": { from: 10, to: LEVEL_CAP, rank: 0, until: "2026-12-17T08:00:00+08:00" },
   // v2.96 12/3 更新整理：皇家美容院到 12/16、閃亮彗星到 12/17 維護前
-  "/guides/update-1203": { from: 10, to: 120, rank: 0, until: "2026-12-17T08:00:00+08:00" },
+  "/guides/update-1203": { from: 10, to: LEVEL_CAP, rank: 0, until: "2026-12-17T08:00:00+08:00" },
   // v3.00 薪火改版預告：12/17 上線後由開機整理接手，留到 1/28
-  "/guides/xinhuo-1217": { from: 10, to: 120, rank: 0, until: "2027-01-29T00:00:00+08:00" },
+  "/guides/xinhuo-1217": { from: 10, to: LEVEL_CAP, rank: 0, until: "2027-01-29T00:00:00+08:00" },
   // v3.05 幸福村聖誕活動：12/17 維護後～12/30 23:59，要 10 等以上完成一轉
-  "/guides/christmas-1217": { from: 10, to: 120, rank: 0, until: "2026-12-31T00:00:00+08:00" },
+  "/guides/christmas-1217": { from: 10, to: LEVEL_CAP, rank: 0, until: "2026-12-31T00:00:00+08:00" },
   // 羊年活動牧羊場的迎新年：1/1～1/7 23:59，10 等以上
-  "/guides/sheep-2027": { from: 10, to: 120, rank: 0, until: "2027-01-08T00:00:00+08:00" },
+  "/guides/sheep-2027": { from: 10, to: LEVEL_CAP, rank: 0, until: "2027-01-08T00:00:00+08:00" },
   // 1/7 改版：侵蝕地帶調查到 1/27、無盡之旅通行證到 2/17
   "/guides/erosion-zone": { from: 25, to: 150, rank: 0, until: "2027-01-28T00:00:00+08:00" },
   "/guides/endless-journey-pass": { from: 10, to: 150, rank: 0, until: "2027-02-18T00:00:00+08:00" },
   // v3.13 特級經驗值桑那（試營運到 2027/2/17 23:59，30 等以上二轉）＋查理中士換經驗比較
-  "/guides/exp-sauna-1217": { from: 30, to: 120, rank: 0, until: "2027-02-18T00:00:00+08:00" },
+  "/guides/exp-sauna-1217": { from: 30, to: LEVEL_CAP, rank: 0, until: "2027-02-18T00:00:00+08:00" },
   // v2.46 11/21 發佈會：時間表、各新內容（排程到 1/28，開放後補內容；活動到期就照一般文排）
-  "/guides/classic-roadmap-1121": { from: 10, to: 120, rank: 0, until: "2027-01-29T00:00:00+08:00" },
-  "/guides/teri-gift-2026": { from: 10, to: 120, rank: 0, until: "2027-02-18T00:00:00+08:00" },
-  "/guides/mobile-beta": { from: 1, to: 120, rank: 1 },
-  "/guides/zakum-1217": { from: 50, to: 120, rank: 1 },
+  "/guides/classic-roadmap-1121": { from: 10, to: LEVEL_CAP, rank: 0, until: "2027-01-29T00:00:00+08:00" },
+  "/guides/teri-gift-2026": { from: 10, to: LEVEL_CAP, rank: 0, until: "2027-02-18T00:00:00+08:00" },
+  "/guides/mobile-beta": { from: 1, to: LEVEL_CAP, rank: 1 },
+  "/guides/zakum-1217": { from: 50, to: LEVEL_CAP, rank: 1 },
   "/guides/dim-tunnel-pq": { from: 80, to: 105, rank: 1 },
   // 轉職、新手：照等級最該看的
   "/guide": { from: 1, to: 30, rank: 1 },
   "/guides/third-job": { from: 31, to: 90, rank: 1 },
   "/guide#pq-moon": { from: 10, to: 21, rank: 2 },
   "/guide#pq-kerning": { from: 21, to: 30, rank: 2 },
-  "/guides/adventurer-ring": { from: 30, to: 120, rank: 2 },
+  "/guides/adventurer-ring": { from: 30, to: LEVEL_CAP, rank: 2 },
   // 誰都用得到
-  "/guides/medals": { from: 8, to: 120, rank: 3 },
-  "/guides/love-symbols": { from: 50, to: 120, rank: 4 },
+  "/guides/medals": { from: 8, to: LEVEL_CAP, rank: 3 },
+  "/guides/love-symbols": { from: 50, to: LEVEL_CAP, rank: 4 },
   // v2.28 系列任務、地區懶人包、職業配點：照接得到的等級
   "/guides/quest-line-3053": { from: 30, to: 45, rank: 3 },
   "/guides/quest-line-2010": { from: 25, to: 50, rank: 3 },
   "/guides/quests-victoria": { from: 8, to: 70, rank: 2 },
-  "/guides/skill-build-spearman": { from: 10, to: 120, rank: 4 },
+  "/guides/skill-build-spearman": { from: 10, to: LEVEL_CAP, rank: 4 },
   // v2.30 第二輪系列任務（接取等級最低～最高再往後 15 等；楓之島沒寫等級的算 1～10）＋另兩區懶人包
   "/guides/quest-line-1037": { from: 1, to: 10, rank: 3 },
   "/guides/quest-line-1009": { from: 1, to: 10, rank: 3 },
@@ -83,18 +84,18 @@ export const RELATED_RULES: Record<string, RelatedRule> = {
   "/guides/quests-maple-island": { from: 1, to: 10, rank: 2 },
   "/guides/quests-el-nath": { from: 30, to: 100, rank: 2 },
   // v2.30 第三輪配點
-  "/guides/skill-build-berserker": { from: 10, to: 120, rank: 4 },
-  "/guides/skill-build-page": { from: 10, to: 120, rank: 4 },
-  "/guides/skill-build-fire-poison-wizard": { from: 8, to: 120, rank: 4 },
-  "/guides/skill-build-ice-lightning-wizard": { from: 8, to: 120, rank: 4 },
-  "/guides/skill-build-priest": { from: 8, to: 120, rank: 4 },
-  "/guides/skill-build-hunter": { from: 10, to: 120, rank: 4 },
-  "/guides/skill-build-crossbowman": { from: 10, to: 120, rank: 4 },
-  "/guides/skill-build-assassin": { from: 10, to: 120, rank: 4 },
-  "/guides/skill-build-bandit": { from: 10, to: 120, rank: 4 },
-  "/guides/skill-build-brawler": { from: 10, to: 120, rank: 4 },
-  "/guides/skill-build-gunslinger": { from: 10, to: 120, rank: 4 },
-  "/updates": { from: 1, to: 120, rank: 5 },
+  "/guides/skill-build-berserker": { from: 10, to: LEVEL_CAP, rank: 4 },
+  "/guides/skill-build-page": { from: 10, to: LEVEL_CAP, rank: 4 },
+  "/guides/skill-build-fire-poison-wizard": { from: 8, to: LEVEL_CAP, rank: 4 },
+  "/guides/skill-build-ice-lightning-wizard": { from: 8, to: LEVEL_CAP, rank: 4 },
+  "/guides/skill-build-priest": { from: 8, to: LEVEL_CAP, rank: 4 },
+  "/guides/skill-build-hunter": { from: 10, to: LEVEL_CAP, rank: 4 },
+  "/guides/skill-build-crossbowman": { from: 10, to: LEVEL_CAP, rank: 4 },
+  "/guides/skill-build-assassin": { from: 10, to: LEVEL_CAP, rank: 4 },
+  "/guides/skill-build-bandit": { from: 10, to: LEVEL_CAP, rank: 4 },
+  "/guides/skill-build-brawler": { from: 10, to: LEVEL_CAP, rank: 4 },
+  "/guides/skill-build-gunslinger": { from: 10, to: LEVEL_CAP, rank: 4 },
+  "/updates": { from: 1, to: LEVEL_CAP, rank: 5 },
 };
 
 /* ------------------------------------------------------------------ 等級條 */

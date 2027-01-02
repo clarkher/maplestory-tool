@@ -67,8 +67,8 @@ describe("組隊設定的驗證（逐欄位）", () => {
     }
   });
 
-  it("others 只留 1～120 的整數：字串、0、121、1.5、負數、NaN 都丟掉", () => {
-    expect(partyOf({ on: true, others: [60, "70", 0, 121, 1.5, -3, null, 1, 120, true], hitter: 0 }).others).toEqual([60, 1, 120]);
+  it("others 只留 1～150（等級上限）的整數：字串、0、151、1.5、負數、NaN 都丟掉", () => {
+    expect(partyOf({ on: true, others: [60, "70", 0, 151, 1.5, -3, null, 1, 150, true], hitter: 0 }).others).toEqual([60, 1, 150]);
     expect(partyOf({ on: true, others: [Number.MAX_SAFE_INTEGER, 50], hitter: 0 }).others).toEqual([50]);
   });
 

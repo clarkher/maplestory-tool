@@ -4,6 +4,7 @@
 import { useId, useState } from "react";
 import { MapPicker } from "@/components/MapPicker";
 import { formatNumber } from "@/lib/format";
+import { oldExpTableNote } from "@/lib/jobs";
 import type { MapRecord } from "@/lib/types";
 import { etaText } from "@/lib/speed/format";
 import { autoMinutes, expFromPercent, manualResult, parseManualRow, parseMinutes, rowsError, type ManualState, type ManualText } from "@/lib/speed/manual";
@@ -133,6 +134,7 @@ export function ManualCard({
             <p className="mt-1 text-[13px] ink-soft">
               {minutes.ok ? `${minutes.minutes} 分鐘拿到 ${formatNumber(result.gained)}。` : ""}自己填的不進排行，選了地圖可以記進「跟我之前比」。
             </p>
+            {oldExpTableNote(Number(state.now.level)) ? <p className="mt-1 text-[12px] ink-faint">{oldExpTableNote(Number(state.now.level))}</p> : null}
             <div className="mt-2 flex flex-wrap items-end gap-2">
               <div className="min-w-[220px] flex-1">
                 <MapPicker label="在哪張圖" value={mapId} maps={maps} onSelect={id => { setMapId(id); setSaved(null); }} />

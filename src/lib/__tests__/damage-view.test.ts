@@ -189,9 +189,13 @@ describe("一組的預設", () => {
     const third = defaultGroup(data, 411, 80, null);
     expect(Object.values(regroup(data, 411, third, { level: 70 }).stats).reduce((a, b) => a + b, 0)).toBe(375);
   });
-  it("等級夾在職業的轉職等級到 120", () => {
+  it("等級夾在職業的轉職等級到等級上限（薪火 12/17 起 150）", () => {
     expect(clampLevel(411, 50)).toBe(70);
-    expect(clampLevel(410, 200)).toBe(120);
+    expect(clampLevel(410, 200)).toBe(150);
+    // 121～150 不再被壓回 120
+    expect(clampLevel(411, 130)).toBe(130);
+    expect(levelNoticeText(411, 140)).toBeNull();
+    expect(levelNoticeText(411, 151)).toBe("等級上限 150，已調成 150");
   });
 });
 
@@ -964,8 +968,9 @@ describe("10 分鐘經驗、占這一級的 %（v0.89 使用者：每秒經驗�
     expect(result.exp).toBeCloseTo(26400);
     expect(result.percent).toBeCloseTo((26400 / toNext[50]) * 100);
   });
-  it("滿等（120）沒有下一級：% 是 null", () => {
-    expect(tenMinute(44, 120, toNext).percent).toBeNull();
+  it("滿等（等級上限 150）沒有下一級：% 是 null；120 等在薪火改版後還有下一級", () => {
+    expect(tenMinute(44, PROFILE_LEVEL_CAP, toNext).percent).toBeNull();
+    expect(tenMinute(44, 120, toNext).percent).toBeCloseTo(((44 * 600) / toNext[120]) * 100);
   });
   it("computeGroup 帶出 10 分鐘經驗跟 %，照兩組共用的等級算", () => {
     const state = defaultState(data, 410, 50, null);

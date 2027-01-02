@@ -82,8 +82,32 @@ export function baseJob(job: number): number {
   return job > 0 ? Math.floor(job / 100) * 100 : 0;
 }
 
-/** 台服經典版 V002 的等級上限（2026-10-15 起）。開放新內容時要一起改這裡與 pipeline/build.mjs 的 RELEASE（含 mapRegions）。 */
-export const LEVEL_CAP = 120;
+/**
+ * 台服經典版的等級上限：2026-12-17「薪火」改版起 Lv.150（官方 12/10 說明頁「角色等級上限提升至 150 級」；V002 是 120）。
+ * 開放新內容時要一起改這裡與 pipeline/build.mjs 的 RELEASE（含 mapRegions）。
+ */
+export const LEVEL_CAP = 150;
+
+/**
+ * 站上的練功攻略、技能點法、配裝整理到幾等。薪火把上限拉到 150，但四轉沒開（三轉延續），
+ * 玩家攻略（data/guides/*.json 的練功段、點法）還只寫到 120：這個等級以上的頁面要照實說「還在整理」，不拿 120 以前的東西硬湊。
+ * 攻略補到更高等級時改這個數字。
+ */
+export const PLANNED_LEVEL = 120;
+
+/**
+ * Lv.120 以上的升級經驗（data/guides/quests-exp.json 的 Lv.120～149）是舊版經驗表的數字：楓錄經驗值表跟 Artale 公式一致，
+ * 但官方沒公布薪火後的經驗表、也還沒人拿改版後的遊戲逐級對過。用到這幾級升級經驗的畫面（升級還要多久、占這一級幾 %）附這句；
+ * 其他等級回 null。對過之後把這個函式改成一律回 null。
+ */
+export function oldExpTableNote(level: number): string | null {
+  return level >= PLANNED_LEVEL ? `Lv.${PLANNED_LEVEL} 以上的升級經驗用的是舊版經驗表，還沒跟改版後的遊戲對過。` : null;
+}
+
+/** 這個等級是不是超過站上整理到的範圍（Lv.121～上限） */
+export function beyondPlanned(level: number): boolean {
+  return level > PLANNED_LEVEL;
+}
 
 export type JobTier = 0 | 1 | 2 | 3;
 

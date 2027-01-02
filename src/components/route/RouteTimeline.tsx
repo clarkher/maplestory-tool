@@ -11,7 +11,7 @@ import { isMagicJob, type GearData } from "@/lib/gear";
 import { bandGear, craftMaterialsText, offenseText, sourceText, type SourcePick } from "@/lib/gear-view";
 import { LEVEL_CAP } from "@/lib/profile";
 import { COMMON_ROUTE } from "@/lib/guide-data";
-import { SECOND_JOB_LEVEL, THIRD_JOB_LEVEL, jobTier } from "@/lib/jobs";
+import { PLANNED_LEVEL, SECOND_JOB_LEVEL, THIRD_JOB_LEVEL, jobTier } from "@/lib/jobs";
 import { bandQuests, ceilingText, laterMaterials, nowQuests, partsText, type BandQuest, type MainPick } from "@/lib/now-plan";
 import { type Band, isIslandBand, onIsland, recFromPlayers, spawnIndex } from "@/lib/route-planner";
 import { earlierJobLevels, mainBuild, spAtLevel, stepText, stepsBetween } from "@/lib/skill-plan";
@@ -19,7 +19,7 @@ import { timelinePlans, type BandPlan, type TrainRow } from "@/lib/timeline";
 import type { GuideCommon, GuideJob, MapRecord, Monster, Quest, TrainingRow } from "@/lib/types";
 import { useVisitState } from "@/lib/visit-state";
 import type { GuideStatus } from "./RouteHome";
-import { SourceLinks, SourceTag, Sprite, levelText } from "./bits";
+import { BeyondPlannedNote, SourceLinks, SourceTag, Sprite, levelText } from "./bits";
 import { QuestLine } from "./QuestLine";
 
 type Context = {
@@ -44,7 +44,7 @@ type Context = {
   canGo: (map: number, level: number) => boolean;
 };
 
-/** 升級路線：1→120 一條路，你在哪一段就展開哪一段，其他段點開看。 */
+/** 升級路線：1→等級上限一條路，你在哪一段就展開哪一段，其他段點開看。 */
 export function RouteTimeline(context: Context) {
   const { bands, level, job, guides, monsterIndex, maps, training, common, pick, canGo } = context;
   const spawns = useMemo(() => spawnIndex(context.monsters), [context.monsters]);
@@ -98,7 +98,7 @@ function BandItem({
   // 你在的那段一開始就展開，其他段點開看
   const [open, setOpen] = useVisitState(memoryKey, state === "current");
   const onToggle = () => setOpen(value => !value);
-  // 之前最後一段固定到 100，這裡硬寫死「–100」；100～120 那段的 to 是 120，照 band 本身的值顯示才對
+  // 之前最後一段固定到 100，這裡硬寫死「–100」；照 band 本身的值顯示才對（100–120、120–150）
   const range = `Lv.${band.from}–${band.to}`;
 
   return (
@@ -198,6 +198,9 @@ function BandDetail({ plan, next, context, active, memoryKey }: { plan: BandPlan
         </p>
       ) : null}
 
+      {/* 120 以上那段：玩家攻略只寫到 120，先把「還在整理」講在最上面 */}
+      {band.from >= PLANNED_LEVEL ? <BeyondPlannedNote kind="band" /> : null}
+
       <Block label="練功">
         {/* 這段完全沒有玩家攻略時，說明放最上面（下面第一列就是主推卡那張遊戲資料的圖）；
             攻略圖被職業規則擋掉時，說明放在被擋的那幾列下面（「見上」） */}
@@ -221,7 +224,7 @@ function BandDetail({ plan, next, context, active, memoryKey }: { plan: BandPlan
               </ul>
             ) : null}
             {/* 段落比所有開放的練功圖高 10 級以上（100–120 段）：照主推卡的寫法說目前最高到幾等 */}
-            {plan.ceiling ? <p className="rounded-lg bg-[color:var(--gold-wash)] px-2.5 py-1.5 text-[12px]">{ceilingText(plan.ceiling)}</p> : null}
+            {plan.ceiling ? <p className="rounded-lg bg-[color:var(--gold-wash)] px-2.5 py-1.5 text-[12px]">{ceilingText(plan.ceiling, band.from >= PLANNED_LEVEL)}</p> : null}
             <div className="flex justify-end">
               <SourceTag kind="data" />
             </div>
@@ -442,7 +445,7 @@ function BandGearBlock({ job, band, maps }: { job: number; band: Band; maps: Rec
       cancelled = true;
     };
   }, []);
-  // 一段是 from 到 to 前一級（下一段從 to 開始）；最後一段（100–120）含上限那一級
+  // 一段是 from 到 to 前一級（下一段從 to 開始）；最後一段（120–150）含上限那一級
   const last = band.to >= LEVEL_CAP ? band.to : band.to - 1;
   const plan = useMemo(() => (gear ? bandGear(gear, job, band.from, last, tab) : null), [gear, job, band.from, last, tab]);
   if (!plan || (!plan.weapons.length && !plan.families.length)) return null;
