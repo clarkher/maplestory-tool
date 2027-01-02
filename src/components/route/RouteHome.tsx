@@ -307,7 +307,8 @@ export function RouteHome({ articles = [], events = [], builtAt = 0 }: { article
  * 首頁的入口清單（v1.97 照候選圖 A-home：一張卡多列、列之間 1px 線、右邊箭頭）。
  * 最上面是現在進行中的活動攻略（v3.40：讀攻略文的活動起訖，最多 2 個、快結束的排前面，沒有進行中的就不出現；
  * v1.19～v3.39 這個位置只有萬聖節，寫死在程式裡，活動換了就沒入口）。手機導覽列放不下活動，從這裡進。
- * 未來視導覽列之外首頁也放一張（v1.68 使用者選 A）、公會徽章本來是輪播下面那行字。名字變怪物（v2.44）接在公會徽章後面。
+ * 未來視導覽列之外首頁也放一張（v1.68 使用者選 A）、公會徽章本來是輪播下面那行字。
+ * 名字變怪物 v2.44 原本也列在這裡，v2.53 輪播切了一格推它之後同一頁出現兩次，v3.45 這裡的拿掉，入口只留輪播那一格。
  * 活動那幾列第一格照建置時間畫（跟伺服器畫的一樣），進來後才照現在的時間換：只有兩次部署中間剛好有活動開始或結束，列數才會變。
  * 存過角色的人硬重新整理時，上面的大標收起來、讀取區塊換成角色列，會把清單往上推（首頁跳一下）：還沒讀到本機角色（pending）時
  * 先藏著（只等讀本機角色，不等路線），第一次來的人第一眼照樣看得到；藏著的元素不算位移。
@@ -318,7 +319,6 @@ function HomeLinks({ pending, events, builtAt }: { pending: boolean; events: rea
     ...ongoingEvents(events, now).map(event => ({ href: event.href, title: event.name, hint: `${eventLabel(event, now)} · ${event.hint}` })),
     { href: "/future", title: "未來視", hint: "下一版大概何時開、現在該先囤什麼" },
     { href: "/plan/guild", title: "做公會徽章", hint: "拼圖案、配顏色，下載照遊戲位置", guild: true },
-    { href: "/plan/rename", title: "名字變怪物", hint: "簽個名看你是哪隻怪" },
   ];
   return (
     <nav aria-label="其他入口" className={`divide-y divide-[color:var(--paper-edge)] overflow-hidden rounded-[var(--radius-card)] glass${pending ? " [[data-profile=saved]_&]:invisible" : ""}`}>

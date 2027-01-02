@@ -6,7 +6,7 @@ import { ArticleList } from "@/components/ArticleList";
 import { ShortsRow } from "@/components/VideoLists";
 import type { ArticleEntry } from "@/lib/article-entry";
 import { GUIDE_CATEGORIES, GUIDE_TAG_FILTERS, cardDate, cardExcerpt, filterCards, hubOrder, pageCount, type GuideCard, type GuideCategory } from "@/lib/guide-catalog";
-import { eventLabel } from "@/lib/guide-events";
+import { eventPeriod, eventStatus } from "@/lib/guide-events";
 import { useNowAfterMount } from "@/lib/use-now";
 
 /**
@@ -14,7 +14,8 @@ import { useNowAfterMount } from "@/lib/use-now";
  * 卡片來源是 staticGuideCards()（職業攻略文＋src/content/guides 一般文＋站上攻略頁），以後加新類型不用改這裡。
  * 最下面照舊放「依職業看」（v1.86 那份職業×等級清單），頁頂一行跳過去。
  * 「全部」時卡片牆新手先看的排前面（browseOrder），篩選後照日期新到舊。
- * v3.40：進行中的活動排最前（大圖＋接在後面），卡片上寫「到幾號」；時間看來的人的，活動開始、結束畫面自己換（hubOrder、eventLabel）。
+ * v3.40：進行中的活動排最前（大圖＋接在後面），時間看來的人的，活動開始、結束畫面自己換（hubOrder）。
+ * v3.45：活動卡那行寫狀態＋活動期間（進行中 1/1～1/7、已結束 12/17～12/30），不寫文章日期；其他卡照舊寫文章日期。
  */
 // 手機好點：分類 36px 高、標籤 32px 高
 // v1.89：選中跟全站選項一樣是橘框＋橘色淡底＋橘字
@@ -31,10 +32,10 @@ function Meta({ card, now }: { card: GuideCard; now: number }) {
       <span className="font-bold text-[color:var(--maple)]">{card.category}</span>
       {card.event ? (
         <span className="font-bold text-[color:var(--maple)]">
-          {eventLabel(card.event, now)}
+          {eventStatus(card.event, now)}
         </span>
       ) : null}
-      <span>{cardDate(card.date)}</span>
+      <span>{card.event ? eventPeriod(card.event) : cardDate(card.date)}</span>
     </span>
   );
 }

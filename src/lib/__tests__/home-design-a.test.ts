@@ -32,9 +32,13 @@ describe("首頁輪播、入口清單（v1.97）", () => {
     expect(list).toContain("[[data-profile=saved]_&]:invisible");
   });
 
-  it("名字變怪物（v2.44）也在清單卡裡，副標照抄", () => {
+  it("名字變怪物只留上面輪播那一格（v3.45）：清單卡不再列第二次，同一頁不會看到兩個一樣的入口", () => {
     const list = home.match(/function HomeLinks[\s\S]*?\r?\n}\r?\n/)?.[0] ?? "";
-    expect(list).toContain('href: "/plan/rename", title: "名字變怪物", hint: "簽個名看你是哪隻怪"');
+    expect(list).not.toContain("/plan/rename");
+    expect(list).not.toContain("名字變怪物");
+    // 入口還在：輪播那一格三種狀態（第一次來、存過角色、讀取中）都會畫
+    expect(showcase).toContain('href="/plan/rename"');
+    expect(home.match(/<AvatarShowcase/g)?.length).toBe(3);
   });
 
   it("輪播切一格推名字變怪物（v2.53，使用者選 A）：右邊一格、手機在下面一條，點了記 GA", () => {
