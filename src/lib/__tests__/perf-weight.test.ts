@@ -22,7 +22,7 @@ import { visibleEpisodes } from "@/lib/videos";
 import sharp from "sharp";
 import { boxShrink } from "../../../scripts/box-shrink.mjs";
 import { CARD_WIDTHS, expectedThumbs, heroSlugs } from "../../../scripts/guide-card-thumbs.mjs";
-import { EMBLEM_SIZE, readIco } from "../../../scripts/brand-icons.mjs";
+import { EMBLEM_FULL, EMBLEM_SIZE, readIco } from "../../../scripts/brand-icons.mjs";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/guides" }));
 
@@ -66,8 +66,44 @@ describe("導覽列楓葉（v3.37）", () => {
     expect(source).toContain("src={brand.emblem}");
     expect(source).toMatch(/width=\{30\}\s+height=\{30\}/);
     expect(source).toContain('className="size-[30px] shrink-0"');
-    // 原檔留著：角色列沒選職業時的頭像、影片片頭、驗收腳本還在用
+    // 原檔留著：影片片頭、驗收腳本還在用
     expect(fs.existsSync(path.join(PUBLIC, "brand-emblem.png"))).toBe(true);
+  });
+
+  // v3.37 只換了導覽列，首頁角色列「還沒選職業」的頭像還在載原檔：第一次來的人首頁兩張都抓（125KB＋17KB），比改之前還多 17KB
+  it("v3.46 站上沒有任何頁面再載 256×256 的原檔（125KB）", () => {
+    const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) return entry.name === "__tests__" ? [] : walk(file);
+      return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [file] : [];
+    });
+    const users = walk(path.join(process.cwd(), "src")).filter(file => fs.readFileSync(file, "utf8").includes("brand-emblem.png"));
+    expect(users.map(file => path.relative(process.cwd(), file))).toEqual([]);
+  });
+
+  it("v3.46 首頁角色列沒選職業的頭像（60×60）：1、2 倍螢幕用導覽列那張 128，3 倍螢幕用 256 的 webp；選了職業照舊畫職業頭像", () => {
+    const source = fs.readFileSync(path.join(process.cwd(), "src", "components", "route", "CharacterBar.tsx"), "utf8");
+    expect(source).toContain("srcSet={`${brand.emblem} 128w, ${brand.emblemFull} 256w`}");
+    expect(source).toContain('sizes="60px"');
+    expect(source).toContain("<Image src={avatar}");
+    // 兩種頭像大小、樣式一樣，換來換去版面不動
+    expect(source.match(/className="size-\[60px\] shrink-0 rounded-full drop-shadow-sm"/g)).toHaveLength(2);
+  });
+
+  it("v3.46 256 的 webp 就是原檔重存（畫到畫面上每個像素最多差 4/255），60KB 內，?v 是內容雜湊", async () => {
+    const [file, version] = brand.emblemFull.split("?v=");
+    expect(file).toBe(`/assets/brand/emblem-${EMBLEM_FULL}.webp`);
+    expect(version, `${file} 換過了：跑 node scripts/brand-icons.mjs`).toBe(sha(path.join(PUBLIC, file)));
+    expect(fs.statSync(path.join(PUBLIC, file)).size).toBeLessThan(60 * 1024);
+    const want = await sharp(path.join(PUBLIC, "brand-emblem.png")).ensureAlpha().raw().toBuffer();
+    const have = await sharp(path.join(PUBLIC, file)).ensureAlpha().raw().toBuffer();
+    expect(have.length).toBe(want.length);
+    let worst = 0;
+    for (let i = 0; i < want.length; i += 4) {
+      worst = Math.max(worst, Math.abs(want[i + 3] - have[i + 3]));
+      for (const c of [0, 1, 2]) worst = Math.max(worst, Math.abs(want[i + c] * want[i + 3] - have[i + c] * have[i + 3]) / 255);
+    }
+    expect(worst).toBeLessThanOrEqual(4);
   });
 
   it("分頁圖示：favicon.ico 還是 48／96／144 三張（Google 要 48 的倍數），整個檔 30KB 內；icon.png、apple-icon.png 各 30KB 內", () => {
