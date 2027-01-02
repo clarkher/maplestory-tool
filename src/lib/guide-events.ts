@@ -1,5 +1,5 @@
 /**
- * 活動的起訖（v3.40）：攻略卡上那行「到幾號／已結束」、首頁的活動列、/guides 的排序、萬聖節頁的結束提示都讀這一份，
+ * 活動的起訖（v3.40）：攻略卡上那行「進行中／已結束＋活動期間」、首頁的活動列、/guides 的排序、萬聖節頁的結束提示都讀這一份，
  * 時間到了自己換，不用再手動改字。
  * 資料寫在兩個地方：一般攻略文 .md 設定區的 eventStart／eventEnd／eventName／eventHint（guide-markdown.ts 讀），
  * 站上攻略頁（萬聖節）寫在 guide-pages.ts 的 event。日期一律照攻略內文或官方公告，查不到就不寫。
@@ -45,7 +45,7 @@ export const eventOn = (event: Pick<GuideEvent, "start" | "end">, now: number) =
 /** 1/7（不補零） */
 export const monthDay = (date: string) => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
 
-/** 卡片、首頁活動列上那行字。結束後卡片不拿掉（頁面是建置時產的，拿掉會讓下面的東西往上跳），只換字 */
+/** 首頁活動列、萬聖節頁上那行字（攻略卡 v3.45 起改用 eventStatus＋eventPeriod）。結束後卡片不拿掉（頁面是建置時產的，拿掉會讓下面的東西往上跳），只換字 */
 export function eventLabel(event: Pick<GuideEvent, "start" | "end">, now: number): string {
   const phase = eventPhase(event, now);
   if (phase === "upcoming") return `${monthDay(event.start as string)} 開始`;
@@ -53,6 +53,24 @@ export function eventLabel(event: Pick<GuideEvent, "start" | "end">, now: number
   if (phase === "on") return `到 ${monthDay(event.end)}`;
   return "活動已結束，攻略留著參考";
 }
+
+/**
+ * 攻略卡上的狀態（v3.45）：卡片旁邊另外寫活動期間（eventPeriod），這裡只講現在是哪個階段，兩個字就夠。
+ * 首頁活動列沒有地方寫期間，照舊用 eventLabel（到幾號）。
+ */
+export function eventStatus(event: Pick<GuideEvent, "start" | "end">, now: number): string {
+  const phase = eventPhase(event, now);
+  if (phase === "upcoming") return "還沒開始";
+  if (phase === "lastDay") return "今天最後一天";
+  return phase === "on" ? "進行中" : "已結束";
+}
+
+/**
+ * 活動期間：12/17～12/30（不補零、不寫年，跨年的 11/21～2/17 照寫）；沒寫開始日只寫「到 11/11」。
+ * 攻略卡上取代文章日期：活動文結束後還會補內容，卡片掛著更新日（幸福村聖誕 12/30 結束、卡片寫 01/01）看起來像還在辦。
+ */
+export const eventPeriod = (event: Pick<GuideEvent, "start" | "end">) =>
+  event.start ? `${monthDay(event.start)}～${monthDay(event.end)}` : `到 ${monthDay(event.end)}`;
 
 /** 首頁活動列、萬聖節頁「現在進行中的活動」的一列 */
 export type EventLink = { href: string; name: string; hint: string; start?: string; end: string };

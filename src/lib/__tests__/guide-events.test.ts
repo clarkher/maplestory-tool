@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { hubOrder, sortCards, type GuideCard } from "@/lib/guide-catalog";
-import { eventEndsAt, eventLabel, eventLinks, eventOn, eventPhase, ongoingEvents, taipeiDate, type EventLink } from "@/lib/guide-events";
+import { eventEndsAt, eventLabel, eventLinks, eventOn, eventPeriod, eventPhase, eventStatus, ongoingEvents, taipeiDate, type EventLink } from "@/lib/guide-events";
 import { parseGuide } from "@/lib/guide-markdown";
 import { RELATED_RULES } from "@/lib/guide-related";
 import { staticEventLinks, staticGuideCards, staticGuideDocs } from "@/lib/static-data";
@@ -48,6 +48,21 @@ describe("活動狀態照時間換", () => {
     expect(eventPhase({ end: "2027-02-17" }, at("2020-01-01T00:00:00+08:00"))).toBe("on");
     expect(taipeiDate(at("2026-11-11T23:59:59+08:00"))).toBe("2026-11-11");
     expect(taipeiDate(at("2026-11-11T16:00:00Z"))).toBe("2026-11-12");
+  });
+});
+
+describe("攻略卡上那行：狀態＋活動期間（v3.45）", () => {
+  it("狀態四種：還沒開始、進行中、今天最後一天、已結束", () => {
+    expect(eventStatus(sheep, at("2026-12-31T23:59:59+08:00"))).toBe("還沒開始");
+    expect(eventStatus(sheep, at("2027-01-01T00:00:00+08:00"))).toBe("進行中");
+    expect(eventStatus(sheep, at("2027-01-07T12:00:00+08:00"))).toBe("今天最後一天");
+    expect(eventStatus(sheep, at("2027-01-08T00:00:00+08:00"))).toBe("已結束");
+  });
+
+  it("期間寫開始～結束，不補零、跨年照寫；沒寫開始日只寫到幾號", () => {
+    expect(eventPeriod(sheep)).toBe("1/1～1/7");
+    expect(eventPeriod({ start: "2026-11-21", end: "2027-02-17" })).toBe("11/21～2/17");
+    expect(eventPeriod({ end: "2026-11-11" })).toBe("到 11/11");
   });
 });
 
@@ -149,6 +164,13 @@ describe("站上現有的活動文", () => {
     // 楓葉商會：打幣到 12/9、換東西到 12/16 23:59（活動算到能換的最後一天）
     expect(eventOf("maple-leaf-shop")).toEqual({ start: "2026-11-19", end: "2026-12-16" });
     expect(eventOf("maple-leaf-weapon-jobs")).toEqual({ start: "2026-11-19", end: "2026-12-16" });
+  });
+
+  it("幸福村聖誕（12/17～12/30）：文章 1/1 更新過，1/2 卡片要寫已結束跟活動期間，不是 01/01", () => {
+    const christmas = eventOf("christmas-1217")!;
+    const now = at("2027-01-02T12:00:00+08:00");
+    expect(docs.find(doc => doc.slug === "christmas-1217")?.updated).toBe("2027-01-01");
+    expect(`${eventStatus(christmas, now)} ${eventPeriod(christmas)}`).toBe("已結束 12/17～12/30");
   });
 
   it("分類是「活動」的攻略文都寫了活動日期", () => {

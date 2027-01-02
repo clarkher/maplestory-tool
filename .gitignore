@@ -28,3 +28,7 @@ chrome-profile*/
 # wrangler dev 的本機秘密（贊助沙盒金鑰）
 .dev.vars*
 .cf-og/
+
+# Next 16.5 起 `next dev` 會自己在專案根目錄寫一份 AGENTS.md（給 AI 工具看的 Next 注意事項），每台機器開發時都會重新產生。
+# 不進版控：這個 repo 給 AI 的規則寫在 CLAUDE.md／README，別讓它跟著 `git add -A` 混進不相干的 PR（v3.45 就混進過一次）。
+AGENTS.md

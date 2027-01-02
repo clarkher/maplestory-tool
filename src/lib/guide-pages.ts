@@ -15,8 +15,8 @@ export const GUIDE_PAGES: GuideCard[] = [
     category: "活動",
     tags: ["活動", "萬聖節"],
     date: HALLOWEEN.chapters[2].opens.slice(0, 10),
-    // 最後一天＝結束那一刻的前一天（11/11）
-    event: { end: taipeiDate(Date.parse(HALLOWEEN.ends) - 1) },
+    // 第一章開的那天（10/15）起算；最後一天＝結束那一刻的前一天（11/11）
+    event: { start: HALLOWEEN.chapters[0].opens.slice(0, 10), end: taipeiDate(Date.parse(HALLOWEEN.ends) - 1) },
   },
   {
     href: "/guide",
