@@ -590,6 +590,14 @@ Next.js 16（App Router，全站靜態）、React 19、Tailwind CSS 4、TypeScri
 npm test   # 管線測試（node:test）＋ 路線規劃邏輯測試（vitest）
 ```
 
+**沒有 `npm run lint`（v3.42 拿掉）**：原本是 `next lint`，Next 16 已經把這個指令拿掉，跑了只會回「Invalid project directory provided」，repo 也一直沒有 eslint 設定。
+改用 eslint CLI 要裝 `eslint-config-next`，它要求 TypeScript `<6.1.0`，這個專案用 TypeScript 7，裝不起來（`npm install -D eslint eslint-config-next` 回 ERESOLVE）；硬裝也保證不了解析得對，還會叫我們改一批既有寫法。
+所以先拿掉壞的指令，不留一個跑不動的。型別跟語法照舊由 `next build` 把關（PR 的「測試 / 建置」會跑），只想快速檢查型別跑 `npx tsc --noEmit -p .`。`eslint-config-next` 支援 TypeScript 7 之後再接回來。
+程式裡的 `eslint-disable` 註解先留著，接回來時用得到。
+
+**套件安全通報（v3.42）**：`npm audit --omit=dev`（會跟著網站出去的套件）要是 0。`next` 升到 16.5.3 之後是 0。
+開發用的還剩 `wrangler` 帶的 `ws`（只有本機 `wrangler dev` 會用到，不進網站）：要升 `wrangler` 到 4.177 以上才會消，`wrangler` 是故意鎖版本的部署工具，要升另外開一版驗部署。
+
 開 PR（進 `dev` 或 `main`）和合進 `dev` 之後，GitHub Actions 會自動跑 `npm test`、`next build`，再在同一台機器上開站、
 用無頭 Chrome 量換頁第一格（`scripts/verify/check-first-frame.mjs`，`.github/workflows/test.yml`），
 結果在 PR 頁面下面的檢查「測試 / 單元測試」「測試 / 建置」「測試 / 第一格」，紅燈點進去看是哪一步；第一格沒過時截圖跟紀錄在
