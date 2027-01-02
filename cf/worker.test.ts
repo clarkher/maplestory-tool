@@ -101,6 +101,164 @@ describe("Cloudflare Worker 分流", () => {
     expect(await response.text()).toBe("");
   });
 
+  // v3.47：安全標頭（v3.37）原本只寫進 _headers，那只管靜態檔；Worker 自己回的 /api/* 一條都沒有（測試機實測 /api/boss/events）
+  describe("v3.47 API 回應帶安全標頭", () => {
+    const FOUR = {
+      "strict-transport-security": "max-age=31536000",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "x-frame-options": "SAMEORIGIN",
+    };
+    const expectFour = (response: Response) => {
+      for (const [key, value] of Object.entries(FOUR)) expect(response.headers.get(key), key).toBe(value);
+    };
+    const env = () => ({ ASSETS: fetcher("assets") });
+    const get = (path: string) => new Request(`https://maplehelper.tw${path}`);
+    const post = (path: string, body?: URLSearchParams) => new Request(`https://maplehelper.tw${path}`, { method: "POST", body, headers: { "cf-connecting-ip": "1.2.3.4" } });
+
+    it("值只有一份定義：跟靜態檔用的 SECURITY_HEADERS 同一份", async () => {
+      const { API_SECURITY_HEADERS } = await import("./worker");
+      const { SECURITY_HEADERS } = await import("../cache-headers.mjs");
+      expect(API_SECURITY_HEADERS).toEqual(SECURITY_HEADERS.flatMap(rule => rule.headers));
+      expect(Object.fromEntries(API_SECURITY_HEADERS.map(({ key, value }) => [key.toLowerCase(), value]))).toEqual(FOUR);
+    });
+
+    it("成功回應：四條都在，原本的狀態、內容、標頭照舊", async () => {
+      const routes = { "/api/speed/board": { GET: async () => Response.json({ open: true }, { headers: { "Cache-Control": "public, s-maxage=60" } }) } };
+      const response = await handle(get("/api/speed/board?map=1"), env(), routes);
+      expect(response.status).toBe(200);
+      expectFour(response);
+      expect(response.headers.get("cache-control")).toBe("public, s-maxage=60");
+      expect(response.headers.get("content-type")).toContain("application/json");
+      expect(await response.json()).toEqual({ open: true });
+    });
+
+    it("錯誤回應（400、429、500、503）：四條都在，狀態跟內容照舊", async () => {
+      for (const status of [400, 429, 500, 503]) {
+        const routes = { "/api/boss/events": { GET: async () => Response.json({ ok: false }, { status }) } };
+        const response = await handle(get("/api/boss/events"), env(), routes);
+        expect(response.status).toBe(status);
+        expectFour(response);
+        expect(await response.json()).toEqual({ ok: false });
+      }
+    });
+
+    it("方法不對的 405：四條都在，Allow 照舊", async () => {
+      const response = await handle(get("/api/boss/rooms"), env(), { "/api/boss/rooms": { POST: async () => new Response("ok") } });
+      expect(response.status).toBe(405);
+      expect(response.headers.get("allow")).toBe("POST");
+      expectFour(response);
+    });
+
+    it("轉址（Response.redirect 的標頭是唯讀的）：四條都在，Location 照舊", async () => {
+      const routes = { "/api/donate/linepay": { POST: async () => Response.redirect("https://sandbox-web-pay.line.me/web/payment/wait?transactionReserveId=abc", 303) } };
+      const response = await handle(post("/api/donate/linepay"), env(), routes);
+      expect(response.status).toBe(303);
+      expect(response.headers.get("location")).toBe("https://sandbox-web-pay.line.me/web/payment/wait?transactionReserveId=abc");
+      expectFour(response);
+    });
+
+    it("贊助限流擋下來的 303：四條都在", async () => {
+      const blocked = { limit: vi.fn(async () => ({ success: false })) };
+      const response = await handle(post("/api/donate/ecpay"), { ...env(), DONATE_LIMITER: blocked }, { "/api/donate/ecpay": { POST: async () => new Response("pay") } });
+      expect(response.status).toBe(303);
+      expect(response.headers.get("location")).toBe("https://maplehelper.tw/support?status=failed&method=ecpay");
+      expectFour(response);
+    });
+
+    it("route 自己已經設的同名標頭不蓋掉、也不重複", async () => {
+      const routes = { "/api/x": { GET: async () => new Response("x", { headers: { "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer" } }) } };
+      const response = await handle(get("/api/x"), env(), routes);
+      expect(response.headers.get("x-frame-options")).toBe("DENY");
+      expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+      expect(response.headers.get("strict-transport-security")).toBe(FOUR["strict-transport-security"]);
+      expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    });
+
+    it("不加 Content-Security-Policy", async () => {
+      const response = await handle(get("/api/x"), env(), { "/api/x": { GET: async () => new Response("x") } });
+      expect(response.headers.has("content-security-policy")).toBe(false);
+    });
+
+    it("靜態檔、道具圖、預覽圖照舊原樣轉出去（那邊的標頭是 _headers 管的），回應不重包", async () => {
+      const passthrough = new Response("asset");
+      const one = { fetch: vi.fn(async () => passthrough) };
+      expect(await handle(get("/support"), { ASSETS: one })).toBe(passthrough);
+      expect(await handle(get("/api/nope"), { ASSETS: one }, {})).toBe(passthrough);
+      expect(await handle(get("/arena/map.webp"), { ASSETS: fetcher("assets"), ITEMS: one })).toBe(passthrough);
+      expect(await handle(get("/og/a.jpg"), { ASSETS: fetcher("assets"), OG: one })).toBe(passthrough);
+    });
+
+    describe("贊助付款五支（真的 route，沒設金鑰）：流程照舊、四條都在", () => {
+      const KEYS = ["ECPAY_MERCHANT_ID", "ECPAY_HASH_KEY", "ECPAY_HASH_IV", "LINEPAY_CHANNEL_ID", "LINEPAY_CHANNEL_SECRET"];
+      const withoutKeys = async (run: () => Promise<void>) => {
+        for (const key of KEYS) vi.stubEnv(key, "");
+        try {
+          await run();
+        } finally {
+          vi.unstubAllEnvs();
+        }
+      };
+
+      it("開綠界付款單：沒金鑰 303 回 /support?status=failed", () => withoutKeys(async () => {
+        const response = await handle(post("/api/donate/ecpay", new URLSearchParams({ amount: "100" })), env());
+        expect(response.status).toBe(303);
+        expect(response.headers.get("location")).toBe("https://maplehelper.tw/support?status=failed&method=ecpay");
+        expectFour(response);
+      }));
+
+      it("開綠界付款單：有金鑰回自動送出表單的那一頁，內容、no-store、noindex 都照舊", async () => {
+        vi.stubEnv("ECPAY_MERCHANT_ID", "3002607");
+        vi.stubEnv("ECPAY_HASH_KEY", "pwFHCqoQZGmho4w6");
+        vi.stubEnv("ECPAY_HASH_IV", "EkRm7iFT261dpevs");
+        try {
+          const response = await handle(post("/api/donate/ecpay", new URLSearchParams({ amount: "100" })), env());
+          expect(response.status).toBe(200);
+          expect(response.headers.get("content-type")).toBe("text/html; charset=utf-8");
+          expect(response.headers.get("cache-control")).toBe("no-store");
+          expect(response.headers.get("x-robots-tag")).toBe("noindex");
+          expectFour(response);
+          const html = await response.text();
+          expect(html).toContain('<form id="pay" method="post" action="https://payment-stage.ecpay.com.tw/Cashier/AioCheckOut/V5">');
+          expect(html).toContain('name="CheckMacValue"');
+        } finally {
+          vi.unstubAllEnvs();
+        }
+      });
+
+      it("綠界背景通知：驗不過回 400 純文字 0|CheckMacValue Error（綠界看的是內容）", () => withoutKeys(async () => {
+        const response = await handle(post("/api/donate/ecpay/notify", new URLSearchParams({ RtnCode: "1" })), env());
+        expect(response.status).toBe(400);
+        expect(response.headers.get("content-type")).toBe("text/plain");
+        expect(await response.text()).toBe("0|CheckMacValue Error");
+        expectFour(response);
+      }));
+
+      it("綠界付完導回：驗不過 303 回 /support?status=failed", () => withoutKeys(async () => {
+        const response = await handle(post("/api/donate/ecpay/result", new URLSearchParams({ RtnCode: "1" })), env());
+        expect(response.status).toBe(303);
+        expect(response.headers.get("location")).toBe("https://maplehelper.tw/support?status=failed&method=ecpay");
+        expectFour(response);
+      }));
+
+      it("開 LINE Pay 付款單、LINE Pay 付完導回：沒金鑰 303 回 /support?status=failed", () => withoutKeys(async () => {
+        for (const request of [post("/api/donate/linepay", new URLSearchParams({ amount: "100" })), get("/api/donate/linepay/confirm?amount=100&transactionId=1")]) {
+          const response = await handle(request, env());
+          expect(response.status).toBe(303);
+          expect(response.headers.get("location")).toBe("https://maplehelper.tw/support?status=failed&method=linepay");
+          expectFour(response);
+        }
+      }));
+    });
+
+    it("分享連結（真的 route）200、302 都帶", async () => {
+      expectFour(await handle(get("/api/avatar/share?s=2000&h=30030&f=20000&w=1040002"), env()));
+      const redirect = await handle(get("/api/avatar/share?s=2000&f=20000&w=1040002"), env());
+      expect(redirect.status).toBe(302);
+      expectFour(redirect);
+    });
+  });
+
   it("十二支 API 都有接上（v2.22 加贊助五支、v2.79 加練功測速總覽）", async () => {
     const { ROUTES } = await import("./worker");
     expect(Object.keys(ROUTES).sort()).toEqual([
