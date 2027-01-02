@@ -4,6 +4,8 @@
  * 站上自己的寫法：{{src:game}}／{{src:calc}}／{{src:legacy}} 畫成資料來源標籤（v2.28，遊戲資料／站上計算／參考舊版資料）。
  * 不認的寫法照原文當段落，不會吃掉字；<!-- 註解 --> 拿掉。新文章丟一個 .md 進資料夾，攻略列表、sitemap 自動列。
  */
+import type { GuideEvent } from "./guide-events";
+
 export type Inline =
   | { t: "text"; v: string }
   | { t: "b"; c: Inline[] }
@@ -34,6 +36,11 @@ export type GuideMeta = {
   heroAlt: string;
   /** 文末「接著看」手動指定的頁（related: /guides/a, /guide），排在自動配的前面（v2.19，guide-related.ts） */
   related: string[];
+  /**
+   * 活動的起訖（v3.40，guide-events.ts）：設定區寫 eventStart、eventEnd（YYYY-MM-DD，台灣時間，end 是最後一天）。
+   * 另外寫 eventName（短名）＋eventHint（一句這篇幫你解決什麼）的，活動期間會出現在首頁活動列。
+   */
+  event?: GuideEvent;
 };
 
 export type GuideDoc = GuideMeta & { slug: string; blocks: Block[] };
@@ -155,6 +162,21 @@ export function parseBlocks(body: string, used = new Map<string, number>(), stat
   return blocks;
 }
 
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** 設定區的活動欄位 → event；寫一半、格式不對直接丟錯（建置就擋下來，不會帶著錯的日期上線） */
+function eventOf(slug: string, meta: Record<string, string>): { event?: GuideEvent } {
+  const { eventStart, eventEnd, eventName, eventHint } = meta;
+  if (!eventEnd) {
+    if (eventStart || eventName || eventHint) throw new Error(`${slug}.md 有 eventStart／eventName／eventHint 就要寫 eventEnd`);
+    return {};
+  }
+  if (!ISO_DAY.test(eventEnd) || (eventStart && !ISO_DAY.test(eventStart))) throw new Error(`${slug}.md 的 eventStart、eventEnd 要 YYYY-MM-DD`);
+  if (eventStart && eventStart > eventEnd) throw new Error(`${slug}.md 的 eventStart 比 eventEnd 晚`);
+  if (Boolean(eventName) !== Boolean(eventHint)) throw new Error(`${slug}.md 的 eventName、eventHint 要一起寫`);
+  return { event: { end: eventEnd, ...(eventStart ? { start: eventStart } : {}), ...(eventName ? { name: eventName, hint: eventHint } : {}) } };
+}
+
 /** 設定區：一行一個 key: value；tags 用逗號分 */
 export function parseGuide(slug: string, source: string): GuideDoc {
   const text = source.replace(/^﻿/, "").replace(/\r\n?/g, "\n");
@@ -178,6 +200,7 @@ export function parseGuide(slug: string, source: string): GuideDoc {
     updated: meta.updated,
     heroAlt: meta.heroAlt,
     related: (meta.related ?? "").split(/[,，]/).map(link => link.trim()).filter(Boolean),
+    ...eventOf(slug, meta),
     blocks: parseBlocks(text.slice(m[0].length)),
   };
 }

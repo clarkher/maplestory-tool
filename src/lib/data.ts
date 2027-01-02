@@ -5,6 +5,7 @@ import type {
   TrainingRow,
 } from "./types";
 import type { GearData } from "./gear";
+import { tidyQuests } from "./unnamed";
 import type { GoDoors } from "./go-view";
 import type { RawSpeedNames } from "./speed/names";
 import type { ScrollSimData } from "./scroll-sim/types";
@@ -63,7 +64,9 @@ function load<T>(name: string): Promise<T> {
         if (!response.ok) throw new Error(`載入 ${name} 失敗（${response.status}）`);
         return response.json() as Promise<T>;
       })
-      .then(data => {
+      .then(raw => {
+        // 任務：沒名字的道具、地圖換成站上的說法（unnamed.ts），跟伺服器畫的任務頁同一套
+        const data = (name === "quests" ? tidyQuests(raw as Quest[]) : raw) as T;
         ready.set(name, data);
         return data;
       });

@@ -1,11 +1,13 @@
 /**
  * 未來視（/future）手動維護的部分：下一版的時間與內容推估。官方一有消息就改這支，改完 FORECAST_UPDATED 也要改。
+ * v3.40：官方講定日期的站寫 opensAt，日期到了畫面自己把它從「接下來」搬到「已開放」、「下一版」自己換下一站（splitStations、nextStation），
+ * 不用再手動改。日期到了之後要換的說法寫 openedWhy；開放前的推測（別的版本的做法）不要留在已開放的站，改連站上的攻略（guides）。
  * 材料數字不在這裡，是遊戲資料自動算的（public/data/future.json）。
  * 規格與數字推導：docs/superpowers/specs/2026-11-06-future-view-design.md
  */
 
 /** 這份預測最後整理的日子 */
-export const FORECAST_UPDATED = "2027-01-01";
+export const FORECAST_UPDATED = "2027-01-02";
 /** 官方改版發佈會開始（11/21 13:00 台灣時間）。過了這個時間、預測還沒更新就要講 */
 export const PARTY_AT = "2026-11-21T13:00:00+08:00";
 /** V001 到 V002 隔幾天（7/29→10/15），下一版的估法就靠它 */
@@ -28,6 +30,8 @@ export type PrepItem = {
 };
 
 export type KeyQuest = { title: string; body: string; source: Source };
+/** 站上的攻略（已開放的站連過去） */
+export type GuideLink = { label: string; href: string };
 
 export type Station = {
   id: string;
@@ -37,7 +41,13 @@ export type Station = {
   title: string;
   certainty: Certainty;
   why: string;
-  /** 預估窗的最後一天（台灣時間），過了還沒更新就標「比預估晚」 */
+  /** 官方講定的開放日（台灣時間那天 00:00）。到了就自動排進「已開放」；沒有確定日期的站不寫 */
+  opensAt?: string;
+  /** 開放之後換成這段（寫已經發生的事）；沒寫就沿用 why */
+  openedWhy?: string;
+  /** 站上寫好的攻略 */
+  guides?: GuideLink[];
+  /** 預估窗的最後一天（台灣時間），過了還沒更新就標「比預估晚」。有 opensAt 的站不要寫 */
   endsAt?: string;
   prep?: PrepItem[];
   quests?: KeyQuest[];
@@ -55,8 +65,6 @@ const S = {
   artaleLog: { label: "Artale 年表", href: "https://forum.gamer.com.tw/C.php?bsn=79354&snA=910" },
   lpq: { label: "玩具城 101 組隊攻略", href: "https://maplestw.com/lpq/" },
   lpqBoss: { label: "拉圖斯前置攻略", href: "https://forum.gamer.com.tw/C.php?bsn=79354&snA=1933" },
-  zakum: { label: "殘暴炎魔機制", href: "https://forum.gamer.com.tw/C.php?bsn=79354&snA=7931" },
-  mine: { label: "殘暴炎魔前置教學", href: "https://forum.gamer.com.tw/C.php?bsn=79354&snA=6761" },
   fourth: { label: "四轉流程與 110 等武器", href: "https://forum.gamer.com.tw/C.php?bsn=79354&snA=9112" },
   leafre: { label: "神木村前半攻略", href: "https://forum.gamer.com.tw/C.php?bsn=79354&snA=8748" },
   clock: { label: "飾品跌價分析", href: "https://forum.gamer.com.tw/C.php?bsn=79354&snA=6356" },
@@ -77,22 +85,26 @@ export const STATIONS: Station[] = [
     when: "11/21（六）",
     title: "官方改版發佈會：公布 12/17～1/28 的排程",
     certainty: "官方",
-    why: "發佈會公布了下面標「官方」的四站，玩具城（路德斯湖）排在這些之後的下一版。同一天開放 Android 手機 Beta 版，弓箭手村、天空之城的泰里送禮到 2027/2/17。日期照發佈會投影片，官網公告出來會再對一次。",
+    opensAt: "2026-11-21T00:00:00+08:00",
+    why: "發佈會公布了 12/17、12/31、1/7、1/28 四個日期，玩具城（路德斯湖）排在這些之後的下一版。同一天開放 Android 手機 Beta 版，弓箭手村、天空之城的泰里送禮到 2027/2/17。",
+    guides: [
+      { label: "發佈會整理", href: "/guides/classic-roadmap-1121" },
+      { label: "泰里送好禮", href: "/guides/teri-gift-2026" },
+      { label: "手機版下載", href: "/guides/mobile-beta" },
+    ],
     sources: [S.stage, S.live, S.mobile, S.teri],
   },
   {
     id: "next",
     when: "12/17（四）",
-    title: "殘暴炎魔、試煉洞窟、昏暗坑道、幸福村",
+    title: "薪火改版：殘暴炎魔、試煉洞窟、昏暗坑道、幸福村",
     certainty: "官方",
-    why: "發佈會投影片寫 12/17：遠征隊打殘暴炎魔（最多 30 人、限時 6 小時），新地區試煉洞窟常態開放，新組隊任務昏暗坑道（困難模式 85～100 等），聖誕活動幸福村。四項都在 12/17 開放了，幸福村 12/30 已結束。下面的前置是開放前整理的 Artale 做法，台服實際條件看攻略專區的殘暴炎魔、昏暗坑道攻略。",
-    prep: [
-      { item: 4000082, name: "殭屍的金齒", count: "30 個", use: "Artale 的殘暴炎魔前置最後要交，換 5 顆進場用的火焰之眼；老玩家說買金齒比直接買火焰之眼便宜", how: "打礦山殭屍（廢棄礦坑）", basis: "Artale", source: S.mine },
-      { item: 2050004, name: "萬能療傷藥", use: "打殘暴炎魔時解虛弱、技能封鎖、黑暗", how: "打蝴蝶精、黑格里芬", basis: "Artale", source: S.zakum },
-    ],
-    quests: [
-      { title: "殘暴炎魔前置任務", body: "Artale 有三段：廢棄礦坑打滿 7 把鑰匙、找到火石母礦，再跳過岩漿關，最後交 30 個殭屍的金齒換 5 顆火焰之眼。身上有火焰之眼才進得了祭壇。台服實際的前置看攻略專區的殘暴炎魔攻略。", source: S.mine },
-      { title: "昏暗坑道（新組隊任務）", body: "發佈會講了五階段：破壞箱子集包裹拿零件開門、照需求收集不同顏色的燃油、照順序開信號燈引導礦車、解除鎖定裝置擋怪，最後打吞噬火光的魔物。困難模式 85～100 等，收集 10 個道具換新披風。", source: S.stage },
+    opensAt: "2026-12-17T00:00:00+08:00",
+    why: "12/17 維護後開放。等級上限 120 變 Lv.150；遠征隊打殘暴炎魔（50 等以上、完成阿杜比斯的試煉，5～30 人、限時 6 小時）；新地區試煉洞窟常態開放；新組隊任務昏暗坑道（4 人，普通 70 等、困難 85 等起，一天合計 3 場）。聖誕活動幸福村 12/30 結束。進場條件、怎麼打看下面的攻略。",
+    guides: [
+      { label: "薪火改版整理", href: "/guides/xinhuo-1217" },
+      { label: "殘暴炎魔攻略", href: "/guides/zakum-1217" },
+      { label: "昏暗坑道攻略", href: "/guides/dim-tunnel-pq" },
     ],
     sources: [S.stage, S.live],
   },
@@ -101,7 +113,9 @@ export const STATIONS: Station[] = [
     when: "12/31（四）",
     title: "跨年活動：牧羊場的迎新年",
     certainty: "官方",
-    why: "12/31 到弓箭手村廣場倒數跨年，1/1～1/7 打等級範圍內的怪撿 2、0、7 羊毛球，拼出 2027 拿特級桑那券、1.5 倍券跟椅子，10 等以上就能玩。",
+    opensAt: "2026-12-31T00:00:00+08:00",
+    why: "12/31 在弓箭手村廣場倒數跨年；1/1～1/7 打等級範圍內的怪撿 2、0、7 羊毛球，拼出 2027 拿特級桑那券、1.5 倍券跟椅子，10 等以上就能玩。",
+    guides: [{ label: "牧羊場的迎新年攻略", href: "/guides/sheep-2027" }],
     sources: [S.sheep, S.stage],
   },
   {
@@ -109,7 +123,14 @@ export const STATIONS: Station[] = [
     when: "1/7（四）",
     title: "冒險家的戒指覺醒、侵蝕地帶調查、無盡之旅通行證",
     certainty: "官方",
-    why: "官方 12/31 公布完整內容。侵蝕地帶調查開到 1/27，25 等以上、1～3 人組隊，一天 8 次、每次 12 分鐘拿經驗，每日任務給侵蝕結晶換勳章。六個地區各有入場等級：墮落城市 25～40、勇士之村 35～55、天空之城 50～70、奇幻村 65～85、冰原雪域 80～105、廢棄礦坑 100～150。戒指覺醒常態開放，要 70 等、三轉、解完戒指任務線，HP 或 MP 變 +1000、四屬性各 +1。無盡之旅通行證到 2/17，10 等以上，一個帳號選一隻角色。",
+    opensAt: "2027-01-07T00:00:00+08:00",
+    why: "官方 12/31 公布完整內容，1/7 維護後開放。侵蝕地帶調查開到 1/27，25 等以上、1～3 人組隊，一天 8 次、每次 12 分鐘拿經驗，每日任務給侵蝕結晶換勳章。六個地區各有入場等級：墮落城市 25～40、勇士之村 35～55、天空之城 50～70、奇幻村 65～85、冰原雪域 80～105、廢棄礦坑 100～150。戒指覺醒常態開放，要 70 等、三轉、解完戒指任務線，HP 或 MP 變 +1000、四屬性各 +1。無盡之旅通行證到 2/17，10 等以上，一個帳號選一隻角色。",
+    openedWhy: "1/7 維護後開放。侵蝕地帶調查到 1/27：25 等以上、1～3 人組隊，一天 8 次、每次 12 分鐘拿經驗，每日任務給侵蝕結晶換勳章。冒險家的戒指覺醒常態開放：70 等、三轉、解完戒指任務線，HP 或 MP 變 +1000、四屬性各 +1。無盡之旅通行證到 2/17：10 等以上，一個帳號選一隻角色。",
+    guides: [
+      { label: "侵蝕地帶調查攻略", href: "/guides/erosion-zone" },
+      { label: "冒險家的戒指攻略", href: "/guides/adventurer-ring" },
+      { label: "無盡之旅通行證攻略", href: "/guides/endless-journey-pass" },
+    ],
     sources: [S.erosion, S.awaken, S.pass, S.stage],
   },
   {
@@ -117,8 +138,9 @@ export const STATIONS: Station[] = [
     when: "1/28（四）",
     title: "春節活動：福氣滿滿紅燈籠祭",
     certainty: "官方",
+    opensAt: "2027-01-28T00:00:00+08:00",
     why: "發佈會投影片寫 1/28。玩法、獎勵官方還沒公布。",
-    endsAt: "2027-01-29T23:59:59+08:00",
+    openedWhy: "發佈會投影片排在 1/28 開始。玩法、獎勵這頁還沒整理，先看官方公告；站上寫好攻略會放在攻略專區。",
     sources: [S.stage],
   },
   {
@@ -127,7 +149,7 @@ export const STATIONS: Station[] = [
     range: "日期還沒公布",
     title: "下一版：玩具城（路德斯湖）",
     certainty: "官方",
-    why: "發佈會時間表最後一格寫「NEXT PATCH」，畫的是路德斯湖（玩具城）跟時間通道，所以玩具城確定是下一版，只是沒給日期。同一張表寫等級上限會擴充，數字被台上的人擋住，等官方公告。",
+    why: "發佈會時間表最後一格寫「NEXT PATCH」，畫的是路德斯湖（玩具城）跟時間通道，所以玩具城確定是下一版，只是沒給日期。",
     crafts: true,
     quests: [
       { title: "玩具城 101 組隊任務", body: "Artale 是 35～50 等、4～6 人，在愛奧斯塔 101 樓。查到的攻略沒列事前要準備的道具。", source: S.lpq },
@@ -168,7 +190,7 @@ export const COMPARE: Array<{ what: string; old: string; artale: string; here: s
   { what: "冰原雪域", old: "2 個月", artale: "韓版 16 天", here: "已開（78 天）" },
   { what: "三轉", old: "7 個月", artale: "韓版 67 天", here: "已開（78 天）" },
   { what: "玩具城", old: "4 個月", artale: "韓版 20 天", here: "1/28 之後（183 天以上，官方說下一版）" },
-  { what: "殘暴炎魔", old: "8 個月", artale: "繁中 98 天", here: "12/17（141 天，官方）" },
+  { what: "殘暴炎魔", old: "8 個月", artale: "繁中 98 天", here: "已開（141 天）" },
   { what: "四轉", old: "25 個月", artale: "繁中 273 天", here: "約 270～330 天" },
 ];
 
@@ -197,6 +219,20 @@ export function staleNotice(now: number, updated = FORECAST_UPDATED): string | n
   }
   return null;
 }
+
+/** 這一站到日期了沒：有官方日期（opensAt）而且已經到了 */
+export const isOpen = (station: Station, now: number) => Boolean(station.opensAt) && now >= Date.parse(station.opensAt as string);
+
+/** 依現在的時間分兩組：upcoming 照原本順序（近的在前）；opened 最近開放的在前 */
+export function splitStations(now: number, stations: readonly Station[] = STATIONS): { upcoming: Station[]; opened: Station[] } {
+  return { upcoming: stations.filter(station => !isOpen(station, now)), opened: stations.filter(station => isOpen(station, now)).reverse() };
+}
+
+/** 「下一版」：還沒到的第一站（日期到了自己換下一站） */
+export const nextStation = (now: number, stations: readonly Station[] = STATIONS): Station | undefined => splitStations(now, stations).upcoming[0];
+
+/** 這一站現在該用哪段說明：開放後有寫 openedWhy 就換 */
+export const stationWhy = (station: Station, now: number) => (isOpen(station, now) && station.openedWhy ? station.openedWhy : station.why);
 
 /** 這一站的預估窗過了還沒開：標出來，不要讓人以為還沒到。官方確定日期或已經開放的站不要寫 endsAt，不然過了日期會被標成還沒開 */
 export function isLate(station: Station, now: number): boolean {

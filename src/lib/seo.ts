@@ -141,7 +141,8 @@ export function monsterSummary(monster: Monster, maps: Record<string, MapRecord>
 export function questSummary(quest: Quest): string {
   const level = levelText(quest.minLv, quest.maxLv);
   // 「Lv.8～13 可接」中間空一格，「Lv.30 以上可接」不用
-  let text = `「${quest.n}」是${quest.cat}任務${level ? `，${level}${/以[上下]$/.test(level) ? "" : " "}可接` : ""}`;
+  // 分類本身就叫「組隊任務」「其他任務」的不再接一次「任務」
+  let text = `「${quest.n}」是${quest.cat.endsWith("任務") ? quest.cat : `${quest.cat}任務`}${level ? `，${level}${/以[上下]$/.test(level) ? "" : " "}可接` : ""}`;
   if (quest.sNpc) text += `，找${quest.sNpc.mapName ? `${quest.sNpc.mapName}的` : ""}${quest.sNpc.n}接`;
   text += "。";
   const mobs = (quest.needMobs ?? []).map(mob => `${mob.n}${mob.c ? ` ${mob.c} 隻` : ""}`);

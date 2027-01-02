@@ -7,6 +7,10 @@ published: 2026-12-17
 updated: 2026-12-17
 heroAlt: 大樹裡的木造桑那房，中間的石堆冒出綠色的光和熱氣，冒險家披著毛巾坐在長椅上休息
 related: /guides/xinhuo-1217, /guides/christmas-1217, /guides/third-job
+eventStart: 2026-12-17
+eventEnd: 2027-02-17
+eventName: 特級經驗值桑那
+eventHint: 花楓幣換經驗值不值得、要花多少
 ---
 # 楓之谷經典版特級經驗值桑那值得嗎？跟查理中士換殭屍的臼齒比
 

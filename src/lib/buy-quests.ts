@@ -2,6 +2,7 @@
  * 拍賣買齊就能交的任務（/plan/buy，v1.13；v1.14 全優化）：buy-quests.json 的任務編號跟 quests.json 合成卡片。
  * 哪些任務算是建置時決定的（pipeline/lib/buy-quests.mjs）；這裡排序、篩選、挑店、算整條線。
  */
+import { displayItemName } from "./unnamed";
 import { formatNumber } from "./format";
 import { isDevQuest, jobLineage, questEligible } from "./planner";
 import { closedByDone } from "./quest-view";
@@ -100,11 +101,8 @@ export function rewardFitsJob(mask: number | undefined, job: number): boolean {
   return (mask & (1 << branch)) !== 0;
 }
 
-/** 上游沒名字的道具寫成「未命名道具 2040516」：卷軸（2040000–2049999）寫「名字不明的卷軸」，其他寫「名字不明的道具」，不編名字 */
-export function displayItemName(item: Pick<QuestRef, "id" | "n">): string {
-  if (!item.n.startsWith("未命名道具")) return item.n;
-  return item.id >= 2040000 && item.id <= 2049999 ? "名字不明的卷軸" : "名字不明的道具";
-}
+// 上游沒名字的道具怎麼寫：規則在 unnamed.ts（v3.40 抽出去，任務頁、查資料也用同一套）
+export { displayItemName };
 
 const renamed = <T extends QuestRef>(item: T): T => {
   const n = displayItemName(item);

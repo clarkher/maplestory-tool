@@ -13,9 +13,11 @@ import type { GearData } from "./gear";
 import type { ArticleEntry } from "./article-entry";
 import { guideProblems, parseGuide, type GuideDoc } from "./guide-markdown";
 import { isGuideCategory, jobArticleCard, sortCards, type GuideCard } from "./guide-catalog";
+import { eventLinks, type EventLink } from "./guide-events";
 import { guidePagesWithDates } from "./guide-pages";
 import { jobSeries, pickRelated, RELATED_RULES, type JobSeries } from "./guide-related";
 import { articlePath, buildCalcTable, fillTokens, parseArticleFile, splitArticles, type ArticleImageManifest, type ArticleKey, type JobArticle } from "./job-article";
+import { tidyQuests } from "./unnamed";
 import type { AtlasIndex, AtlasMap, AtlasNpc, FutureData, GuideCommon, GuideJob, Item, MapRecord, Meta, Monster, PortalEdge, Quest, Skill, TrainingRow } from "./types";
 
 const cache = new Map<string, unknown>();
@@ -34,7 +36,12 @@ export const staticMeta = () => read<Meta>("meta");
 export const staticFuture = () => read<FutureData>("future");
 /** 沒有名字的怪（活動、未啟用）不出頁 */
 export const staticMonsters = () => read<Monster[]>("monsters").filter(monster => !monster.un);
-export const staticQuests = () => read<Quest[]>("quests");
+/** 任務：沒名字的道具、地圖換成站上的說法（unnamed.ts），整理一次記起來 */
+export function staticQuests(): Quest[] {
+  const key = "quests:tidy";
+  if (!cache.has(key)) cache.set(key, tidyQuests(read<Quest[]>("quests")));
+  return cache.get(key) as Quest[];
+}
 export const staticSkills = () => read<Skill[]>("skills");
 /** 地圖＋NPC 圖鑑：每張收進來的圖（地圖頁 /db/maps/[id]） */
 export const staticAtlasMaps = () => read<AtlasMap[]>("atlas-maps");
@@ -226,7 +233,8 @@ export function staticGuideDocs(): GuideDoc[] {
       ...["hero.webp", "hero.jpg"].filter(file => !exists(`/assets/guides/${doc.slug}/${file}`)).map(file => `${doc.slug}：沒有主圖 /assets/guides/${doc.slug}/${file}（scripts/guide-card-heroes.mjs 產）`),
     ]);
     if (errors.length) throw new Error(`攻略文有錯：\n  ${errors.join("\n  ")}`);
-    cache.set(key, docs.sort((a, b) => b.published.localeCompare(a.published)));
+    // 同一天發的照檔名排，順序才固定（讀資料夾的順序每台機器不保證一樣）
+    cache.set(key, docs.sort((a, b) => b.published.localeCompare(a.published) || a.slug.localeCompare(b.slug)));
   }
   return cache.get(key) as GuideDoc[];
 }
@@ -248,12 +256,17 @@ function staticJobCard(entry: ArticleEntry): GuideCard {
 const staticDocCards = (): GuideCard[] =>
   staticGuideDocs().map((doc): GuideCard => {
     if (!isGuideCategory(doc.category)) throw new Error(`${doc.slug}.md 的 category「${doc.category}」不在 GUIDE_CATEGORIES`);
-    return { href: `/guides/${doc.slug}`, title: doc.title, excerpt: doc.description, image: `/assets/guides/${doc.slug}/hero.webp`, imageAlt: doc.heroAlt, category: doc.category, tags: doc.tags, date: doc.updated };
+    return { href: `/guides/${doc.slug}`, title: doc.title, excerpt: doc.description, image: `/assets/guides/${doc.slug}/hero.webp`, imageAlt: doc.heroAlt, category: doc.category, tags: doc.tags, date: doc.updated, ...(doc.event ? { event: doc.event } : {}) };
   });
 
-/** 攻略專區的全部卡片（職業攻略文＋一般攻略文＋站上攻略頁），新到舊 */
-export function staticGuideCards(): GuideCard[] {
-  return sortCards([...staticDocCards(), ...staticArticleEntries().map(staticJobCard), ...guidePagesWithDates()]);
+/** 攻略專區的全部卡片（職業攻略文＋一般攻略文＋站上攻略頁）：進行中的活動先、其餘新到舊（看建置時間，頁面上再照看的人的時間排一次） */
+export function staticGuideCards(now = Date.now()): GuideCard[] {
+  return sortCards([...staticDocCards(), ...staticArticleEntries().map(staticJobCard), ...guidePagesWithDates()], now);
+}
+
+/** 有寫活動名字的攻略（首頁活動列、萬聖節頁「現在進行中的活動」用）；照時間篩是畫面的事（ongoingEvents） */
+export function staticEventLinks(): EventLink[] {
+  return eventLinks([...staticDocCards(), ...guidePagesWithDates()]);
 }
 
 /**

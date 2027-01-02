@@ -57,6 +57,12 @@ describe("seo：給搜尋引擎跟 AI 讀的那一段話", () => {
     expect(questSummary({ id: "1", n: "測試", cat: "活動", minLv: 30 })).toBe("「測試」是活動任務，Lv.30 以上可接。");
   });
 
+  it("任務：分類本身就叫「組隊任務」「其他任務」的，不寫成「組隊任務任務」（v3.40）", () => {
+    expect(questSummary({ id: "1200", n: "月妙的年糕", cat: "組隊任務", minLv: 10 })).toBe("「月妙的年糕」是組隊任務，Lv.10 以上可接。");
+    expect(questSummary({ id: "1", n: "測試", cat: "其他任務" })).toBe("「測試」是其他任務。");
+    expect(questSummary({ id: "1", n: "測試", cat: "稱號" })).toBe("「測試」是稱號任務。");
+  });
+
   it("任務：NPC 沒有地圖名時不寫「找的某某接」", () => {
     const quest = { id: "1", n: "測試", cat: "稱號", minLv: 30, sNpc: { id: 1, n: "達利額" } } as Quest;
     expect(questSummary(quest)).toBe("「測試」是稱號任務，Lv.30 以上可接，找達利額接。");

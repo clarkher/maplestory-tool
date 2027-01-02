@@ -1,6 +1,6 @@
 import { RouteHome } from "@/components/route/RouteHome";
-import { staticArticleEntries } from "@/lib/static-data";
+import { staticArticleEntries, staticEventLinks } from "@/lib/static-data";
 
 export default function HomePage() {
-  return <RouteHome articles={staticArticleEntries()} />;
+  return <RouteHome articles={staticArticleEntries()} events={staticEventLinks()} builtAt={Date.now()} />;
 }

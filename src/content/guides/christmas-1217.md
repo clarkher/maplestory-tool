@@ -7,6 +7,8 @@ published: 2026-12-11
 updated: 2027-01-01
 heroAlt: 下雪的幸福村夜晚，掛滿裝飾的大聖誕樹旁，戴紅鼻子的小麋鹿跟冒險家一起把星星掛上樹頂
 related: /guides/xinhuo-1217, /guides/classic-roadmap-1121, /guides/teri-gift-2026
+eventStart: 2026-12-17
+eventEnd: 2026-12-30
 ---
 # 楓之谷經典版幸福村聖誕活動 12/17～12/30：每日任務、硬幣怎麼換、聖誕禮物盒開什麼
 
