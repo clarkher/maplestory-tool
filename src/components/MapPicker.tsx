@@ -1,32 +1,37 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CloseIcon, SearchIcon } from "./Icons";
 import { SearchClear, X_BUTTON, searchKeys } from "./SearchClear";
 import { loadSearch } from "@/lib/data";
+import { mapSearchMiss, searchMaps } from "@/lib/map-search";
 import type { MapRecord, SearchRow } from "@/lib/types";
 
-/** 地圖搜尋。索引裡地圖是 type "p"，一次載完在前端過濾就夠快。 */
+/** 地圖搜尋。整份索引一次載完在前端過濾就夠快（lib/map-search.ts）；打了字就一定有回應：載入中、找不到、讀取失敗都講。 */
 export function MapPicker({
   label,
   value,
   maps,
   onSelect,
   placeholder = "輸入地圖名稱",
+  linkMonster = false,
 }: {
   label: string;
   value: number | null;
   maps: Record<string, MapRecord>;
   onSelect: (mapId: number) => void;
   placeholder?: string;
+  /** 打的是怪物名時，給連結去看牠在哪張圖（地圖導航用；測速表單填到一半，不帶人離開） */
+  linkMonster?: boolean;
 }) {
-  const [rows, setRows] = useState<SearchRow[]>([]);
+  const [rows, setRows] = useState<SearchRow[] | "loading" | "failed">("loading");
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    loadSearch().then(all => setRows(all.filter(row => row[0] === "p"))).catch(() => setRows([]));
+    loadSearch().then(setRows).catch(() => setRows("failed"));
   }, []);
 
   useEffect(() => {
@@ -37,19 +42,8 @@ export function MapPicker({
     return () => document.removeEventListener("mousedown", onPointerDown);
   }, []);
 
-  const matches = useMemo(() => {
-    const keyword = query.trim().toLowerCase();
-    if (!keyword) return [];
-    const starts: SearchRow[] = [];
-    const contains: SearchRow[] = [];
-    for (const row of rows) {
-      const name = String(row[2]).toLowerCase();
-      if (name.startsWith(keyword)) starts.push(row);
-      else if (name.includes(keyword) || String(row[1]) === keyword) contains.push(row);
-      if (starts.length >= 20) break;
-    }
-    return [...starts, ...contains].slice(0, 20);
-  }, [rows, query]);
+  const matches = useMemo(() => (Array.isArray(rows) ? searchMaps(rows, query) : []), [rows, query]);
+  const miss = useMemo(() => (Array.isArray(rows) ? mapSearchMiss(rows, query) : null), [rows, query]);
 
   const current = value !== null ? maps[String(value)] : null;
   const currentName = current?.zh || (value !== null ? "未開放地圖" : "");
@@ -119,6 +113,30 @@ export function MapPicker({
             </li>
           ))}
         </ul>
+      ) : open && query.trim() ? (
+        <div role="status" className="absolute z-30 mt-1.5 w-full rounded-xl glass-solid px-4 py-3 text-sm leading-relaxed shadow-[var(--float-shadow)]">
+          {rows === "loading" ? (
+            <p>載入地圖名稱…</p>
+          ) : rows === "failed" ? (
+            <p>地圖名稱讀取失敗，重新整理一次試試。</p>
+          ) : miss?.monster ? (
+            <>
+              <p className="font-bold">沒有叫「{miss.keyword}」的地圖，{miss.monster.name}是怪物。</p>
+              {linkMonster ? (
+                <Link href={`/db/monsters?id=${miss.monster.id}`} className="tap-safe mt-1 inline-flex items-center font-bold text-[color:var(--sky)] underline underline-offset-4">
+                  看{miss.monster.name}在哪張圖
+                </Link>
+              ) : (
+                <p className="mt-1 ink-soft">這裡要填地圖的名字。</p>
+              )}
+            </>
+          ) : miss ? (
+            <>
+              <p className="font-bold">沒有叫「{miss.keyword}」的地圖。</p>
+              <p className="mt-1 ink-soft">少打幾個字試試，例如只打「螞蟻洞」。</p>
+            </>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );
