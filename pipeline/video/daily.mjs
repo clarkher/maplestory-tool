@@ -7,11 +7,12 @@
  * 同一晚會跑兩班（Cloudflare 21:30＋GitHub 備援）：第二班從頻道認出那天哪些時段已經有片，只補缺的（v2.65）。
  * 用法：node pipeline/video/daily.mjs [--date 2026-11-18] [--dry-run] [--no-site]
  *   --date：哪一天公開（台灣時間，預設明天）；--dry-run：讀頁面、寫稿、檢查標題跟說明合不合 YouTube 規定，不配音不上傳；--no-site：不開官網影片區的 PR。
+ * 官網影片區（v3.39）：PR 開了自己檢查過就合進 dev（測試機當晚看得到），不佔版號；合不進去紅燈，下一班會把卡著的一起帶進來。正式機要等 dev release 到 main。
  * 環境變數：YT_CLIENT_ID／YT_CLIENT_SECRET／YT_REFRESH_TOKEN、AZURE_OPENAI_KEY、INWORLD_API_KEY、
- *   GH_TOKEN（開 PR 到 dev 用；沒有就不開）、VIDEO_OUT（產物資料夾）。要有 Chrome、ffmpeg、npx、git、gh。
+ *   GH_TOKEN（開 PR、合進 dev 用；沒有就不開）、VIDEO_OUT（產物資料夾）。要有 Chrome、ffmpeg、npx、git、gh。
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -147,14 +148,59 @@ export function missingJobs(plan, filled) {
     .filter((j) => !filled.has(j.at));
 }
 
-/** 一堆 commit／PR 標題裡最大的 vX.YY 再加 1 */
-export function nextVersion(text) {
-  let best = null;
-  for (const m of String(text).matchAll(/^v(\d+)\.(\d+):/gm)) {
-    const v = [Number(m[1]), Number(m[2])];
-    if (!best || v[0] > best[0] || (v[0] === best[0] && v[1] > best[1])) best = v;
+/** videos.ts 的 EPISODES 裡一筆一筆的原文（照檔案裡的順序） */
+export function episodeBlocks(src) {
+  const start = String(src).indexOf("export const EPISODES");
+  const end = start < 0 ? -1 : src.indexOf("\n];", start);
+  if (end < 0) return [];
+  return src.slice(src.indexOf("\n", start) + 1, end + 1).match(/  \{\n[\s\S]*?\n  \},\n/g) ?? [];
+}
+
+/** 一筆裡的 YouTube id（正片、短影音） */
+export const blockIds = (block) => [...String(block).matchAll(/\n    (?:main|shorts): "([^"]*)"/g)].map((m) => m[1]);
+
+/**
+ * 合進 dev 之前自己先檢查（機器人用 github.token 開的 PR 不會觸發「測試」那條 workflow，沒有人幫忙擋）：
+ * 跟 src/lib/__tests__/videos.test.ts 同一套——id 11 碼、不重複、每支都有封面；原本有的集數不能不見
+ * （v2.97、v3.02 手動併 PR 解衝突時各掉過幾集，到 v3.36 才發現）。回傳哪裡不對，空的＝可以合。
+ */
+export async function siteProblems(wt, before = []) {
+  const f = join(wt, "src/lib/videos.ts");
+  const src = readFileSync(f, "utf8");
+  const start = src.indexOf("export const EPISODES");
+  const end = start < 0 ? -1 : src.indexOf("\n];", start);
+  if (end < 0) return ["videos.ts 找不到 EPISODES"];
+  const blocks = episodeBlocks(src);
+  const bad = [];
+  // 清單裡除了一筆一筆的 { … }, 不能有別的東西（合併衝突的記號、寫到一半的）
+  if (blocks.join("") !== src.slice(src.indexOf("\n", start) + 1, end + 1)) bad.push("EPISODES 裡有不是一筆一筆的內容");
+  const seen = new Set();
+  for (const b of blocks) {
+    const ids = blockIds(b);
+    const title = b.match(/\n    title: (".*"),\n/)?.[1] ?? "（沒標題）";
+    if (!ids.length) bad.push(`${title} 沒有影片 id`);
+    if (Number.isNaN(Date.parse(b.match(/\n    publishAt: "([^"]*)"/)?.[1] ?? ""))) bad.push(`${title} 公開時間不對`);
+    for (const id of ids) {
+      if (!/^[A-Za-z0-9_-]{11}$/.test(id)) bad.push(`${title} 的 id「${id}」不是 11 碼`);
+      else if (seen.has(id)) bad.push(`${id} 重複`);
+      else {
+        const webp = join(wt, "public/videos", `${id}.webp`);
+        if (!existsSync(webp) || !statSync(webp).size) bad.push(`${id} 沒有封面`);
+      }
+      seen.add(id);
+    }
   }
-  return best ? `v${best[0]}.${String(best[1] + 1).padStart(2, "0")}` : "v0.00";
+  for (const id of before) if (!seen.has(id)) bad.push(`原本有的 ${id} 不見了`);
+  // Node 讀得懂 TypeScript 的版本（22.18 起）再真的載一次：語法壞了、筆數對不上都會在這裡現形
+  if (!bad.length && process.features?.typescript) {
+    try {
+      const mod = await import(`${pathToFileURL(f).href}?check=${Date.now()}-${Math.random()}`);
+      if (mod.EPISODES?.length !== blocks.length) bad.push(`videos.ts 載進來 ${mod.EPISODES?.length} 筆，原文 ${blocks.length} 筆`);
+    } catch (e) {
+      bad.push(`videos.ts 載不進來：${String(e.message).split("\n")[0]}`);
+    }
+  }
+  return bad;
 }
 
 /** 影片區封面：成片 1.5 秒那格存 webp（跟 scripts/video-covers.mjs 同規格） */
@@ -163,34 +209,51 @@ const videoCover = (mp4, out, size) =>
 
 const filesOf = (out) => ({ main: join(out, "main.mp4"), shorts: join(out, "shorts.mp4"), site: join(out, "site.json") });
 
+const DAILY_BRANCH = "feat/daily-videos-";
+const MERGE_TRIES = 3;
+
 /**
- * 官網影片區：videos.ts 加這批（made 每筆要有 out＝產物資料夾；另開 git worktree、產封面、開 PR 到 dev，不合併；不動目前的工作樹）。
- * 同一天第二班：分支已經在遠端、還沒合進 dev 就接著加，不蓋掉第一班的；PR 開著就只補說明。
+ * 官網影片區：videos.ts 加這批（made 每筆要有 out＝產物資料夾），另開 git worktree、產封面、開 PR 到 dev，
+ * 自己檢查過（siteProblems）就直接合進 dev、刪分支；不動目前的工作樹。
+ *
+ * v3.39：以前只開 PR 不合、每個 PR 還各佔一個 vX.YY。機器人開的 PR 不會跑檢查，也沒有人會去按合併，
+ * 12/6～1/2 堆了 23 個（每個都改 videos.ts 同一個位置，合一個其他的就衝突），站上整整四週沒有新片。現在：
+ *  - 標題、commit 用「video:」開頭，不佔版號（跟資料自動更新的「data:」一樣）
+ *  - 開了就合（gh pr merge --squash --admin，跟 data-refresh.yml 同一招）；剛開的 PR GitHub 還沒算好能不能合，會重試
+ *  - 合不進去：PR 留著、回報沒合成（排程紅燈）。同一晚第二班接在同一條分支、同一個 PR 上再合一次（不 push -f，11/23、11/24 各漏過片）
+ *  - 別天卡著沒合的每日影片 PR：這班從最新的 dev 開，把它們的集數跟封面一起帶進來，合完關掉舊 PR、刪舊分支——
+ *    最多只會有一個開著，不會再一天堆一個
+ * 回傳 { url, merged, added, carried }；沒有新的集數回 null。
  */
-export function addToSite(made, {
+export async function addToSite(made, {
   date, log = console.log, repo = REPO, cover = videoCover,
   gh = (args) => execFileSync("gh", args, { cwd: repo, encoding: "utf8" }),
+  wait = (ms) => new Promise((r) => setTimeout(r, ms)),
 } = {}) {
   if (!made.length) return null;
-  const br = `feat/daily-videos-${date}`;
+  const br = `${DAILY_BRANCH}${date}`;
   const wt = join(tmpdir(), `maplehelper-site-${date}-${Date.now()}`);
   const root = (...a) => execFileSync("git", a, { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  const fetchBranch = (name) => root("fetch", "-q", "origin", `+refs/heads/${name}:refs/remotes/origin/${name}`);
+  const why = (e) => String(e.stderr || e.message).trim().split("\n")[0].slice(0, 160);
   root("fetch", "-q", "origin", "dev");
   let base = "origin/dev";
   if (root("ls-remote", "--heads", "origin", br).trim()) {
-    root("fetch", "-q", "origin", `+refs/heads/${br}:refs/remotes/origin/${br}`);
+    fetchBranch(br);
     // 已經合進 dev 的舊分支就從 dev 開（推上去還是往前走，不用 -f）
     if (root("rev-list", "--count", `origin/dev..origin/${br}`).trim() !== "0") base = `origin/${br}`;
   }
   root("worktree", "add", "-q", "-B", br, wt, base);
-  const git = (...a) => execFileSync("git", a, { cwd: wt, encoding: "utf8" });
+  const git = (...a) => execFileSync("git", a, { cwd: wt, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   try {
     const f = join(wt, "src/lib/videos.ts");
     let s = readFileSync(f, "utf8");
+    const before = episodeBlocks(s).flatMap(blockIds);
+    const have = new Set(before);
     const entries = [];
     const added = [];
     for (const v of made) {
-      if (!v.shorts || s.includes(v.shorts)) continue;
+      if (!v.shorts || have.has(v.shorts)) continue;
       const files = filesOf(v.out);
       const site = JSON.parse(readFileSync(files.site, "utf8"));
       const lines = [
@@ -205,31 +268,92 @@ export function addToSite(made, {
       ];
       entries.push(lines.join("\n") + "\n");
       added.push(v);
+      for (const id of [v.main, v.shorts]) if (id) have.add(id);
       if (v.main) cover(files.main, join(wt, "public/videos", `${v.main}.webp`), "640:360");
       cover(files.shorts, join(wt, "public/videos", `${v.shorts}.webp`), "360:640");
     }
-    if (!entries.length) return null;
-    const end = s.indexOf("\n];", s.indexOf("export const EPISODES"));
-    s = s.slice(0, end + 1) + entries.join("") + s.slice(end + 1);
-    writeFileSync(f, s);
-    const pr = JSON.parse(gh(["pr", "list", "--head", br, "--base", "dev", "--state", "open", "--json", "number,title,body,url"]) || "[]")[0];
-    // 版號：接著加就沿用 PR 的；不然 dev 最近的 commit 跟還開著的 PR 標題裡最大的再加 1（開著的 PR 已經佔走的號碼不能重複）
-    let open = "";
-    try { open = gh(["pr", "list", "--state", "open", "--json", "title", "--jq", ".[].title"]); } catch {}
-    const tag = pr?.title.match(/^v\d+\.\d+/)?.[0] ?? nextVersion(`${git("log", "origin/dev", "--format=%s", "-60")}\n${open}`);
-    git("add", "src/lib/videos.ts", "public/videos");
-    git("commit", "-q", "-m", `${tag}: 影片區加 ${date} 的每日影片 ${entries.length} 筆（自動）\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`);
-    git("push", "-q", "-u", "origin", br); // 不准 -f：第二班會把第一班的蓋掉（11/23、11/24 各漏過片）
-    const list = added.map((v) => `「${v.title}」`).join("、");
-    if (pr) {
-      gh(["api", "-X", "PATCH", `repos/{owner}/{repo}/pulls/${pr.number}`, "-f", `body=後來這班又加：${list}。\n\n${pr.body}`]);
-      log(`官網影片區 PR 補上 ${added.length} 筆：${pr.url}`);
-      return pr.url;
+    // 別天卡著沒合的每日影片 PR：集數跟封面一起帶進來（帶不進來的留著，不擋今天這批）
+    const carried = [];
+    let open = [];
+    try { open = JSON.parse(gh(["pr", "list", "--base", "dev", "--state", "open", "--limit", "100", "--json", "number,headRefName,url,isCrossRepository"]) || "[]"); } catch (e) { log(`讀不到開著的 PR：${why(e)}`); }
+    const stuck = open
+      .filter((p) => p.headRefName?.startsWith(DAILY_BRANCH) && p.headRefName !== br && !p.isCrossRepository)
+      .sort((a, b) => a.headRefName.localeCompare(b.headRefName));
+    for (const p of stuck) {
+      try {
+        fetchBranch(p.headRefName);
+        const mine = [];
+        for (const b of episodeBlocks(root("show", `origin/${p.headRefName}:src/lib/videos.ts`))) {
+          const ids = blockIds(b);
+          if (!ids.length || ids.some((id) => have.has(id))) continue;
+          // 先確認封面都在那條分支上，缺一張就整個 PR 不帶（不留下帶一半的）
+          for (const id of ids) root("cat-file", "-e", `origin/${p.headRefName}:public/videos/${id}.webp`);
+          mine.push({ b, ids });
+        }
+        for (const { b, ids } of mine) {
+          for (const id of ids) git("checkout", `origin/${p.headRefName}`, "--", `public/videos/${id}.webp`);
+          entries.push(b);
+          ids.forEach((id) => have.add(id));
+        }
+        carried.push(p);
+        log(`帶上卡著的 PR #${p.number}（${p.headRefName}）${mine.length} 筆`);
+      } catch (e) {
+        log(`卡著的 PR #${p.number} 帶不進來，留著：${why(e)}`);
+      }
     }
-    const body = `每日影片（pipeline/video/daily.mjs）傳好後自動加進 /videos：${list}。公開時間到了頁面才會顯示。\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)`;
-    const url = gh(["pr", "create", "--base", "dev", "--head", br, "--title", `${tag}: 影片區加 ${date} 每日影片`, "--body", body]).trim();
-    log(`官網影片區 PR：${url}`);
-    return url;
+    if (!entries.length) return null;
+    // 舊的排前面（帶進來的是前幾天的）
+    const at = (b) => Date.parse(b.match(/\n    publishAt: "([^"]*)"/)?.[1] ?? "") || 0;
+    const sorted = entries.map((b, i) => ({ b, i })).sort((x, y) => at(x.b) - at(y.b) || x.i - y.i).map((x) => x.b);
+    const end = s.indexOf("\n];", s.indexOf("export const EPISODES"));
+    s = s.slice(0, end + 1) + sorted.join("") + s.slice(end + 1);
+    writeFileSync(f, s);
+    const bad = await siteProblems(wt, before);
+    if (bad.length) throw new Error(`影片區檢查沒過，不開 PR：${bad.slice(0, 5).join("、")}`);
+    const pr = JSON.parse(gh(["pr", "list", "--head", br, "--base", "dev", "--state", "open", "--json", "number,title,body,url"]) || "[]")[0];
+    const title = `video: 影片區加 ${date} 每日影片`;
+    git("add", "src/lib/videos.ts", "public/videos");
+    git("commit", "-q", "-m", `video: 影片區加 ${date} 的每日影片 ${entries.length} 筆（自動）\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`);
+    git("push", "-q", "-u", "origin", br); // 不准 -f：第二班會把第一班的蓋掉（11/23、11/24 各漏過片）
+    const list = added.map((v) => `「${v.title}」`).join("、") || "（這班沒有新的）";
+    const also = carried.length ? `\n\n一起帶上之前卡著沒合的：${carried.map((p) => `#${p.number}`).join("、")}（合併後會關掉）。` : "";
+    let url;
+    if (pr) {
+      gh(["api", "-X", "PATCH", `repos/{owner}/{repo}/pulls/${pr.number}`, "-f", `body=後來這班又加：${list}。${also}\n\n${pr.body}`]);
+      url = pr.url;
+      log(`官網影片區 PR 補上 ${entries.length} 筆：${url}`);
+    } else {
+      const body = `每日影片（pipeline/video/daily.mjs）傳好後自動加進 /videos：${list}。公開時間到了頁面才會顯示。${also}\n\n檢查過（id、封面、原有集數都在）就自動合進 dev；正式機要等 dev release 到 main。\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)`;
+      url = gh(["pr", "create", "--base", "dev", "--head", br, "--title", title, "--body", body]).trim();
+      log(`官網影片區 PR：${url}`);
+    }
+    let merged = false;
+    let mergeError = "";
+    for (let i = 0; i < MERGE_TRIES && !merged; i++) {
+      if (i) await wait(10_000);
+      try {
+        gh(["pr", "merge", url, "--squash", "--admin", "--subject", `${title}（自動）`]);
+        merged = true;
+      } catch (e) {
+        mergeError = why(e);
+      }
+    }
+    if (!merged) {
+      log(`官網影片區 PR 沒合進 dev，留著給下一班帶：${mergeError}`);
+      return { url, merged, added: added.length, carried: [] };
+    }
+    log(`官網影片區 PR 已合進 dev：${url}`);
+    // 合完才收：分支刪掉、卡著的舊 PR 關掉（它們的內容已經在 dev）
+    try { root("push", "-q", "origin", "--delete", br); } catch (e) { log(`分支 ${br} 沒刪掉：${why(e)}`); }
+    for (const p of carried) {
+      try {
+        gh(["pr", "close", String(p.number), "--comment", `內容已經跟著 ${url}（${date} 這班）一起合進 dev，這張關掉。`]);
+        root("push", "-q", "origin", "--delete", p.headRefName);
+      } catch (e) {
+        log(`舊 PR #${p.number} 沒收乾淨：${why(e)}`);
+      }
+    }
+    return { url, merged, added: added.length, carried: carried.map((p) => p.number) };
   } finally {
     root("worktree", "remove", "--force", wt);
   }
@@ -351,7 +475,10 @@ export async function daily({ date = targetDateTw(), dryRun = false, site = true
   const all = [...before, ...made];
   writeFileSync(madeFile, JSON.stringify(all, null, 2));
   if (site && env.GH_TOKEN && made.length) {
-    try { addToSite(all, { date, log }); } catch (e) {
+    try {
+      const r = await addToSite(all, { date, log });
+      if (r && !r.merged) failed.push({ key: "官網影片區 PR", why: `開了沒合進 dev：${r.url}` });
+    } catch (e) {
       const why = e.message.split("\n")[0];
       log(`官網影片區 PR 沒開成：${why}`);
       failed.push({ key: "官網影片區 PR", why: why.slice(0, 160) });
