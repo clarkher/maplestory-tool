@@ -37,7 +37,7 @@ export type StageInput = {
 const INK = "#2b2b2b";
 const BROWN = "#3c3028";
 const BLUE = "#1e5ac8";
-const FONT = '"Noto Sans TC", "Microsoft JhengHei", sans-serif';
+const FONT = '"PingFang TC", "Microsoft JhengHei", sans-serif';
 const GRID = 64;
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));

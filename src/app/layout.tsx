@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Noto_Sans_TC } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -10,14 +10,8 @@ import { adsenseMeta } from "@/lib/ads";
 import { restoreScrollBootstrap } from "@/lib/history-scroll";
 import { HOME_TITLE, OG_BASE, SITE_ROBOTS, SITE_URL, TITLE_TEMPLATE, websiteLd } from "@/lib/seo";
 
-const notoTC = Noto_Sans_TC({
-  subsets: ["latin"],
-  weight: ["400", "500", "700", "900"],
-  variable: "--font-noto-tc",
-  display: "swap",
-});
-
-// 英文、數字用 Inter（v1.89 A 攻略工具）：字型堆疊排在 Noto 前面，中文字 Inter 沒有，自動落到 Noto
+// 英文、數字用 Inter（v1.89 A 攻略工具）；中文字 Inter 沒有，自動落到裝置內建的字（蘋方、微軟正黑、Android 的 Noto）。
+// v3.49 起不再下載 Noto Sans TC：它每頁要抓 0.8–1.9MB，佔整頁一半以上；堆疊在 globals.css 的 --font-sans
 const inter = Inter({
   subsets: ["latin"],
   weight: ["400", "600", "700", "800"],
@@ -68,7 +62,7 @@ const themeBootstrap = `(function(){try{var t=localStorage.getItem("ms-theme");i
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // globals.css 開了全站平滑捲動；Next 16 起要有 data-scroll-behavior，換頁捲回頂端才會直接跳，不會從底部一路滑上去
-    <html lang="zh-Hant" className={`${inter.variable} ${notoTC.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang="zh-Hant" className={inter.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
         {/* 瀏覽器自己還原捲動位置（上一頁、重新整理）不經過 Next：這段跟 HistoryScrollJump 讓它直接跳回原位 */}

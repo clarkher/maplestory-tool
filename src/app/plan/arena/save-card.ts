@@ -3,7 +3,7 @@ import { loadImage } from "@/lib/arena/look";
 
 export type CardText = { title: string; head: string; cells: Array<[string, string]>; shot: string | null };
 const W = 1080, H = 1350;
-const FONT = 'Inter, "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif';
+const FONT = 'Inter, "PingFang TC", "Microsoft JhengHei", sans-serif';
 
 /** 一行放不下就縮小字，不切掉 */
 function line(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, weight: number, color: string, room: number): void {

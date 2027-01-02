@@ -14,7 +14,7 @@ const HEAD = 170;
 const COL = (W - PAD * 2) / 7;
 const ROW = 150;
 const WEEK_HEAD = 36;
-const FONT = '"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif';
+const FONT = '"PingFang TC","Microsoft JhengHei",sans-serif';
 const C = { paper: "#f5f6f8", card: "#ffffff", deep: "#eceef2", edge: "#dcdfe6", ink: "#14171d", soft: "#4f5765", maple: "#a8360a" };
 
 function loadImage(src: string): Promise<HTMLImageElement | null> {

@@ -253,9 +253,11 @@ describe("A 攻略工具的底、卡片、框、圓角（v1.89）", () => {
 });
 
 describe("A 攻略工具的字（v1.89）", () => {
-  it("英數字先用 Inter，中文再用 Noto Sans TC", () => {
+  // v3.49：中文不再下載 Noto Sans TC（每頁 0.8–1.9MB，佔整頁一半以上），改用裝置內建的字
+  it("英數字用 Inter，中文用裝置內建的字（蘋方、微軟正黑），不再下載中文字型", () => {
     const theme = css.match(/@theme\s*\{([^}]*)\}/)?.[1] ?? "";
-    expect(theme).toMatch(/--font-sans:\s*var\(--font-inter\),\s*var\(--font-noto-tc\)/);
+    expect(theme).toMatch(/--font-sans:\s*var\(--font-inter\),\s*ui-sans-serif,\s*system-ui,\s*"PingFang TC",\s*"Microsoft JhengHei",\s*sans-serif;/);
+    expect(css).not.toContain("--font-noto-tc");
   });
 
   it("有 num 這個 utility：數字等寬", () => {

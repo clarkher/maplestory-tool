@@ -101,8 +101,8 @@ export async function drawShareImage(
 
   const { heading, big, bottom } = shareLines(card);
 
-  // 字型：Noto Sans TC 依 unicode-range 切成很多子集，fonts.ready 不會等沒被要求的子集，
-  // 所以每個字重都要拿「實際會畫的每一串字」去 load，再等 ready，免得第一次畫成備用字
+  // 字型：網頁字型（v3.49 起只剩英數字的 Inter）依 unicode-range 切成子集，fonts.ready 不會等沒被要求的子集，
+  // 所以每個字重都要拿「實際會畫的每一串字」去 load，再等 ready，免得第一次畫成備用字。中文是裝置內建的字，不用等
   const sample = (px: number, w: string, text: string) => document.fonts.load(`${w} ${px}px ${font}`, text);
   try {
     await Promise.all([

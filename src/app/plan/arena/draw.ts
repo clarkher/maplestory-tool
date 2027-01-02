@@ -74,7 +74,7 @@ function clouds(ctx: CanvasRenderingContext2D, view: View, camera: Camera): void
 
 function number(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, crit: boolean, alpha: number, miss = false): void {
   ctx.globalAlpha = alpha;
-  ctx.font = `900 ${crit ? 34 : 27}px Inter, "Noto Sans TC", sans-serif`;
+  ctx.font = `900 ${crit ? 34 : 27}px Inter, "PingFang TC", "Microsoft JhengHei", sans-serif`;
   ctx.textAlign = "center";
   ctx.lineJoin = "round";
   ctx.lineWidth = 6;
@@ -221,7 +221,7 @@ export function draw(ctx: CanvasRenderingContext2D, world: World, assets: Assets
 /** 倒數的大字 */
 export function drawCount(ctx: CanvasRenderingContext2D, view: View, text: string, ratio: number): void {
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-  ctx.font = '900 96px Inter, "Noto Sans TC", sans-serif';
+  ctx.font = '900 96px Inter, "PingFang TC", "Microsoft JhengHei", sans-serif';
   ctx.textAlign = "center";
   ctx.lineJoin = "round";
   ctx.lineWidth = 14;

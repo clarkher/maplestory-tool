@@ -227,3 +227,28 @@ describe("影片封面先載第一屏的（v3.37）", () => {
     expect(cover).toContain('class="h-full w-full object-cover"');
   });
 });
+
+// v3.49：Noto Sans TC 每頁要下載 0.8–1.9MB（佔整頁 48–68%），改用裝置內建的字。
+// 畫布出的圖（成績卡、改名卡、傷害數字）字型是寫死的字串，網頁字型拿掉後要點名繁體的內建字，
+// 不然只剩 sans-serif，有的裝置會挑到日文或簡體字形
+describe("中文用裝置內建的字（v3.49）", () => {
+  const read = (...parts: string[]) => fs.readFileSync(path.join(process.cwd(), "src", ...parts), "utf8");
+
+  it("layout 只載 Inter（英數字），不載中文字型", () => {
+    const layout = read("app", "layout.tsx");
+    expect(layout).toMatch(/import \{ Inter \} from "next\/font\/google";/);
+    expect(layout).not.toContain("Noto_Sans_TC");
+  });
+
+  it("畫布用的字型字串都點名蘋方跟微軟正黑", () => {
+    const files = [["app", "plan", "arena", "draw.ts"], ["app", "plan", "arena", "save-card.ts"], ["app", "plan", "leaf", "download.ts"], ["lib", "rename", "stage.ts"]];
+    for (const parts of files) {
+      const stacks = read(...parts).match(/[^\n]*sans-serif[^\n]*/g) ?? [];
+      expect(stacks.length, parts.join("/")).toBeGreaterThan(0);
+      for (const line of stacks) {
+        expect(line, parts.join("/")).toContain('"PingFang TC"');
+        expect(line, parts.join("/")).toContain('"Microsoft JhengHei"');
+      }
+    }
+  });
+});
