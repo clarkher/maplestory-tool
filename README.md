@@ -503,6 +503,16 @@ Vercel 免費方案不能商用（要放 AdSense），Pro 一個月 US$20；改�
 - **Claude Code 的 Neon 工具**（v1.35）：`.mcp.json` 接 Neon MCP（`https://mcp.neon.tech/mcp`，OAuth，第一次用時跳 Neon 登入，檔案裡沒有金鑰）；
   `.claude/skills/neon/` 是 Neon 官方 agent skill（`skills-lock.json` 記來源與雜湊，`neon skills status`／`neon skills update -y` 檢查更新；裝的時候要 Node 22.20 以上）。
 - **搜尋引擎**：測試機（`APP_ENV` 不是 production）的 `_headers` 整站加 `X-Robots-Tag: noindex`。
+- **安全標頭（v3.37）**：`cache-headers.mjs` 的 `SECURITY_HEADERS`，三個 Worker 的 `_headers` 整站都帶：`Strict-Transport-Security: max-age=31536000`、
+  `X-Content-Type-Options: nosniff`、`Referrer-Policy: strict-origin-when-cross-origin`、`X-Frame-Options: SAMEORIGIN`。
+  **沒有放 Content-Security-Policy**：站上有 GA、AdSense、YouTube 內嵌、綠界／LINE Pay 導頁，整套 CSP 寫錯一條就擋掉其中一樣，要加得一樣一樣測。
+  `Referrer-Policy` 不能改成 `no-referrer`（YouTube 內嵌沒收到來源網域會拒播）。`/api/*` 是 Worker 自己回的，不吃 `_headers`，沒有這四條。
+- **檔名固定的圖的快取（v3.37）**：沒寫規則的路徑 Cloudflare 預設 `max-age=0`，回訪每張都回伺服器問。現在 `public/` 最上層每個資料夾都有規則
+  （`cf/headers.test.ts` 會擋新資料夾沒寫）：影片封面、職業頭像、小地圖、分頁圖示等一天內直接用、七天內先用舊的再背景問；
+  練功場網址帶 `?v=<雜湊>` 的圖（地圖、怪、角色、特效）一年；攻略文的圖見「職業×等級攻略文」那節。要馬上換圖就換檔名或加 `?v=`。
+- **品牌圖（v3.37）**：導覽列楓葉畫 30×30，用 `public/assets/brand/emblem-128.webp`（128×128、16KB，原檔對半平均，網址在 `src/lib/brand.gen.json`），
+  不再載 256×256 的 `public/brand-emblem.png`（125KB；原檔留著給角色列預設頭像、影片片頭、驗收腳本）。分頁圖示 `src/app/favicon.ico`、`icon.png`、
+  `apple-icon.png` 是 256 色調色盤 PNG（77／78／69KB → 27／25／23KB）。楓葉重畫或換圖示後跑 `node scripts/brand-icons.mjs`。
 - **單筆資料頁不給收錄**（v2.85，11/29 AdSense 第二次以「缺乏價值的內容」退件，拍板 A 只留文章跟工具）：`/db/<類別>/<編號>` 全部
   `noindex, follow`（`src/lib/seo.ts` 的 `DETAIL_ROBOTS`）、`sitemap.xml` 不列；頁面照常能看、站內照常連。sitemap 只剩攻略、職業、工具、清單頁。
   v2.43 那支量字數藏薄頁的 `scripts/cf/thin-pages.mjs` 已拿掉。測試：`src/lib/__tests__/db-noindex.test.ts`。
@@ -727,7 +737,9 @@ ChatGPT 查網路主要靠 Bing；IndexNow 讓 Bing（跟 Yandex 等）不用等
   - 站位用地圖 JSON 的真落腳線（maplestory.io GMS/83 的 `footholds`，render 的位移用落腳線校正），所以不會飄空或站進牆；挑到不好看的地方用腳本 `ARTICLES` 的 `cards` 指定平台。角色用 `renderMode=4`（腳在圖正中間），`flipX` 在這個模式不可靠，腳本自己翻。
   - 新文章要在腳本加：寫手外觀 `PERSONAS`（鍵是 `persona.name`）、武器與主圖構圖 `ARTICLES`（武器要是文章寫到的）、新地圖的背景主題 `BACKDROP_OF`、新怪的外觀 `HERO_MOB_LOOK`。腳本會查項目在 `avatar.json`、每件拿掉要真的少東西（maplestory.io 缺圖只會默默不畫）。跑完每張都要用眼睛看。
   - 防呆 `src/lib/__tests__/job-article-images.test.ts`（`articleImageProblems`）：每篇的主圖、小頭像、每個非備案步驟的圖都要在清單裡，清單列的檔案要真的在，主圖寬至少 1200、比例 16:9；真檔尺寸要跟清單一樣、大小不超過上限（`hero` 300KB、路線卡 200KB），手動換圖沒更新清單也擋得到。缺圖不會讓文章下架，只擋合併。
-  - 快取（`cache-headers.mjs`）：`/assets/` 是一年 immutable，但 `/assets/guides/` 檔名固定、重畫就蓋掉原檔，另外設每次回伺服器確認（沒變 304），換圖不用改檔名。
+  - 快取（`cache-headers.mjs`）：`/assets/` 是一年 immutable，但 `/assets/guides/` 檔名固定、重畫就蓋掉原檔，不能放一年；換圖不用改檔名。
+    v3.37 起不再每次回伺服器確認：10 分鐘內直接用，之後一天內先畫手上那張、背景去問（`max-age=600, stale-while-revalidate=86400`）。
+    **換圖後自己驗收要強制重新整理**（或開無痕），不然 10 分鐘內會看到舊圖。
 - **伺服器頁的坑**：`src/lib/job-article.ts`、`static-data.ts` 一路 import 不能碰 `"use client"` 的模組，伺服器拿到的是假值（`LEVEL_CAP` 曾經從 `profile.ts` 來，會算成 NaN，所以搬到 `jobs.ts`），測試有掃。
 
 ### 攻略專區、一般攻略文（v1.88，11/09 使用者選 A 雜誌式）
@@ -740,6 +752,13 @@ ChatGPT 查網路主要靠 Bing；IndexNow 讓 Bing（跟 Yandex 等）不用等
 - **互導索引＋延伸閱讀（v2.19）**：職業攻略文結論框上面「<職業>這條線」等級條（照職業線自動接），所有攻略文文末「看完這篇，接著看」＝下一段大卡（職業文）＋3 張相關。相關照 `src/lib/guide-related.ts` 的 `RELATED_RULES`（等級範圍、排序、活動結束日）自動挑；**新的 .md 文章或 `GUIDE_PAGES` 新頁一定要在 `RELATED_RULES` 登記**，不然 `guide-related.test.ts` 紅。要手動指定：.md 設定區 `related: /guides/a, /guide`、職業文 JSON `"related": [...]`，排在自動的前面。
 - **防呆**（`guideProblems`，建置時有錯直接失敗）：**標題、內文都要寫「楓之谷經典版」**（11/09 使用者規則，職業攻略文也一樣，`job-article.ts` 的檢查）、日期格式、文章裡的圖都要存在。測試 `guide-markdown.test.ts` 另驗主圖在、站內 `/guides/` 連結連得到、專區每張卡標題都有「楓之谷經典版」。
 - **卡片主圖**：`scripts/guide-card-heroes.mjs` 產 `GUIDE_PAGES` 跟一般文章的 16:9 主圖（用法寫在檔案開頭）。
+- **卡片小圖（v3.37）**：列表卡片只畫 300 多 px 寬，原本每張都載 1536×864 的主圖（200–294KB，`/guides` 手機一頁光圖 2.4MB）。
+  `scripts/guide-card-thumbs.mjs` 每張主圖另外產 384、768 寬兩張（1536 的 1/4、1/2），放 `public/assets/guide-cards/<slug>.<主圖雜湊前 8 碼>-<寬>.webp`；
+  卡片（`/guides` 大圖跟卡片牆、文末「接著看」）用 `srcset`＋`sizes` 讓瀏覽器挑（`cardSrcSet`，清單裡留著主圖 1536，3 倍螢幕、桌機大圖不會變糊），文章頁照舊用 `hero.webp`。
+  檔名帶主圖雜湊所以吃 `/assets/` 一年長快取。小圖用「對半平均」縮（`scripts/box-shrink.mjs`）：瀏覽器把大圖畫小本來就是先做 1/2、1/4 的版本再微調，
+  存的就是那兩張，畫出來跟載主圖一樣；**不要換成 lanczos 之類的縮法或別的寬度**（會比原本銳利，等於改畫面）。
+  **產主圖的兩支腳本存完會自己重產小圖；手動換 `hero.webp` 要跑 `node scripts/guide-card-thumbs.mjs`**，
+  沒跑那張卡片照舊載主圖（`cardThumbs` 對不上雜湊就不給），`perf-weight.test.ts` 會擋合併。一張主圖多 2 檔，算在主站 19,500 檔上限裡。
 
 ### GA 事件（v1.32）
 

@@ -38,6 +38,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { writeCardThumbs } from "./guide-card-thumbs.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ARTICLES_DIR = path.join(ROOT, "src/data/job-articles");
@@ -1091,6 +1092,8 @@ async function makeHero(entry, persona, weapon, dir, plan) {
   }
   if (jpgBytes > HERO.maxBytes) throw new Error(`${entry.slug} hero.jpg 壓不到 300KB`);
   const webpBytes = await writeWebp(await pipeline().png().toBuffer(), webp, HERO.maxBytes, 84);
+  // 列表卡片用的小圖（v3.37，scripts/guide-card-thumbs.mjs）跟著主圖重產
+  await writeCardThumbs(entry.slug);
   console.log(`  hero ${meta.width}×${meta.height} jpg ${(jpgBytes / 1024).toFixed(0)}KB webp ${(webpBytes / 1024).toFixed(0)}KB`);
   return { w: meta.width, h: meta.height };
 }

@@ -141,7 +141,8 @@ async function map() {
     else lines.push([f.x1, f.x2, f.y1]);
   }
   const spawns = data.mobs.filter(m => m.id < 9_000_000 && lines.some(l => l[2] === m.y && m.x > l[0] + 20 && m.x < l[1] - 20)).map(m => [m.x, m.y]);
-  const image = await sharp(png).webp({ quality: 82, alphaQuality: 90 }).toFile(path.join(OUT, "map.webp"));
+  // v3.37：effort 6（壓久一點）同樣品質小 7%（525KB → 487KB）。地圖是像素圖，品質再降會糊；無損反而要 570KB
+  const image = await sharp(png).webp({ quality: 82, alphaQuality: 90, effort: 6 }).toFile(path.join(OUT, "map.webp"));
   // 圖上位置＝世界座標＋(ox, oy)：腳本量法＝最下面那條地板的草皮高度、最左地板的左緣
   return { id: MAP, w: image.width, h: image.height, ox: 630, oy: 611, lines, ropes: (data.ladderRopes ?? []).map(r => [r.x, r.y1, r.y2]), spawns: [...new Map(spawns.map(s => [s.join(), s])).values()] };
 }
