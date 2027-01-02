@@ -29,4 +29,17 @@ describe("影片清單（v2.32）", () => {
       if (ep.tool) expect(ep.tool.href.startsWith("/")).toBe(true);
     }
   });
+
+  it("同一個題目（同一隻怪、同一個目的地）只列一次", () => {
+    // 11/23～11/25 頻道清單漏讀，藍寶、紅寶、地鐵一號線[地區03]、地鐵二號線[地區02]、森林迷宮V 各重做過一次（v2.69 修掉），
+    // 站上同一題出現兩支；v3.42 只留後來正片＋短影音都有的那支。每日影片加進來時也會擋（pipeline/video/daily.mjs addToSite）
+    const seen = new Map<string, string>();
+    for (const ep of EPISODES) {
+      const m = ep.tool?.href.match(/^\/(go\?to=|db\/monsters\/)(\d+)/);
+      if (!m) continue;
+      const key = `${m[1].startsWith("go") ? "go" : "mob"}-${m[2]}`;
+      expect(seen.get(key), `${ep.title} 跟 ${seen.get(key)} 是同一題`).toBeUndefined();
+      seen.set(key, ep.title);
+    }
+  });
 });

@@ -321,10 +321,10 @@ const sitePlayground = () => {
     return "";
   };
   const id = (c, key) => `${c}${key}`.padEnd(11, "0");
-  const make = (key, at) => {
+  const make = (key, at, href = "/go") => {
     const out = join(root, key);
     mkdirSync(out, { recursive: true });
-    writeFileSync(join(out, "site.json"), JSON.stringify({ title: `${key} 怎麼去？`, summary: "s", tool: { href: "/go", text: "地圖導航" } }));
+    writeFileSync(join(out, "site.json"), JSON.stringify({ title: `${key} 怎麼去？`, summary: "s", tool: { href, text: "地圖導航" } }));
     return { key, title: `${key} 怎麼去？`, at, main: id("M", key), shorts: id("S", key), out };
   };
   const run = async (made, date = "2026-11-24", cover = (_, out) => writeFileSync(out, "webp")) => {
@@ -439,6 +439,34 @@ test("addToSite：全部都在影片區了就不開空的 PR", async () => {
   assert.equal(await p.run([p.make("a", A("12:00"))]), null);
   assert.equal(p.g(p.origin, "rev-parse", "dev"), head);
   assert.equal(p.calls.filter((c) => c[1] === "create").length, 1);
+  rmSync(p.root, { recursive: true, force: true });
+});
+
+test("addToSite：站上已經有的題目被重做了（11/23～11/25 五題各做了兩次）——不列第二支", async () => {
+  const p = sitePlayground();
+  await p.run([p.make("a", A("12:00"), "/go?to=103000201&from=103000000")]);
+  const head = p.g(p.origin, "rev-parse", "dev");
+  // 同一個目的地、不同的影片 id
+  assert.equal(await p.run([p.make("b", A("19:00"), "/go?to=103000201&from=103000000")]), null);
+  assert.equal(p.g(p.origin, "rev-parse", "dev"), head);
+  // 同一批裡重複也只收第一支；別的題目照收
+  const r = await p.run([p.make("c", A("12:00"), "/db/monsters/100101"), p.make("d", A("19:00"), "/db/monsters/100101"), p.make("e", A("21:00"), "/db/monsters/130101")]);
+  assert.equal(r.added, 2);
+  const ts = p.show("src/lib/videos.ts");
+  assert.equal(p.count(ts, `"${p.id("S", "c")}"`), 1);
+  assert.equal(p.count(ts, `"${p.id("S", "d")}"`), 0);
+  assert.equal(p.count(ts, `"${p.id("S", "e")}"`), 1);
+  rmSync(p.root, { recursive: true, force: true });
+});
+
+test("siteLists：做過的題目也看 dev 上的影片區（每日影片先合進 dev，排程跑的 main 要等 release 才有）", async () => {
+  const { siteLists, doneFromSite } = await import("./daily.mjs");
+  const p = sitePlayground();
+  await p.run([p.make("a", A("12:00"), "/go?to=103000201&from=103000000")]);
+  // 本機那份（排程機器上是 main）還沒有這一集
+  assert.doesNotMatch(readFileSync(join(p.repo, "src/lib/videos.ts"), "utf8"), /103000201/);
+  const done = new Set(siteLists(p.repo).flatMap((src) => [...doneFromSite(src)]));
+  assert.ok(done.has("go-103000201"));
   rmSync(p.root, { recursive: true, force: true });
 });
 

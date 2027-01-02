@@ -63,6 +63,24 @@ export function doneFromSite(src) {
   return done;
 }
 
+/** 工具連結 → 題目（go-123／mob-456）；不是每日影片那兩種連結回 undefined */
+export const topicOf = (href) => [...doneFromSite(`href: ${JSON.stringify(String(href))}`)][0];
+
+/**
+ * 影片區清單的原文：這台機器上的那份，加上 dev 上的那份（v3.42）。
+ * 排程跑的是 main，每日影片是先合進 dev、release 才到 main——只看本機那份，頻道清單漏讀時擋不住最近幾天做過的題目。
+ */
+export function siteLists(repo = REPO) {
+  const out = [];
+  try { out.push(readFileSync(join(repo, "src/lib/videos.ts"), "utf8")); } catch {}
+  try {
+    const git = (...a) => execFileSync("git", a, { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 26 });
+    git("fetch", "-q", "origin", "dev");
+    out.push(git("show", "origin/dev:src/lib/videos.ts"));
+  } catch {}
+  return out;
+}
+
 /** 這一天要做什麼：full＝正片＋短影音、shorts＝只有短影音，各配好公開時間 */
 export function planDay(date, done, { mobs = mobTopics(), gos = goTopics() } = {}) {
   // 還沒做過的全部當候選：題目不適合做時一路往後找（v2.65 以前只拿前 6 個，全不適合時段就空著）
@@ -221,6 +239,7 @@ const MERGE_TRIES = 3;
  *  - 標題、commit 用「video:」開頭，不佔版號（跟資料自動更新的「data:」一樣）
  *  - 開了就合（gh pr merge --squash --admin，跟 data-refresh.yml 同一招）；剛開的 PR GitHub 還沒算好能不能合，會重試
  *  - 合不進去：PR 留著、回報沒合成（排程紅燈）。同一晚第二班接在同一條分支、同一個 PR 上再合一次（不 push -f，11/23、11/24 各漏過片）
+ *  - v3.42：站上已經有的題目（同一隻怪、同一個目的地）不列第二支
  *  - 別天卡著沒合的每日影片 PR：這班從最新的 dev 開，把它們的集數跟封面一起帶進來，合完關掉舊 PR、刪舊分支——
  *    最多只會有一個開著，不會再一天堆一個
  * 回傳 { url, merged, added, carried }；沒有新的集數回 null。
@@ -250,12 +269,20 @@ export async function addToSite(made, {
     let s = readFileSync(f, "utf8");
     const before = episodeBlocks(s).flatMap(blockIds);
     const have = new Set(before);
+    // 站上已經有的題目：重做的（11/23～11/25 頻道清單漏讀，五題各做了兩次）不列第二支
+    const topics = doneFromSite(s);
     const entries = [];
     const added = [];
     for (const v of made) {
       if (!v.shorts || have.has(v.shorts)) continue;
       const files = filesOf(v.out);
       const site = JSON.parse(readFileSync(files.site, "utf8"));
+      const topic = topicOf(site.tool.href);
+      if (topic && topics.has(topic)) {
+        log(`${v.title} 站上已經有同一題（${topic}），不再列`);
+        continue;
+      }
+      if (topic) topics.add(topic);
       const lines = [
         "  {",
         `    title: ${JSON.stringify(site.title)},`,
@@ -286,11 +313,14 @@ export async function addToSite(made, {
         for (const b of episodeBlocks(root("show", `origin/${p.headRefName}:src/lib/videos.ts`))) {
           const ids = blockIds(b);
           if (!ids.length || ids.some((id) => have.has(id))) continue;
+          const topic = [...doneFromSite(b)][0];
+          if (topic && (topics.has(topic) || mine.some((m) => m.topic === topic))) continue;
           // 先確認封面都在那條分支上，缺一張就整個 PR 不帶（不留下帶一半的）
           for (const id of ids) root("cat-file", "-e", `origin/${p.headRefName}:public/videos/${id}.webp`);
-          mine.push({ b, ids });
+          mine.push({ b, ids, topic });
         }
-        for (const { b, ids } of mine) {
+        for (const { b, ids, topic } of mine) {
+          if (topic) topics.add(topic);
           for (const id of ids) git("checkout", `origin/${p.headRefName}`, "--", `public/videos/${id}.webp`);
           entries.push(b);
           ids.forEach((id) => have.add(id));
@@ -423,7 +453,7 @@ export async function daily({ date = targetDateTw(), dryRun = false, site = true
   const token = await getAccessToken(creds);
   const videos = await channelVideos(token);
   const done = doneFromDescriptions(videos.map((v) => v.snippet?.description));
-  for (const k of doneFromSite(readFileSync(join(REPO, "src/lib/videos.ts"), "utf8"))) done.add(k);
+  for (const src of siteLists()) for (const k of doneFromSite(src)) done.add(k);
   const plan = planDay(date, done);
   const outRoot = resolve(env.VIDEO_OUT || join(tmpdir(), "maplehelper-daily", date));
   log(`${date}：頻道 ${videos.length} 支，做過 ${done.size} 個題目`);
