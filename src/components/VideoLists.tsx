@@ -32,9 +32,10 @@ export function ShortsRow({ builtAt, page, limit }: { builtAt: number; page: str
   if (!list.length) return null;
   return (
     <ul className="scroll-x -mx-1 flex gap-3 px-1 pb-2">
-      {list.map(ep => (
+      {list.map((ep, index) => (
         <li key={ep.shorts} className="w-[44%] shrink-0 space-y-1.5 sm:w-48">
-          <VideoPlayer id={ep.shorts!} title={ep.title} kind="shorts" page={page} />
+          {/* v3.37：手機一排看得到兩支多一點——前三支封面直接載，第一支是第一屏最大的圖、優先載；後面的捲到才載 */}
+          <VideoPlayer id={ep.shorts!} title={ep.title} kind="shorts" page={page} first={index === 0 ? "lcp" : index < 3 ? "eager" : undefined} />
           <p className="text-[14px] font-bold leading-snug">{ep.title}</p>
           <ToolLink ep={ep} />
         </li>
@@ -49,9 +50,10 @@ export function MainGrid({ builtAt }: { builtAt: number }) {
   if (!list.length) return null;
   return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {list.map(ep => (
+      {list.map((ep, index) => (
         <li key={ep.main} className="space-y-1.5">
-          <VideoPlayer id={ep.main!} title={ep.title} kind="main" page="videos" />
+          {/* v3.37：第一支在手機第一屏就露出來，封面直接載 */}
+          <VideoPlayer id={ep.main!} title={ep.title} kind="main" page="videos" first={index === 0 ? "eager" : undefined} />
           <p className="text-[12px] ink-faint">{md(ep.publishAt)}</p>
           <p className="font-bold leading-snug">{ep.title}</p>
           <p className="text-[13px] leading-snug ink-soft">{ep.summary}</p>

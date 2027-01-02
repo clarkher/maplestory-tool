@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ArticleList } from "@/components/ArticleList";
 import { ShortsRow } from "@/components/VideoLists";
 import type { ArticleEntry } from "@/lib/article-entry";
-import { GUIDE_CATEGORIES, GUIDE_TAG_FILTERS, cardDate, cardExcerpt, filterCards, hubOrder, pageCount, type GuideCard, type GuideCategory } from "@/lib/guide-catalog";
+import { GUIDE_CATEGORIES, GUIDE_TAG_FILTERS, cardDate, cardExcerpt, cardSrcSet, filterCards, hubOrder, pageCount, type GuideCard, type GuideCategory } from "@/lib/guide-catalog";
 import { eventLabel } from "@/lib/guide-events";
 import { useNowAfterMount } from "@/lib/use-now";
 
@@ -55,7 +55,8 @@ function Featured({ card, now }: { card: GuideCard; now: number }) {
   return (
     <Link href={card.href} className="group block overflow-hidden rounded-[var(--radius-card)] glass wood-frame">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={card.image} alt={card.imageAlt} width={1536} height={864} fetchPriority="high" className="aspect-video w-full object-cover" />
+      {/* v3.37：手機拿 768 寬的小圖、桌機跟 3 倍螢幕照舊拿主圖（srcset） */}
+      <img src={card.image} srcSet={cardSrcSet(card)} sizes="(min-width: 1024px) 1024px, 100vw" alt={card.imageAlt} width={1536} height={864} fetchPriority="high" className="aspect-video w-full object-cover" />
       <span className="block space-y-1.5 p-4">
         <Meta card={card} now={now} />
         <span className="block text-[20px] font-black leading-snug tracking-tight group-hover:underline sm:text-[24px]">{card.title}</span>
@@ -70,7 +71,8 @@ function Card({ card, now }: { card: GuideCard; now: number }) {
   return (
     <Link href={card.href} className="group flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] glass wood-frame transition-transform hover:-translate-y-0.5">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={card.image} alt={card.imageAlt} width={768} height={432} loading="lazy" className="aspect-video w-full object-cover" />
+      {/* v3.37：卡片只畫 300 多 px 寬，用小圖（一欄 100vw、兩欄 50vw、三欄約 334px） */}
+      <img src={card.image} srcSet={cardSrcSet(card)} sizes="(min-width: 1024px) 334px, (min-width: 640px) 50vw, 100vw" alt={card.imageAlt} width={768} height={432} loading="lazy" decoding="async" className="aspect-video w-full object-cover" />
       <span className="flex flex-1 flex-col gap-1.5 p-3">
         <Meta card={card} now={now} />
         <span className="block font-bold leading-snug group-hover:underline">{card.title}</span>

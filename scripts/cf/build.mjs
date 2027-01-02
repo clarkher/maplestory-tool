@@ -9,13 +9,13 @@
  *   - Cloudflare 免費方案一個 Worker 版本最多 20,000 個靜態檔：道具圖（約 1.7 萬張）拆去 .cf-items/、預覽圖（約 3,600 張）拆去 .cf-og/，
  *     任一邊超過 19,500 檔就失敗
  *   - 預覽圖（scripts/og/build-og.mjs）要在道具圖搬走前產：道具頁的預覽圖要用 out/assets/items 的圖
- *   - 快取規則（cache-headers.mjs ＋ /_next/static 長快取）寫成 out/_headers；不是 production 的再加整站 X-Robots-Tag: noindex
+ *   - 快取規則（cache-headers.mjs ＋ /_next/static 長快取）跟安全標頭（v3.37）寫成 out/_headers；不是 production 的再加整站 X-Robots-Tag: noindex
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CACHE_HEADERS } from "../../cache-headers.mjs";
+import { CACHE_HEADERS, SECURITY_HEADERS } from "../../cache-headers.mjs";
 import { buildOgImages } from "../og/build-og.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -34,14 +34,22 @@ export const MAX_FILES = 19_500;
 export const CF_HEADERS = [
   { source: "/_next/static/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
   ...CACHE_HEADERS,
+  ...SECURITY_HEADERS,
 ];
+
+/** 道具圖 Worker（.cf-items/）的規則：只有 /assets、/arena 的快取，加安全標頭（v3.37） */
+export const ITEMS_HEADERS = [...CACHE_HEADERS.filter(rule => /^\/(assets|arena)\//.test(rule.source)), ...SECURITY_HEADERS];
+
+/** 預覽圖 Worker（.cf-og/）的規則：預覽圖只給分享、爬蟲抓，內容跟著頁面標題變，快取一天就好；加安全標頭（v3.37） */
+export const OG_HEADERS = [{ source: "/og/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] }, ...SECURITY_HEADERS];
 
 /** next.config 的 headers 規則 → Cloudflare _headers。後面的規則要蓋掉前面的同名標頭：Cloudflare 會把多條命中的值串起來，所以先「! 名稱」拿掉 */
 export function toHeadersFile(rules, { noindex = false } = {}) {
   const seen = new Set();
   return rules
     .map(rule => {
-      const lines = [rule.source.replace(/:path\*$/, "*")];
+      // 結尾的 ":path*"（底下全部）跟 ":file"（一段檔名，像 /arena/mob-:file）在 Cloudflare 都寫成 "*"
+      const lines = [rule.source.replace(/:(path\*|file)$/, "*")];
       for (const { key, value } of rule.headers) {
         if (seen.has(key)) lines.push(`  ! ${key}`);
         lines.push(`  ${key}: ${value}`);
@@ -110,9 +118,8 @@ async function main() {
   renameSync(join(OUT, "arena"), join(ITEMS_OUT, "arena"));
   // 測試機（APP_ENV 不是 production）整站叫搜尋引擎別收，不然 workers.dev 的網址會跟正式網域搶收錄（Vercel 的預覽網址是它自己擋的）
   writeFileSync(join(OUT, "_headers"), toHeadersFile(CF_HEADERS, { noindex: env.APP_ENV !== "production" }));
-  writeFileSync(join(ITEMS_OUT, "_headers"), toHeadersFile(CACHE_HEADERS.filter(rule => /^\/(assets|arena)\//.test(rule.source))));
-  // 預覽圖只給分享、爬蟲抓，內容跟著頁面標題變：快取一天就好
-  writeFileSync(join(OG_OUT, "_headers"), "/og/*\n  Cache-Control: public, max-age=86400\n");
+  writeFileSync(join(ITEMS_OUT, "_headers"), toHeadersFile(ITEMS_HEADERS));
+  writeFileSync(join(OG_OUT, "_headers"), toHeadersFile(OG_HEADERS));
 
   const files = countFiles(OUT);
   const items = countFiles(ITEMS_OUT);

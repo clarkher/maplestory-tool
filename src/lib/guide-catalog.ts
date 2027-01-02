@@ -18,6 +18,8 @@ export type GuideCard = {
   excerpt: string;
   /** 16:9 主圖 */
   image: string;
+  /** 列表卡片用的小圖（v3.37，384／768 寬，scripts/guide-card-thumbs.mjs 產）；沒產就沒有，卡片照舊載主圖 */
+  thumbs?: { w384: string; w768: string };
   imageAlt: string;
   category: GuideCategory;
   tags: string[];
@@ -75,6 +77,13 @@ export function sortCards(cards: readonly GuideCard[], now?: number): GuideCard[
 export function filterCards(cards: readonly GuideCard[], category: GuideCategory | null, tag: string | null): GuideCard[] {
   return cards.filter(card => (!category || card.category === category) && (!tag || card.tags.includes(tag)));
 }
+
+/**
+ * 卡片圖的 srcset（v3.37）：有小圖就讓瀏覽器照畫面寬度跟螢幕倍率挑 384／768／主圖 1536，沒有就不給（只載主圖）。
+ * 主圖留在清單裡：3 倍螢幕的手機、桌機大圖要的比 768 大，照舊拿主圖，不會比原本糊。
+ */
+export const cardSrcSet = (card: Pick<GuideCard, "image" | "thumbs">) =>
+  card.thumbs ? `${card.thumbs.w384} 384w, ${card.thumbs.w768} 768w, ${card.image} 1536w` : undefined;
 
 /** 卡片上的日期：11/09 */
 export const cardDate = (date: string) => date.slice(5).replace("-", "/");
