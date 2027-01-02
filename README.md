@@ -506,7 +506,8 @@ Vercel 免費方案不能商用（要放 AdSense），Pro 一個月 US$20；改�
 - **安全標頭（v3.37）**：`cache-headers.mjs` 的 `SECURITY_HEADERS`，三個 Worker 的 `_headers` 整站都帶：`Strict-Transport-Security: max-age=31536000`、
   `X-Content-Type-Options: nosniff`、`Referrer-Policy: strict-origin-when-cross-origin`、`X-Frame-Options: SAMEORIGIN`。
   **沒有放 Content-Security-Policy**：站上有 GA、AdSense、YouTube 內嵌、綠界／LINE Pay 導頁，整套 CSP 寫錯一條就擋掉其中一樣，要加得一樣一樣測。
-  `Referrer-Policy` 不能改成 `no-referrer`（YouTube 內嵌沒收到來源網域會拒播）。`/api/*` 是 Worker 自己回的，不吃 `_headers`，沒有這四條。
+  `Referrer-Policy` 不能改成 `no-referrer`（YouTube 內嵌沒收到來源網域會拒播）。`/api/*` 是 Worker 自己回的，不吃 `_headers`：v3.47 起 `cf/worker.ts` 在出口讀同一份 `SECURITY_HEADERS` 補上
+  （成功、錯誤、405、轉址、贊助限流的 303 都帶；route 自己設過的同名標頭不動）。route 丟出沒接住的例外時是 Cloudflare 自己的錯誤頁，不經過這裡。
 - **檔名固定的圖的快取（v3.37）**：沒寫規則的路徑 Cloudflare 預設 `max-age=0`，回訪每張都回伺服器問。現在 `public/` 最上層每個資料夾都有規則
   （`cf/headers.test.ts` 會擋新資料夾沒寫）：影片封面、職業頭像、小地圖、分頁圖示等一天內直接用、七天內先用舊的再背景問；
   練功場網址帶 `?v=<雜湊>` 的圖（地圖、怪、角色、特效）一年；攻略文的圖見「職業×等級攻略文」那節。要馬上換圖就換檔名或加 `?v=`。

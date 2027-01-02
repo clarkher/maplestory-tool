@@ -81,7 +81,7 @@ export const CACHE_HEADERS = [
  *  - Referrer-Policy: strict-origin-when-cross-origin：連到別站只帶網域不帶完整網址（瀏覽器預設值，寫明而已）。
  *    不能改成 no-referrer：YouTube 內嵌播放器沒收到來源網域會拒播
  *  - X-Frame-Options: SAMEORIGIN：別的網站不能把我們的頁面包在框裡（防點擊劫持）；我們自己內嵌 YouTube 不受影響（那是 YouTube 的標頭管的）
- * 這些只管靜態檔的回應；/api/* 是 Worker 自己回的，不吃 _headers。
+ * _headers 只管靜態檔的回應；/api/* 是 Worker 自己回的，不吃 _headers——v3.47 起 cf/worker.ts 在出口讀這一份補上（值只留這裡一份）。
  */
 export const SECURITY_HEADERS = [
   {
