@@ -2,6 +2,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import { LEVEL_CAP } from "@/lib/jobs";
 import type { SpeedParty } from "@/lib/speed/settings";
 import { draftParty, hitterAfterRemove, MAX_OTHERS, partyLevel } from "@/lib/speed/view";
 import { BUTTON_LINE, Card } from "./parts";
@@ -66,7 +67,7 @@ export function PartyCard({ party, selfLevel, onChange }: { party: SpeedParty; s
                     value={row.text}
                     inputMode="numeric"
                     autoComplete="off"
-                    placeholder="1～120"
+                    placeholder={`1～${LEVEL_CAP}`}
                     aria-label={`隊友等級（第 ${i + 1} 個）`}
                     aria-invalid={invalid}
                     aria-describedby={invalid ? `${group}-bad-${row.id}` : undefined}
@@ -82,7 +83,7 @@ export function PartyCard({ party, selfLevel, onChange }: { party: SpeedParty; s
                   />
                   {invalid ? (
                     <span id={`${group}-bad-${row.id}`} className="text-[12px] font-bold text-[color:var(--maple)]">
-                      要 1～120
+                      要 1～{LEVEL_CAP}
                     </span>
                   ) : null}
                 </label>

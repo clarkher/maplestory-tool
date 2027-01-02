@@ -6,7 +6,8 @@ import { skillImage } from "@/lib/data";
 import { availableSp, buildProgress, isFreeStep, mainBuild, stepText, type PlannedStep, type SkillLevels } from "@/lib/skill-plan";
 import type { GuideBuild, GuideJob } from "@/lib/types";
 import { useVisitState } from "@/lib/visit-state";
-import { SourceLinks, SourceTag, Sprite } from "./bits";
+import { beyondPlanned } from "@/lib/jobs";
+import { BeyondPlannedNote, SourceLinks, SourceTag, Sprite } from "./bits";
 
 /**
  * 技能條：依等級算出現在有幾點，對照主流點法，只講「現在點哪個」。
@@ -94,6 +95,9 @@ export function SkillStrip({ guide, job, level, prefer, leftover, known }: {
               ) : null}
             </div>
           ) : null}
+
+          {/* Lv.121 以上：點法只排到 120，多出來的點數怎麼排照實說還在整理 */}
+          {beyondPlanned(level) ? <BeyondPlannedNote kind="skill" /> : null}
 
           {guide.builds.length > 1 ? (
             <div>

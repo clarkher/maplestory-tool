@@ -173,12 +173,12 @@ describe("真資料：首頁每個組合", () => {
     expect(combos.length).toBeGreaterThan(1000);
   });
 
-  it("前端的等級上限跟資料的放行版本一致（V002：120）", () => {
-    expect(levelCap).toBe(120);
+  it("前端的等級上限跟資料的放行版本一致（V003 薪火：150）", () => {
+    expect(levelCap).toBe(150);
     expect(LEVEL_CAP).toBe(levelCap);
   });
 
-  it("升級經驗表涵蓋到等級上限前一級（V002：Lv.119 → 120）", () => {
+  it("升級經驗表涵蓋到等級上限前一級（V003：Lv.149 → 150）", () => {
     const toNext = common.expTable.toNext;
     for (let level = 1; level < levelCap; level += 1) expect(toNext[level], `Lv.${level}`).toBeGreaterThan(0);
   });

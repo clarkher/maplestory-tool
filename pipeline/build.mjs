@@ -75,10 +75,16 @@ const OUT = PATHS.outDir;
  * officialName 補，客戶端一有名字就自動換掉；其他沒公告過的沒名字城鎮不補，照舊留白。
  */
 const RELEASE = {
-  version: "V002",
+  // 官方公告用的版本代號：12/17 起是「V003薪火」（https://maplestoryclassic.beanfun.com/bulletin?Bid=84509），之前是 V002 覺醒與突破
+  version: "V003",
   operator: "遊戲橘子（NEXON Korea 授權）",
   launchedAt: "2026-07-29",
-  levelCap: 120,
+  // 2026-12-17「薪火」改版：等級上限 120 → 150（官方 12/10 說明頁「角色等級上限提升至 150 級」），四轉沒開
+  levelCap: 150,
+  // 怪物收到幾等：上游資料停在 10/15（V002，當時上限 120），裡面 Lv.140 的殘暴炎魔／混沌殘暴炎魔是改版前的舊數值，
+  // 混沌殘暴炎魔也還沒開放（12/17 只開「普通殘暴炎魔遠征隊」）。換成 12/17 之後的客戶端資料前，怪物照舊只收到 120，
+  // 不拿舊數值當現在的；換好資料後把這個數字拿掉（跟 levelCap 一樣），沒開放的另外列名單擋。
+  monsterLevelCap: 120,
   maxAdvancementOrder: 3,
   regions: ["楓之島", "維多利亞島", "天空之城", "冰原雪域", "廢礦區"],
   mapRegions: ["楓之島", "維多利亞島", "奇幻村", "鯨魚號", "楓葉世界", "冰原雪域", "廢礦"],
@@ -527,7 +533,8 @@ function buildMonsters(artale, spawns, maps, canonItem) {
     // 地圖開放不代表圖裡的怪都在等級上限內：廢礦區的代表地圖「殘暴炎魔祭壇」開放後，
     // 跟著漏進 22 隻 Lv.140 的殘暴炎魔／混沌殘暴炎魔（遠超 V002 上限 120），這是之後才會解鎖的首領戰內容。
     // 比照任務（quest.minLevel ≤ RELEASE.levelCap）同樣用等級上限把關，地圖本身照樣收錄（REGION_SENTINELS 要看得到它有中文名）。
-    .filter(monster => (monster.level ?? monster.stats?.level ?? 0) <= RELEASE.levelCap)
+    // 薪火（12/17）上限開到 150、殘暴炎魔開放後，這一關改看 RELEASE.monsterLevelCap（說明在 RELEASE 那邊）。
+    .filter(monster => (monster.level ?? monster.stats?.level ?? 0) <= (RELEASE.monsterLevelCap ?? RELEASE.levelCap))
     .map(monster => {
     const id = Number(monster.id);
     const stats = monster.stats || {};

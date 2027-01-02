@@ -11,7 +11,7 @@ import {
 } from "@/lib/data";
 import { respawnText } from "@/lib/format";
 import { useProfile } from "@/lib/profile";
-import { planTraining, relativeIndex, requiredAccuracy } from "@/lib/planner";
+import { planTraining, relativeIndex, requiredAccuracy, trainEmptyHint } from "@/lib/planner";
 import { belowGate } from "@/lib/route";
 import type { MapRecord, Meta, Monster, TrainingRow } from "@/lib/types";
 import { useVisitState } from "@/lib/visit-state";
@@ -66,7 +66,7 @@ export function TrainPlanner() {
       ) : picks.length === 0 ? (
         <EmptyBlock
           title={`Lv.${profile.level} 找不到合適的地圖`}
-          hint="資料庫的怪物圖鑑目前收錄到 Lv.180，如果你的等級很低或很高，可以先看看鄰近等級。"
+          hint={trainEmptyHint(profile.level, training ?? [], monsters ?? [])}
         />
       ) : (
         <>

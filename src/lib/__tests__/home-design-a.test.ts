@@ -20,18 +20,25 @@ describe("首頁輪播、入口清單（v1.97）", () => {
     expect(showcase).not.toContain("/plan/guild");
   });
 
-  it("萬聖節、未來視、做公會徽章收在同一張清單卡，列跟列之間 1px 線", () => {
+  it("進行中的活動、未來視、做公會徽章收在同一張清單卡，列跟列之間 1px 線", () => {
     const list = home.match(/function HomeLinks[\s\S]*?\r?\n}\r?\n/)?.[0] ?? "";
     expect(list).toContain("divide-y");
-    for (const href of ["/event/halloween", "/future", "/plan/guild"]) expect(list).toContain(href);
+    for (const href of ["/future", "/plan/guild"]) expect(list).toContain(href);
+    // v3.40：活動那幾列讀攻略文的活動日期（ongoingEvents），不再把哪個活動寫死在這裡
+    expect(list).toContain("ongoingEvents(events, now)");
+    expect(list).not.toContain("/event/halloween");
     expect(list).toContain("拼圖案、配顏色，下載照遊戲位置");
     // 存過角色硬重新整理時清單先藏著（跟原本的入口卡同一招）
     expect(list).toContain("[[data-profile=saved]_&]:invisible");
   });
 
-  it("名字變怪物（v2.44）也在清單卡裡，副標照抄", () => {
+  it("名字變怪物只留上面輪播那一格（v3.45）：清單卡不再列第二次，同一頁不會看到兩個一樣的入口", () => {
     const list = home.match(/function HomeLinks[\s\S]*?\r?\n}\r?\n/)?.[0] ?? "";
-    expect(list).toContain('href: "/plan/rename", title: "名字變怪物", hint: "簽個名看你是哪隻怪"');
+    expect(list).not.toContain("/plan/rename");
+    expect(list).not.toContain("名字變怪物");
+    // 入口還在：輪播那一格三種狀態（第一次來、存過角色、讀取中）都會畫
+    expect(showcase).toContain('href="/plan/rename"');
+    expect(home.match(/<AvatarShowcase/g)?.length).toBe(3);
   });
 
   it("輪播切一格推名字變怪物（v2.53，使用者選 A）：右邊一格、手機在下面一條，點了記 GA", () => {

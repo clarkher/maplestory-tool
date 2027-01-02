@@ -7,6 +7,10 @@ published: 2026-11-21
 updated: 2026-11-25
 heroAlt: 村子的大樹下，戴眼鏡的倉鼠商人從一大袋禮物裡拿出紫色祕藥和藍色藥水，冒險家伸手接過
 related: /guides/classic-roadmap-1121, /guides/mobile-beta, /guides/third-job
+eventStart: 2026-11-21
+eventEnd: 2027-02-17
+eventName: 泰里送好禮
+eventHint: 去哪領、7 樣禮物、成長祕藥幾等喝最划算
 ---
 # 楓之谷經典版泰里送好禮：去哪領、7 樣禮物、成長祕藥幾等喝最划算
 

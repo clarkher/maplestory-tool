@@ -35,10 +35,11 @@ describe("partyLevel", () => {
     expect(partyLevel("44")).toBe(44);
     expect(partyLevel(" 1 ")).toBe(1);
     expect(partyLevel("120")).toBe(120);
+    expect(partyLevel("150")).toBe(150);
   });
 
-  it("空的、0、超過 120、小數、不是數字都不算", () => {
-    for (const text of ["", "0", "121", "4.5", "abc", "-3", "1e2"]) expect(partyLevel(text)).toBeNull();
+  it("空的、0、超過 150（等級上限）、小數、不是數字都不算", () => {
+    for (const text of ["", "0", "151", "4.5", "abc", "-3", "1e2"]) expect(partyLevel(text)).toBeNull();
   });
 });
 

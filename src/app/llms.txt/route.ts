@@ -61,10 +61,14 @@ export function GET() {
     ...patchLines(),
     "## 單筆資料頁",
     "",
-    `- 怪物：${SITE_URL}/db/monsters/<怪物編號>，例 ${SITE_URL}/db/monsters/100100（嫩寶）`,
-    `- 任務：${SITE_URL}/db/quests/<任務編號>`,
-    `- 技能：${SITE_URL}/db/skills/<技能編號>`,
-    `- 全部網址：${SITE_URL}/sitemap.xml`,
+    "每個怪物、道具、任務、技能、地圖、NPC 各有一頁，網址照編號組；編號在各自的清單頁（上面「工具與頁面」的查資料那幾頁）查得到。這些頁不列在 sitemap.xml，sitemap 只有攻略、職業、工具跟清單頁。",
+    "",
+    `- 怪物：${SITE_URL}/db/monsters/<怪物編號>，例 ${SITE_URL}/db/monsters/100100（嫩寶）——數值、出沒地圖、掉落物`,
+    `- 道具：${SITE_URL}/db/items/<道具編號>——裝備數值、誰會掉、哪個任務給（只有部分道具有單獨頁，沒有的在 ${SITE_URL}/db/items 查）`,
+    `- 任務：${SITE_URL}/db/quests/<任務編號>——等級與職業條件、找誰、交什麼、拿多少`,
+    `- 技能：${SITE_URL}/db/skills/<技能編號>——每一級的數值`,
+    `- 地圖：${SITE_URL}/db/maps/<地圖編號>——有哪些怪、NPC、門通去哪（收進圖鑑的地圖才有頁）`,
+    `- NPC：${SITE_URL}/db/npcs/<NPC 編號>——在哪、賣什麼、有哪些任務（收進圖鑑的 NPC 才有頁）`,
     "",
   ];
   return new Response(lines.filter((line, index, all) => line !== "" || all[index - 1] !== "").join("\n"), {

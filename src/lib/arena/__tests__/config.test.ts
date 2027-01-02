@@ -132,7 +132,7 @@ describe("練功場的存檔與成績", () => {
     expect(back.run).toMatchObject({ kills: 20, damage: 5000, best: 300 });
     expect(hash.length).toBeLessThan(500);
     for (const bad of ["", "#x=1", hash.replace("j=400", "j=520"), hash.replace(/l=\d+/, "l=-5"), hash.replace(/s=[\d.]+/, "s=1.2.NaN.4"), hash.replace(/r=[\d.]+/, "r=99999.1.1.1.1")]) expect(parseShare(bad), bad).toBeNull();
-    expect(parseShare(hash.replace(/l=\d+/, "l=199"))!.run.level).toBe(120);
+    expect(parseShare(hash.replace(/l=\d+/, "l=199"))!.run.level).toBe(150);
   });
 });
 

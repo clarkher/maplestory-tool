@@ -5,14 +5,17 @@ import { useState } from "react";
 import { ArticleList } from "@/components/ArticleList";
 import { ShortsRow } from "@/components/VideoLists";
 import type { ArticleEntry } from "@/lib/article-entry";
-import { GUIDE_CATEGORIES, GUIDE_TAG_FILTERS, browseOrder, cardDate, cardExcerpt, filterCards, pageCount, type GuideCard, type GuideCategory } from "@/lib/guide-catalog";
-import { EventStatus } from "./EventStatus";
+import { GUIDE_CATEGORIES, GUIDE_TAG_FILTERS, cardDate, cardExcerpt, cardSrcSet, filterCards, hubOrder, pageCount, type GuideCard, type GuideCategory } from "@/lib/guide-catalog";
+import { eventPeriod, eventStatus } from "@/lib/guide-events";
+import { useNowAfterMount } from "@/lib/use-now";
 
 /**
  * 攻略專區 /guides（v1.88，使用者 11/09 選 A 雜誌式）：最新一篇大圖在上面，下面圖上字下的卡片牆；分類、標籤可以篩。
  * 卡片來源是 staticGuideCards()（職業攻略文＋src/content/guides 一般文＋站上攻略頁），以後加新類型不用改這裡。
  * 最下面照舊放「依職業看」（v1.86 那份職業×等級清單），頁頂一行跳過去。
  * 「全部」時卡片牆新手先看的排前面（browseOrder），篩選後照日期新到舊。
+ * v3.40：進行中的活動排最前（大圖＋接在後面），時間看來的人的，活動開始、結束畫面自己換（hubOrder）。
+ * v3.45：活動卡那行寫狀態＋活動期間（進行中 1/1～1/7、已結束 12/17～12/30），不寫文章日期；其他卡照舊寫文章日期。
  */
 // 手機好點：分類 36px 高、標籤 32px 高
 // v1.89：選中跟全站選項一樣是橘框＋橘色淡底＋橘字
@@ -23,16 +26,16 @@ const pill = (on: boolean) =>
       : "border border-[color:var(--paper-edge)] bg-[color:var(--paper-deep)] ink-soft hover:text-[color:var(--ink)]"
   }`;
 
-function Meta({ card, builtAt }: { card: GuideCard; builtAt: number }) {
+function Meta({ card, now }: { card: GuideCard; now: number }) {
   return (
     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] ink-faint">
       <span className="font-bold text-[color:var(--maple)]">{card.category}</span>
       {card.event ? (
         <span className="font-bold text-[color:var(--maple)]">
-          <EventStatus builtAt={builtAt} />
+          {eventStatus(card.event, now)}
         </span>
       ) : null}
-      <span>{cardDate(card.date)}</span>
+      <span>{card.event ? eventPeriod(card.event) : cardDate(card.date)}</span>
     </span>
   );
 }
@@ -49,13 +52,14 @@ function Tags({ tags }: { tags: string[] }) {
   );
 }
 
-function Featured({ card, builtAt }: { card: GuideCard; builtAt: number }) {
+function Featured({ card, now }: { card: GuideCard; now: number }) {
   return (
     <Link href={card.href} className="group block overflow-hidden rounded-[var(--radius-card)] glass wood-frame">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={card.image} alt={card.imageAlt} width={1536} height={864} fetchPriority="high" className="aspect-video w-full object-cover" />
+      {/* v3.37：手機拿 768 寬的小圖、桌機跟 3 倍螢幕照舊拿主圖（srcset） */}
+      <img src={card.image} srcSet={cardSrcSet(card)} sizes="(min-width: 1024px) 1024px, 100vw" alt={card.imageAlt} width={1536} height={864} fetchPriority="high" className="aspect-video w-full object-cover" />
       <span className="block space-y-1.5 p-4">
-        <Meta card={card} builtAt={builtAt} />
+        <Meta card={card} now={now} />
         <span className="block text-[20px] font-black leading-snug tracking-tight group-hover:underline sm:text-[24px]">{card.title}</span>
         <span className="block text-[14px] leading-relaxed ink-soft">{cardExcerpt(card.excerpt)}</span>
         <Tags tags={card.tags} />
@@ -64,13 +68,14 @@ function Featured({ card, builtAt }: { card: GuideCard; builtAt: number }) {
   );
 }
 
-function Card({ card, builtAt }: { card: GuideCard; builtAt: number }) {
+function Card({ card, now }: { card: GuideCard; now: number }) {
   return (
     <Link href={card.href} className="group flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] glass wood-frame transition-transform hover:-translate-y-0.5">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={card.image} alt={card.imageAlt} width={768} height={432} loading="lazy" className="aspect-video w-full object-cover" />
+      {/* v3.37：卡片只畫 300 多 px 寬，用小圖（一欄 100vw、兩欄 50vw、三欄約 334px） */}
+      <img src={card.image} srcSet={cardSrcSet(card)} sizes="(min-width: 1024px) 334px, (min-width: 640px) 50vw, 100vw" alt={card.imageAlt} width={768} height={432} loading="lazy" decoding="async" className="aspect-video w-full object-cover" />
       <span className="flex flex-1 flex-col gap-1.5 p-3">
-        <Meta card={card} builtAt={builtAt} />
+        <Meta card={card} now={now} />
         <span className="block font-bold leading-snug group-hover:underline">{card.title}</span>
         <span className="line-clamp-2 text-[13px] leading-snug ink-soft">{cardExcerpt(card.excerpt)}</span>
         <span className="mt-auto pt-1">
@@ -94,9 +99,9 @@ export function GuidesHub({
 }) {
   const [category, setCategory] = useState<GuideCategory | null>(null);
   const [tag, setTag] = useState<string | null>(null);
-  const shown = filterCards(cards, category, tag);
-  const [first, ...others] = shown;
-  const rest = category || tag ? others : browseOrder(others);
+  // 第一格照建置時間排（跟伺服器畫的一樣），進來後照現在的時間再排一次
+  const now = useNowAfterMount(builtAt);
+  const [first, ...rest] = hubOrder(filterCards(cards, category, tag), now, Boolean(category || tag));
   const counts = new Map(GUIDE_CATEGORIES.map(name => [name, cards.filter(card => card.category === name).length]));
   // 標籤後面寫目前分類下有幾篇；0 篇的點不了（選著的除外，才點得掉）
   const tagCounts = new Map(GUIDE_TAG_FILTERS.map(name => [name, filterCards(cards, category, name).length]));
@@ -153,12 +158,12 @@ export function GuidesHub({
 
       {first ? (
         <>
-          <Featured card={first} builtAt={builtAt} />
+          <Featured card={first} now={now} />
           {rest.length ? (
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {rest.map(card => (
                 <li key={card.href}>
-                  <Card card={card} builtAt={builtAt} />
+                  <Card card={card} now={now} />
                 </li>
               ))}
             </ul>

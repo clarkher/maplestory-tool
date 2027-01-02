@@ -7,6 +7,10 @@ published: 2026-11-21
 updated: 2027-01-01
 heroAlt: 雪地懸崖上裂開一個發出紅光的圓形裂縫，三名冒險家組隊站在前面，裂縫裡跑出全身冒紅色煙霧的狼人和怪物
 related: /guides/endless-journey-pass, /guides/adventurer-ring, /guides/sheep-2027
+eventStart: 2027-01-07
+eventEnd: 2027-01-27
+eventName: 侵蝕地帶調查
+eventHint: 六個入口在哪、一天 8 次、結晶換什麼
 ---
 # 楓之谷經典版侵蝕地帶調查：1/7～1/27，六個入口在哪、一天 8 次、結晶換什麼
 

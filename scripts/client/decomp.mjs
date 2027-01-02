@@ -2,8 +2,15 @@
 // 解開 UnityFS bundle（LZ4/LZ4HC）成原始 SerializedFile 位元組，不搜尋
 // 用法：node decomp.mjs <bundle> <out.bin>
 import fs from "node:fs";
+import { bundleKind } from "./check.mjs";
 const [, , bundlePath, outPath] = process.argv;
 const buf = fs.readFileSync(bundlePath);
+// 3.0.1 客戶端（2026-12）起檔頭被加密，不是 UnityFS：這支不解密，直接講清楚（現況見 README「客戶端抽檔現況」，整包檢查用 npm run client:check）
+const wrapped = bundleKind(buf.subarray(0, 12));
+if (wrapped.kind === "wrapped") {
+  console.error(`這個 bundle 的檔頭被加密了（開頭 a4 ac ef 29，原本的前 ${wrapped.plain} 個位元組加密成 ${wrapped.cipher} 個），不是 UnityFS，這支工具解不開也不解密。\n現況跟還缺什麼：README「客戶端抽檔現況」；整包檢查：npm run client:check`);
+  process.exit(1);
+}
 let pos = 0;
 const readCString = () => { const end = buf.indexOf(0, pos); const s = buf.toString("utf8", pos, end); pos = end + 1; return s; };
 const u32 = () => { const v = buf.readUInt32BE(pos); pos += 4; return v; };

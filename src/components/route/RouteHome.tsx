@@ -6,7 +6,7 @@ import { ChevronDown, ChevronRight } from "@/components/Icons";
 import { LoadingBlock } from "@/components/PlanShell";
 import { itemImage, loadGuide, monsterImage } from "@/lib/data";
 import { dataSyncedText, formatNumber } from "@/lib/format";
-import { halloweenOn } from "@/lib/halloween";
+import { eventLabel, ongoingEvents, type EventLink } from "@/lib/guide-events";
 import {
   cachedGuides, guideJobs, guidesFor, loadHomeData, peekHomeData, settleGuides, type GuideState, type HomeData,
 } from "@/lib/home-data";
@@ -16,6 +16,7 @@ import { useProfile } from "@/lib/profile";
 import { sessionMemo } from "@/lib/session-memo";
 import { bandOf, bandsFor, isIslandMap } from "@/lib/route-planner";
 import type { Monster } from "@/lib/types";
+import { useNowAfterMount } from "@/lib/use-now";
 import { useVisitState } from "@/lib/visit-state";
 import { track } from "@/lib/analytics";
 import { ArenaCard, AvatarShowcase } from "./AvatarShowcase";
@@ -39,8 +40,11 @@ export type GuideStatus = GuideState["status"];
  */
 const SAVED_PROFILE_HINT = `try{var p=JSON.parse(localStorage.getItem("ms-profile")||"null");if(p&&p.level>0&&p.job>=0)document.documentElement.dataset.profile="saved"}catch(e){}`;
 
-/** articles：分等級攻略文清單（伺服器讀檔傳進來；v1.85 主推卡下面連到你這段的那篇） */
-export function RouteHome({ articles = [] }: { articles?: readonly ArticleEntry[] } = {}) {
+/**
+ * articles：分等級攻略文清單（伺服器讀檔傳進來；v1.85 主推卡下面連到你這段的那篇）。
+ * events、builtAt：有寫活動起訖的攻略跟建置時間（v3.40，入口清單最上面列現在進行中的活動）。
+ */
+export function RouteHome({ articles = [], events = [], builtAt = 0 }: { articles?: readonly ArticleEntry[]; events?: readonly EventLink[]; builtAt?: number } = {}) {
   // 站內換頁進來時角色、遊戲資料、攻略都同步拿（這次瀏覽載過的）：第一個畫面就是完整路線，不先畫讀取中、骨架
   const { profile: stored, setProfile, loaded } = useProfile();
   const profile = useMemo(() => ({ level: stored.level, job: normalizeJob(stored.job) }), [stored]);
@@ -199,8 +203,8 @@ export function RouteHome({ articles = [] }: { articles?: readonly ArticleEntry[
       {ready ? <AvatarShowcase /> : null}
       {loaded ? null : <AvatarShowcase className="hidden invisible [[data-profile=saved]_&]:block" />}
       <ArenaCard />
-      {/* 萬聖節（v1.19）、未來視（v1.68）、公會徽章（v1.82）的入口收成一張清單（v1.97 A 第 3 輪） */}
-      <HomeLinks pending={!loaded} />
+      {/* 進行中的活動（v1.19 萬聖節，v3.40 起照活動日期自動列）、未來視（v1.68）、公會徽章（v1.82）的入口收成一張清單（v1.97 A 第 3 輪） */}
+      <HomeLinks pending={!loaded} events={events} builtAt={builtAt} />
 
       {/* 至少佔一個螢幕高：從捲到底的長頁換過來時，首頁頂端被推出畫面，Next 才會捲回頂端。只比螢幕高一點的話，
           位置被截在頁底、頁尾也在畫面裡，路線長出來時瀏覽器的捲動錨定會把畫面一路推到頁底 */}
@@ -301,17 +305,20 @@ export function RouteHome({ articles = [] }: { articles?: readonly ArticleEntry[
 
 /**
  * 首頁的入口清單（v1.97 照候選圖 A-home：一張卡多列、列之間 1px 線、右邊箭頭）。
- * 萬聖節只在活動期間出現（11/11 23:59 後不出現；手機導覽列放不下，從這裡進）、未來視導覽列之外首頁也放一張（v1.68 使用者選 A）、
- * 公會徽章本來是輪播下面那行字。名字變怪物（v2.44）接在公會徽章後面。
+ * 最上面是現在進行中的活動攻略（v3.40：讀攻略文的活動起訖，最多 2 個、快結束的排前面，沒有進行中的就不出現；
+ * v1.19～v3.39 這個位置只有萬聖節，寫死在程式裡，活動換了就沒入口）。手機導覽列放不下活動，從這裡進。
+ * 未來視導覽列之外首頁也放一張（v1.68 使用者選 A）、公會徽章本來是輪播下面那行字。
+ * 名字變怪物 v2.44 原本也列在這裡，v2.53 輪播切了一格推它之後同一頁出現兩次，v3.45 這裡的拿掉，入口只留輪播那一格。
+ * 活動那幾列第一格照建置時間畫（跟伺服器畫的一樣），進來後才照現在的時間換：只有兩次部署中間剛好有活動開始或結束，列數才會變。
  * 存過角色的人硬重新整理時，上面的大標收起來、讀取區塊換成角色列，會把清單往上推（首頁跳一下）：還沒讀到本機角色（pending）時
  * 先藏著（只等讀本機角色，不等路線），第一次來的人第一眼照樣看得到；藏著的元素不算位移。
  */
-function HomeLinks({ pending }: { pending: boolean }) {
-  const links = [
-    ...(halloweenOn(Date.now()) ? [{ href: "/event/halloween", title: "萬聖節面具祭典攻略", hint: "三章任務照順序、要打的怪去哪打" }] : []),
+function HomeLinks({ pending, events, builtAt }: { pending: boolean; events: readonly EventLink[]; builtAt: number }) {
+  const now = useNowAfterMount(builtAt);
+  const links: Array<{ href: string; title: string; hint: string; guild?: true }> = [
+    ...ongoingEvents(events, now).map(event => ({ href: event.href, title: event.name, hint: `${eventLabel(event, now)} · ${event.hint}` })),
     { href: "/future", title: "未來視", hint: "下一版大概何時開、現在該先囤什麼" },
     { href: "/plan/guild", title: "做公會徽章", hint: "拼圖案、配顏色，下載照遊戲位置", guild: true },
-    { href: "/plan/rename", title: "名字變怪物", hint: "簽個名看你是哪隻怪" },
   ];
   return (
     <nav aria-label="其他入口" className={`divide-y divide-[color:var(--paper-edge)] overflow-hidden rounded-[var(--radius-card)] glass${pending ? " [[data-profile=saved]_&]:invisible" : ""}`}>

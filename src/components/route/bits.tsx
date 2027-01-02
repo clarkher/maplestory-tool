@@ -1,6 +1,8 @@
 import Image from "next/image";
+import Link from "@/components/PageLink";
 import { Fragment, type ReactNode } from "react";
 import { sourceLabels } from "@/lib/format";
+import { BEYOND_PLANNED_GUIDES, beyondPlannedText, type BeyondPlannedKind } from "@/lib/now-plan";
 import type { Verified } from "@/lib/types";
 
 /** 遊戲圖都是點陣小圖，放大時保持像素銳利 */
@@ -51,6 +53,26 @@ export function SourceLinks({ urls, max = 3 }: { urls: string[]; max?: number })
       ))}
       {urls.length > max ? <span>等 {urls.length} 篇</span> : null}
     </p>
+  );
+}
+
+/**
+ * Lv.121 以上還沒整理的地方放這一塊（主推卡、升級路線 120–150 段、技能條）：照實說還在整理，
+ * 並連到已經寫好的三篇 12/17 改版攻略（now-plan 的 BEYOND_PLANNED_GUIDES）。
+ */
+export function BeyondPlannedNote({ kind }: { kind: BeyondPlannedKind }) {
+  return (
+    <div data-beyond-planned={kind} className="space-y-1 rounded-lg bg-[color:var(--paper-deep)] px-2.5 py-2 text-[12px] leading-relaxed">
+      <p>{beyondPlannedText(kind)}</p>
+      <p className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+        <span className="ink-faint">12/17 改版的新內容</span>
+        {BEYOND_PLANNED_GUIDES.map(guide => (
+          <Link key={guide.href} href={guide.href} className="font-bold text-[color:var(--sky)] hover:underline">
+            {guide.text}
+          </Link>
+        ))}
+      </p>
+    </div>
   );
 }
 

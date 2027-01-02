@@ -35,13 +35,6 @@ test("planDay：2 個正片＋短影音、2 個只有短影音（一天 6 支，
   assert.equal(new Set(times).size, 4);
 });
 
-test("nextVersion：dev 的 commit 跟開著的 PR 取最大再加 1", async () => {
-  const { nextVersion } = await import("./daily.mjs");
-  assert.equal(nextVersion("v2.32: 影片區\nMerge pull request\nv2.34: 每日影片\nv2.33: 加一集"), "v2.35");
-  assert.equal(nextVersion("v2.09: a"), "v2.10");
-  assert.equal(nextVersion("沒有版號"), "v0.00");
-});
-
 test("targetDateTw：21:30 跑做明天；排程晚到隔天清晨也做當天，不整天跳過", async () => {
   const { targetDateTw } = await import("./daily.mjs");
   assert.equal(targetDateTw(Date.parse("2026-11-18T13:30:00Z")), "2026-11-19"); // 台灣 11/18 21:30
@@ -273,15 +266,16 @@ test("doneFromSite：官網影片區已經有的題目也算做過（頻道清�
   for (const k of ["go-103000202", "mob-1110101", "mob-2110200"]) assert.ok(real.has(k), k);
 });
 
-// 官網影片區：真的 git（本機裸倉庫當 origin），gh 跟 ffmpeg 換成假的
+// 官網影片區：真的 git（本機裸倉庫當 origin），gh 跟 ffmpeg 換成假的；假的 gh 合併 PR 時真的把分支壓成一筆推上 dev
 const sitePlayground = () => {
   const root = mkdtempSync(join(tmpdir(), "addsite-"));
   const g = (cwd, ...a) => execFileSync("git", a, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  const ident = (cwd) => { for (const [k, v] of [["user.name", "t"], ["user.email", "t@t"], ["commit.gpgsign", "false"], ["core.autocrlf", "false"]]) g(cwd, "config", k, v); };
   const origin = join(root, "origin.git");
   const repo = join(root, "repo");
   g(root, "init", "-q", "--bare", origin);
   g(root, "clone", "-q", origin, repo);
-  for (const [k, v] of [["user.name", "t"], ["user.email", "t@t"], ["commit.gpgsign", "false"], ["core.autocrlf", "false"]]) g(repo, "config", k, v);
+  ident(repo);
   mkdirSync(join(repo, "src/lib"), { recursive: true });
   mkdirSync(join(repo, "public/videos"), { recursive: true });
   writeFileSync(join(repo, "public/videos/.keep"), "");
@@ -291,73 +285,221 @@ const sitePlayground = () => {
   g(repo, "commit", "-q", "-m", "v2.64: 起頭");
   g(repo, "push", "-q", "-u", "origin", "dev");
   const calls = [];
-  let open = null; // 開著的 PR
+  const prs = []; // { number, url, title, body, headRefName, state, comment }
+  const state = { failMerge: false };
+  let clones = 0;
+  const arg = (args, name) => args[args.indexOf(name) + 1];
   const gh = (args) => {
     calls.push(args);
-    if (args[1] === "list") return args.includes("--head") ? JSON.stringify(open ? [open] : []) : "";
+    const open = prs.filter((p) => p.state === "open");
+    if (args[1] === "list") return JSON.stringify(args.includes("--head") ? open.filter((p) => p.headRefName === arg(args, "--head")) : open);
     if (args[1] === "create") {
-      if (open) throw new Error("a pull request already exists");
-      open = { number: 7, url: "https://x/pull/7", title: args[args.indexOf("--title") + 1], body: args[args.indexOf("--body") + 1] };
-      return open.url;
+      const head = arg(args, "--head");
+      if (open.some((p) => p.headRefName === head)) throw new Error("a pull request already exists");
+      const number = 7 + prs.length;
+      prs.push({ number, url: `https://x/pull/${number}`, title: arg(args, "--title"), body: arg(args, "--body"), headRefName: head, state: "open", isCrossRepository: false });
+      return `https://x/pull/${number}\n`;
+    }
+    if (args[1] === "merge") {
+      if (state.failMerge) throw new Error("Pull request is not mergeable");
+      const pr = open.find((p) => p.url === args[2]);
+      const c = join(root, `merge-${clones++}`);
+      g(root, "clone", "-q", "-b", "dev", origin, c);
+      ident(c);
+      g(c, "merge", "-q", "--squash", `origin/${pr.headRefName}`);
+      g(c, "commit", "-q", "-m", arg(args, "--subject"));
+      g(c, "push", "-q", "origin", "dev");
+      pr.state = "merged";
+      return "";
+    }
+    if (args[1] === "close") {
+      const pr = open.find((p) => String(p.number) === args[2]);
+      pr.state = "closed";
+      pr.comment = arg(args, "--comment");
+      return "";
     }
     return "";
   };
-  const make = (key, at) => {
+  const id = (c, key) => `${c}${key}`.padEnd(11, "0");
+  const make = (key, at, href = "/go") => {
     const out = join(root, key);
     mkdirSync(out, { recursive: true });
-    writeFileSync(join(out, "site.json"), JSON.stringify({ title: `${key} 怎麼去？`, summary: "s", tool: { href: "/go", text: "地圖導航" } }));
-    return { key, title: `${key} 怎麼去？`, at, main: `M${key}`, shorts: `S${key}`, out };
+    writeFileSync(join(out, "site.json"), JSON.stringify({ title: `${key} 怎麼去？`, summary: "s", tool: { href, text: "地圖導航" } }));
+    return { key, title: `${key} 怎麼去？`, at, main: id("M", key), shorts: id("S", key), out };
   };
-  const run = async (made, date = "2026-11-24") => {
+  const run = async (made, date = "2026-11-24", cover = (_, out) => writeFileSync(out, "webp")) => {
     const { addToSite } = await import("./daily.mjs");
-    return addToSite(made, { date, log: () => {}, repo, gh, cover: (_, out) => writeFileSync(out, "webp") });
+    return addToSite(made, { date, log: () => {}, repo, gh, cover, wait: async () => {} });
   };
-  const show = (f) => g(origin, "show", `feat/daily-videos-2026-11-24:${f}`);
-  return { root, repo, origin, g, calls, make, run, show, close: () => { open = null; } };
+  const show = (f, ref = "dev") => g(origin, "show", `${ref}:${f}`);
+  const heads = () => g(origin, "for-each-ref", "--format=%(refname:short)", "refs/heads").split("\n").sort();
+  const count = (s, needle) => s.split(needle).length - 1;
+  return { root, repo, origin, g, calls, prs, state, id, make, run, show, heads, count };
 };
 
-test("addToSite：第二班在同一條分支上加，不蓋掉第一班的；PR 已經開著就不重開", async () => {
+test("addToSite：檢查過就開 PR、直接合進 dev、刪分支；標題不佔版號", async () => {
   const p = sitePlayground();
-  const url1 = await p.run([p.make("a", A("12:00"))]);
-  const url2 = await p.run([p.make("b", A("19:00"))]);
-  assert.equal(url1, url2);
+  const r = await p.run([p.make("a", A("12:00"))]);
+  assert.equal(r.merged, true);
+  assert.equal(r.url, "https://x/pull/7");
   const ts = p.show("src/lib/videos.ts");
-  assert.match(ts, /"Sa"/);
-  assert.match(ts, /"Sb"/);
-  for (const id of ["Ma", "Sa", "Mb", "Sb"]) assert.equal(p.show(`public/videos/${id}.webp`), "webp");
+  assert.match(ts, new RegExp(`"${p.id("S", "a")}"`));
+  for (const c of ["M", "S"]) assert.equal(p.show(`public/videos/${p.id(c, "a")}.webp`), "webp");
+  assert.deepEqual(p.heads(), ["dev"]);
+  assert.equal(p.prs[0].state, "merged");
+  // 每天各佔一個 vX.YY 會把別人的版號擠掉、也沒有意義
+  assert.doesNotMatch(p.prs[0].title, /^v\d/);
+  assert.doesNotMatch(p.g(p.origin, "log", "-1", "--format=%s", "dev"), /^v\d/);
+  rmSync(p.root, { recursive: true, force: true });
+});
+
+test("addToSite：同一晚第二班——第一班已經合進 dev，從最新的 dev 開、另開 PR 合進去，第一班的不重複也不被蓋掉", async () => {
+  const p = sitePlayground();
+  await p.run([p.make("a", A("12:00"))]);
+  writeFileSync(join(p.repo, "new.txt"), "dev 後來的東西");
+  p.g(p.repo, "pull", "-q", "origin", "dev");
+  p.g(p.repo, "add", ".");
+  p.g(p.repo, "commit", "-q", "-m", "v2.70: 別的");
+  p.g(p.repo, "push", "-q", "origin", "dev");
+  const r = await p.run([p.make("a", A("12:00")), p.make("b", A("19:00"))]);
+  assert.equal(r.merged, true);
+  const ts = p.show("src/lib/videos.ts");
+  assert.equal(p.count(ts, `"${p.id("S", "a")}"`), 1);
+  assert.equal(p.count(ts, `"${p.id("S", "b")}"`), 1);
+  assert.match(p.show("new.txt"), /後來/);
+  assert.equal(p.calls.filter((c) => c[1] === "create").length, 2);
+  assert.deepEqual(p.heads(), ["dev"]);
+  rmSync(p.root, { recursive: true, force: true });
+});
+
+test("addToSite：合不進去——PR 留著、回報沒合成；同一晚第二班接在同一條分支、同一個 PR 上再合一次", async () => {
+  const p = sitePlayground();
+  p.state.failMerge = true;
+  const r1 = await p.run([p.make("a", A("12:00"))]);
+  assert.equal(r1.merged, false);
+  assert.equal(p.prs[0].state, "open");
+  assert.deepEqual(p.heads(), ["dev", "feat/daily-videos-2026-11-24"]);
+  assert.doesNotMatch(p.show("src/lib/videos.ts"), /怎麼去/);
+  // 合併重試過，不是試一次就放棄（剛開的 PR GitHub 還沒算好能不能合）
+  assert.ok(p.calls.filter((c) => c[1] === "merge").length > 1);
+  p.state.failMerge = false;
+  const r2 = await p.run([p.make("b", A("19:00"))]);
+  assert.equal(r2.url, r1.url);
+  assert.equal(r2.merged, true);
   assert.equal(p.calls.filter((c) => c[1] === "create").length, 1);
   // PR 說明補上第二班的，第一班的留著
   const patch = p.calls.find((c) => c[0] === "api").join(" ");
   assert.match(patch, /a 怎麼去/);
   assert.match(patch, /b 怎麼去/);
+  const ts = p.show("src/lib/videos.ts");
+  for (const k of ["a", "b"]) assert.equal(p.count(ts, `"${p.id("S", k)}"`), 1);
+  for (const k of ["a", "b"]) for (const c of ["M", "S"]) assert.equal(p.show(`public/videos/${p.id(c, k)}.webp`), "webp");
+  assert.deepEqual(p.heads(), ["dev"]);
   rmSync(p.root, { recursive: true, force: true });
 });
 
-test("addToSite：分支已經合進 dev、之後又補一支：從 dev 開，另開 PR", async () => {
+test("addToSite：前幾天的 PR 卡著沒合（12/6～1/2 堆了 23 個）——今天這班從最新的 dev 開，把卡著的集數跟封面一起帶進來，合完關掉舊 PR、刪舊分支", async () => {
   const p = sitePlayground();
-  await p.run([p.make("a", A("12:00"))]);
-  p.g(p.repo, "fetch", "-q", "origin");
-  p.g(p.repo, "merge", "-q", "--no-ff", "-m", "Merge", "origin/feat/daily-videos-2026-11-24");
-  writeFileSync(join(p.repo, "new.txt"), "dev 後來的東西");
-  p.g(p.repo, "add", ".");
-  p.g(p.repo, "commit", "-q", "-m", "v2.70: 別的");
-  p.g(p.repo, "push", "-q", "origin", "dev");
-  p.close();
-  await p.run([p.make("b", A("19:00"))]);
-  assert.match(p.show("new.txt"), /後來/);
-  assert.equal(p.show("src/lib/videos.ts").match(/"Sa"/g).length, 1);
-  assert.match(p.show("src/lib/videos.ts"), /"Sb"/);
-  assert.equal(p.calls.filter((c) => c[1] === "create").length, 2);
+  p.state.failMerge = true;
+  await p.run([p.make("a", twIso("2026-11-22", "12:00"))], "2026-11-22");
+  await p.run([p.make("b", twIso("2026-11-23", "12:00"))], "2026-11-23");
+  assert.equal(p.prs.filter((x) => x.state === "open").length, 2);
+  p.state.failMerge = false;
+  const r = await p.run([p.make("c", A("12:00"))]);
+  assert.equal(r.merged, true);
+  assert.deepEqual(r.carried, [7, 8]);
+  const ts = p.show("src/lib/videos.ts");
+  for (const k of ["a", "b", "c"]) {
+    assert.equal(p.count(ts, `"${p.id("S", k)}"`), 1, k);
+    for (const c of ["M", "S"]) assert.equal(p.show(`public/videos/${p.id(c, k)}.webp`), "webp");
+  }
+  // 舊的排前面（照公開時間）
+  assert.ok(ts.indexOf(p.id("S", "a")) < ts.indexOf(p.id("S", "b")) && ts.indexOf(p.id("S", "b")) < ts.indexOf(p.id("S", "c")));
+  assert.deepEqual(p.prs.map((x) => x.state), ["closed", "closed", "merged"]);
+  for (const old of p.prs.slice(0, 2)) assert.match(old.comment, /pull\/9/);
+  assert.deepEqual(p.heads(), ["dev"]);
   rmSync(p.root, { recursive: true, force: true });
 });
 
-test("addToSite：全部都在影片區了就不開空的 commit", async () => {
+test("addToSite：今天這班沒合成，卡著的舊 PR 不關（內容還沒進 dev）", async () => {
+  const p = sitePlayground();
+  p.state.failMerge = true;
+  await p.run([p.make("a", twIso("2026-11-23", "12:00"))], "2026-11-23");
+  const r = await p.run([p.make("b", A("12:00"))]);
+  assert.equal(r.merged, false);
+  assert.deepEqual(p.prs.map((x) => x.state), ["open", "open"]);
+  assert.deepEqual(p.heads(), ["dev", "feat/daily-videos-2026-11-23", "feat/daily-videos-2026-11-24"]);
+  rmSync(p.root, { recursive: true, force: true });
+});
+
+test("addToSite：全部都在影片區了就不開空的 PR", async () => {
   const p = sitePlayground();
   await p.run([p.make("a", A("12:00"))]);
-  const head = p.g(p.origin, "rev-parse", "feat/daily-videos-2026-11-24");
+  const head = p.g(p.origin, "rev-parse", "dev");
   assert.equal(await p.run([p.make("a", A("12:00"))]), null);
-  assert.equal(p.g(p.origin, "rev-parse", "feat/daily-videos-2026-11-24"), head);
+  assert.equal(p.g(p.origin, "rev-parse", "dev"), head);
+  assert.equal(p.calls.filter((c) => c[1] === "create").length, 1);
   rmSync(p.root, { recursive: true, force: true });
+});
+
+test("addToSite：站上已經有的題目被重做了（11/23～11/25 五題各做了兩次）——不列第二支", async () => {
+  const p = sitePlayground();
+  await p.run([p.make("a", A("12:00"), "/go?to=103000201&from=103000000")]);
+  const head = p.g(p.origin, "rev-parse", "dev");
+  // 同一個目的地、不同的影片 id
+  assert.equal(await p.run([p.make("b", A("19:00"), "/go?to=103000201&from=103000000")]), null);
+  assert.equal(p.g(p.origin, "rev-parse", "dev"), head);
+  // 同一批裡重複也只收第一支；別的題目照收
+  const r = await p.run([p.make("c", A("12:00"), "/db/monsters/100101"), p.make("d", A("19:00"), "/db/monsters/100101"), p.make("e", A("21:00"), "/db/monsters/130101")]);
+  assert.equal(r.added, 2);
+  const ts = p.show("src/lib/videos.ts");
+  assert.equal(p.count(ts, `"${p.id("S", "c")}"`), 1);
+  assert.equal(p.count(ts, `"${p.id("S", "d")}"`), 0);
+  assert.equal(p.count(ts, `"${p.id("S", "e")}"`), 1);
+  rmSync(p.root, { recursive: true, force: true });
+});
+
+test("siteLists：做過的題目也看 dev 上的影片區（每日影片先合進 dev，排程跑的 main 要等 release 才有）", async () => {
+  const { siteLists, doneFromSite } = await import("./daily.mjs");
+  const p = sitePlayground();
+  await p.run([p.make("a", A("12:00"), "/go?to=103000201&from=103000000")]);
+  // 本機那份（排程機器上是 main）還沒有這一集
+  assert.doesNotMatch(readFileSync(join(p.repo, "src/lib/videos.ts"), "utf8"), /103000201/);
+  const done = new Set(siteLists(p.repo).flatMap((src) => [...doneFromSite(src)]));
+  assert.ok(done.has("go-103000201"));
+  rmSync(p.root, { recursive: true, force: true });
+});
+
+test("addToSite：封面沒產出來就不推、不開 PR（合進去 /videos 會破圖）", async () => {
+  const p = sitePlayground();
+  await assert.rejects(p.run([p.make("a", A("12:00"))], "2026-11-24", () => {}), /封面/);
+  assert.deepEqual(p.heads(), ["dev"]);
+  assert.equal(p.calls.filter((c) => c[1] === "create").length, 0);
+  rmSync(p.root, { recursive: true, force: true });
+});
+
+test("siteProblems：id 不是 11 碼、重複、原本有的集數不見了都擋", async () => {
+  const { siteProblems } = await import("./daily.mjs");
+  const root = mkdtempSync(join(tmpdir(), "sitecheck-"));
+  mkdirSync(join(root, "src/lib"), { recursive: true });
+  mkdirSync(join(root, "public/videos"), { recursive: true });
+  const ep = (main, shorts) => `  {\n    title: "t",\n    summary: "s",\n    publishAt: "2026-11-24T04:00:00.000Z",\n    main: "${main}",\n    shorts: "${shorts}",\n    tool: { href: "/go", text: "地圖導航" },\n  },\n`;
+  const write = (...eps) => writeFileSync(join(root, "src/lib/videos.ts"), `export const EPISODES = [\n${eps.join("")}];\n`);
+  for (const id of ["AAAAAAAAAAA", "BBBBBBBBBBB", "CCCCCCCCCCC"]) writeFileSync(join(root, "public/videos", `${id}.webp`), "webp");
+  write(ep("AAAAAAAAAAA", "BBBBBBBBBBB"));
+  assert.deepEqual(await siteProblems(root), []);
+  write(ep("AAAAAAAAAAA", "BBBBBBBBBBB"), ep("CCCCCCCCCCC", "BBBBBBBBBBB"));
+  assert.match((await siteProblems(root)).join("、"), /重複/);
+  write(ep("AAAAAAAAAAA", "短"));
+  assert.match((await siteProblems(root)).join("、"), /11 碼/);
+  write(ep("AAAAAAAAAAA", "DDDDDDDDDDD"));
+  assert.match((await siteProblems(root)).join("、"), /封面/);
+  // v2.97、v3.02 手動併 PR 時各掉過幾集：原本有的 id 不見了要擋
+  write(ep("AAAAAAAAAAA", "BBBBBBBBBBB"));
+  assert.match((await siteProblems(root, ["CCCCCCCCCCC"])).join("、"), /不見/);
+  // 真的那份要過
+  assert.deepEqual(await siteProblems(join(import.meta.dirname, "../..")), []);
+  rmSync(root, { recursive: true, force: true });
 });
 
 test("exitProblems：時段都排好了（第二班沒事做）是綠燈；有失敗、或有時段要做卻一支都沒有是紅燈", async () => {

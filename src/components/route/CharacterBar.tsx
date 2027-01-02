@@ -4,6 +4,7 @@ import Image from "next/image";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronRight } from "@/components/Icons";
 import { OPTION_OFF, OPTION_ON } from "@/components/option-style";
+import brand from "@/lib/brand.gen.json";
 import { loadGuide } from "@/lib/data";
 import { guidesToPrefetch } from "@/lib/home-data";
 import {
@@ -161,17 +162,30 @@ export function CharacterBar({ profile, onChange, pending = false }: { profile: 
     onChange(next);
   }
 
+  const avatar = jobAvatar(profile.job);
+
   return (
     <section aria-label="你的角色" className={`rounded-[var(--radius-card)] glass wood-frame p-3 sm:p-4${pending ? " [[data-profile=saved]_&]:hidden" : ""}`}>
       {pending ? <script dangerouslySetInnerHTML={{ __html: EARLY_PICK }} /> : null}
       <div className="flex items-start gap-3">
-        <Image
-          src={jobAvatar(profile.job) ?? "/brand-emblem.png"}
-          alt={option ? `${option.name}頭像` : ""}
-          width={60}
-          height={60}
-          className="size-[60px] shrink-0 rounded-full drop-shadow-sm"
-        />
+        {avatar ? (
+          <Image src={avatar} alt={option ? `${option.name}頭像` : ""} width={60} height={60} className="size-[60px] shrink-0 rounded-full drop-shadow-sm" />
+        ) : (
+          // v3.46：還沒選職業時畫楓葉。原本載 256×256 的原檔（125KB）；改成 1、2 倍螢幕用導覽列那張 128 的（已經載過，不用再抓），
+          // 3 倍螢幕才抓 256 的 webp（53KB）。畫出來跟原檔一樣（scripts/brand-icons.mjs）。
+          // eslint-disable-next-line @next/next/no-img-element -- 全站靜態輸出，不走 next/image
+          <img
+            src={brand.emblem}
+            srcSet={`${brand.emblem} 128w, ${brand.emblemFull} 256w`}
+            sizes="60px"
+            alt=""
+            width={60}
+            height={60}
+            loading="lazy"
+            decoding="async"
+            className="size-[60px] shrink-0 rounded-full drop-shadow-sm"
+          />
+        )}
         <span className="min-w-0 flex-1">
           <span className="block text-xs font-bold ink-faint">{incomplete ? "先選職業跟等級" : stageText}</span>
           {/* 收合時把等級 −/+ 跟「換其他職業」都放這裡：寬度夠（桌機）擠成一行，不夠（手機）換其他職業自動換到第二行、跟名字對齊 */}

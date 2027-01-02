@@ -34,9 +34,14 @@ describe("存一筆的檢查", () => {
     expect(checkRun({ ...run, partyLevels: [44], partyHitter: 0 }, NOW).ok).toBe(true);
   });
 
+  it("薪火（12/17）上限 150：121～150 等的角色、隊友都收", () => {
+    expect(checkRun({ ...run, level: 130 }, NOW).ok).toBe(true);
+    expect(checkRun({ ...run, level: 150, partyLevels: [121, 150], partyHitter: 0 }, NOW).ok).toBe(true);
+  });
+
   it.each([
     [{ level: 0 }, "等級"],
-    [{ level: 121 }, "等級"],
+    [{ level: 151 }, "等級"],
     [{ durationSec: 299 }, "時間"],
     [{ durationSec: 6 * 3600 + 1 }, "時間"],
     [{ expGained: -1 }, "經驗"],
@@ -44,7 +49,7 @@ describe("存一筆的檢查", () => {
     [{ charId: "一二三四五六七八九十一二三" }, "角色 ID"],
     [{ partyLevels: [40, 41, 42, 43, 44, 45], partyHitter: 0 }, "組隊"],
     [{ partyLevels: [40, 0], partyHitter: 0 }, "組隊"],
-    [{ partyLevels: [40, 121], partyHitter: 0 }, "組隊"],
+    [{ partyLevels: [40, 151], partyHitter: 0 }, "組隊"],
     [{ partyLevels: [40, 41.5], partyHitter: 0 }, "組隊"],
     [{ partyLevels: "40", partyHitter: 0 }, "組隊"],
     [{ partyLevels: undefined, partyHitter: 0 }, "組隊"],

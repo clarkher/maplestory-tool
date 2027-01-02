@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { FOURTH_JOBS, LAST_GAP_DAYS, STATIONS, fourthJobOf, isLate, staleNotice } from "@/lib/future/forecast";
+import { FOURTH_JOBS, LAST_GAP_DAYS, STATIONS, fourthJobOf, isLate, isOpen, nextStation, splitStations, staleNotice, stationWhy, type Station } from "@/lib/future/forecast";
 import type { Item } from "@/lib/types";
 
 const readData = <T,>(name: string): T => JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "public/data", name), "utf8"));
@@ -29,13 +29,80 @@ describe("未來視：預測的時間", () => {
     }
   });
 
-  it("預估窗過了標比預估晚，官方那站沒有窗", () => {
+  it("預估窗過了標比預估晚；有官方日期的站不寫預估窗（日期到了是排進已開放，不是標「還沒開」）", () => {
+    const guess: Station = { id: "x", when: "約 3 月", title: "t", certainty: "推估", why: "w", endsAt: "2027-03-31T23:59:59+08:00", sources: [] };
+    expect(isLate(guess, Date.parse("2027-03-31T12:00:00+08:00"))).toBe(false);
+    expect(isLate(guess, Date.parse("2027-04-01T00:00:00+08:00"))).toBe(true);
+    for (const station of STATIONS) {
+      if (station.opensAt) expect(station.endsAt, station.id).toBeUndefined();
+      expect(isLate(station, Date.parse("2030-01-01")), station.id).toBe(false);
+    }
+  });
+});
+
+describe("未來視：日期到了自己分「已開放／接下來」（v3.40）", () => {
+  const at = (iso: string) => Date.parse(iso);
+  const ids = (stations: Station[]) => stations.map(station => station.id);
+
+  it("官方日期的站都寫了 opensAt，而且就是 when 那一天", () => {
+    for (const [id, day] of [["party", "2026-11-21"], ["next", "2026-12-17"], ["newyear", "2026-12-31"], ["jan", "2027-01-07"], ["lantern", "2027-01-28"]] as const) {
+      expect(STATIONS.find(s => s.id === id)!.opensAt, id).toBe(`${day}T00:00:00+08:00`);
+    }
+    // 沒有確定日期的不寫，永遠在「接下來」
+    for (const id of ["ludi", "far"]) expect(STATIONS.find(s => s.id === id)!.opensAt, id).toBeUndefined();
+  });
+
+  it("1/2：發佈會、12/17、跨年已開放（最近的在前），下一版是 1/7", () => {
+    const now = at("2027-01-02T10:00:00+08:00");
+    const { upcoming, opened } = splitStations(now);
+    expect(ids(opened)).toEqual(["newyear", "next", "party"]);
+    expect(ids(upcoming)).toEqual(["jan", "lantern", "ludi", "far"]);
+    expect(nextStation(now)?.id).toBe("jan");
+  });
+
+  it("1/6 23:59 下一版還是 1/7；1/7 00:00 起 1/7 那站排進已開放，下一版換成 1/28", () => {
+    expect(nextStation(at("2027-01-06T23:59:00+08:00"))?.id).toBe("jan");
+    const now = at("2027-01-07T00:00:00+08:00");
+    expect(ids(splitStations(now).opened)[0]).toBe("jan");
+    expect(nextStation(now)?.id).toBe("lantern");
+  });
+
+  it("1/28 之後下一版是玩具城；沒有日期的站不會自己跑進已開放", () => {
+    const now = at("2027-06-01T00:00:00+08:00");
+    expect(nextStation(now)?.id).toBe("ludi");
+    expect(ids(splitStations(now).upcoming)).toEqual(["ludi", "far"]);
+  });
+
+  it("開放後換說法：1/7 那站不再寫「官方 12/31 公布」，1/28 那站不再寫「還沒公布」", () => {
+    const jan = STATIONS.find(s => s.id === "jan")!;
+    expect(stationWhy(jan, at("2027-01-06T12:00:00+08:00"))).toBe(jan.why);
+    expect(stationWhy(jan, at("2027-01-07T12:00:00+08:00"))).toBe(jan.openedWhy);
     const lantern = STATIONS.find(s => s.id === "lantern")!;
-    expect(isLate(lantern, Date.parse("2027-01-29T12:00:00+08:00"))).toBe(false);
-    expect(isLate(lantern, Date.parse("2027-01-30T00:00:00+08:00"))).toBe(true);
-    // 已開放、官方已公布內容的站，過了日期不能標成「官方還沒開放」
-    for (const id of ["next", "newyear", "jan"]) expect(isLate(STATIONS.find(s => s.id === id)!, Date.parse("2027-03-01T00:00:00+08:00")), id).toBe(false);
-    expect(isLate(STATIONS.find(s => s.id === "party")!, Date.parse("2030-01-01"))).toBe(false);
+    expect(stationWhy(lantern, at("2027-01-27T12:00:00+08:00"))).toContain("還沒公布");
+    expect(stationWhy(lantern, at("2027-01-28T12:00:00+08:00"))).not.toContain("還沒公布");
+  });
+
+  it("今天已經開放的站：不留別的版本（Artale）的準備清單跟前置推測，改連站上的攻略，連到的攻略真的有", () => {
+    const now = at("2027-01-02T10:00:00+08:00");
+    for (const station of STATIONS.filter(s => isOpen(s, now))) {
+      expect(station.prep, station.id).toBeUndefined();
+      expect(station.quests, station.id).toBeUndefined();
+      expect(station.why, station.id).not.toContain("Artale");
+      expect(station.guides?.length, station.id).toBeGreaterThan(0);
+    }
+    for (const station of STATIONS) {
+      for (const guide of station.guides ?? []) {
+        const slug = /^\/guides\/([a-z0-9-]+)$/.exec(guide.href)?.[1];
+        expect(slug, guide.href).toBeTruthy();
+        expect(fs.existsSync(path.resolve(process.cwd(), "src/content/guides", `${slug}.md`)), guide.href).toBe(true);
+      }
+    }
+  });
+
+  it("畫面不再手動指定下一版是哪一站", () => {
+    const view = fs.readFileSync(path.resolve(process.cwd(), "src/app/future/FutureView.tsx"), "utf8");
+    expect(view).not.toMatch(/station\.id === "/);
+    expect(view).toContain("nextStation(now)");
   });
 });
 

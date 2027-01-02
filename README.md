@@ -3,7 +3,10 @@
 台服《新楓之谷：經典版》的規劃工具。
 
 > **這不是 Artale，也不是 GMS Classic。**
-> 本作是遊戲橘子代理（NEXON Korea 授權）、2026-07-29 上線，現為 **V002**。
+> 本作是遊戲橘子代理（NEXON Korea 授權）、2026-07-29 上線，現為 **V003 薪火**（2026-12-17 開機）。
+> V003：等級上限 **Lv.150**（四轉沒開，三轉延續）、試煉洞穴、殘暴炎魔、昏暗坑道。站上的輸入、計算都收到 Lv.150；
+> 練功攻略、技能點法、必解任務只整理到 Lv.120，Lv.121 以上畫面照實寫「還在整理」（`src/lib/jobs.ts` 的 `PLANNED_LEVEL`，v3.38）。
+> 怪物、道具資料還是 10/15 的上游版本（上游 10/21 後停更），所以怪物先只收到 Lv.120（`pipeline/build.mjs` 的 `RELEASE.monsterLevelCap`），等改用本機客戶端抽檔後再放開。
 > V002 已在 2026/10/15 14:00 開機：三轉、Lv.120、新地區天空之城／冰原雪域（含廢棄礦坑前半部；試煉的洞穴、火山那段還擋著），
 > 開放前畫面標的「**10/15 開放**」開機後不再標，那段程式 v0.46 拆掉了（開機當天排程被 GitHub 延誤，手動重新部署過一次，見 #128）。
 > 之前就開放的：**楓之島、維多利亞島**（含奇幻村、螞蟻礦坑）。
@@ -45,7 +48,7 @@
 「衝卷模擬」（`/plan/scroll`，v1.23）：挑一件裝備、一張卷軸，一張表比「成功 1～N 張」各要準備多少（平均、九成機率、白衣補次數）；單價自己填，卷軸、裝備（開白衣再加白衣）都填了才算花費。
 網址 `?eq=<裝備 id>&sc=<卷軸 id>`；查資料的卷軸卡、可衝裝備卡有入口。資料在 `public/data/scroll-sim.json`，由 `pipeline/build-gear.mjs`（`pipeline/lib/scroll-sim.mjs`）建置時產：
 
-「未來視」（`/future`，v1.68）：一條時間軸（官方發佈會→下一版→殘暴炎魔→四轉），每站標官方／推估／猜測，直接掛現在該囤什麼。時間跟內容手動維護在 `src/lib/future/forecast.ts`（官方一有消息就改，`FORECAST_UPDATED` 跟著改；發佈會過了還沒更新、預估窗過了，頁面自己會講）；材料數字由 `npm run data:future`（`pipeline/build-future.mjs`）從遊戲資料算成 `public/data/future.json`，每班資料更新都會重算。四轉任務現在的客戶端沒有，來源是快照 `data/future/fourth-job-snapshot.json`（1.15.2，`pipeline/snapshot-fourth-job.mjs`）。導覽列只在電腦版（手機放五顆會擠掉查資料），手機從首頁小卡、查資料進去。驗收 `scripts/verify/future-shot.mjs`。
+「未來視」（`/future`，v1.68）：一條時間軸（官方發佈會→下一版→殘暴炎魔→四轉），每站標官方／推估／猜測，直接掛現在該囤什麼。時間跟內容手動維護在 `src/lib/future/forecast.ts`（官方一有消息就改，`FORECAST_UPDATED` 跟著改；發佈會過了還沒更新、預估窗過了，頁面自己會講）；v3.40 起官方講定日期的站寫 `opensAt`，日期到了頁面自己把那站從「接下來」搬到「已開放」、「下一版」自己換成還沒到的第一站（`splitStations`、`nextStation`），開放後要換的說法寫 `openedWhy`、站上寫好的攻略放 `guides`；已開放的站不留別的版本的準備清單（`future.test.ts` 會擋）；材料數字由 `npm run data:future`（`pipeline/build-future.mjs`）從遊戲資料算成 `public/data/future.json`，每班資料更新都會重算。四轉任務現在的客戶端沒有，來源是快照 `data/future/fourth-job-snapshot.json`（1.15.2，`pipeline/snapshot-fourth-job.mjs`）。導覽列只在電腦版（手機放五顆會擠掉查資料），手機從首頁小卡、查資料進去。驗收 `scripts/verify/future-shot.mjs`。
 `scrolls`（卷軸：成功率、爆裝率、加的數值、能衝的部位或專用裝備）、`white`（白衣）、`equips`（可衝卷的裝備與次數）。計算在 `src/lib/scroll-sim/`。
 驗收：`npx vitest run src/lib/scroll-sim`；畫面用 `node scripts/verify/scroll-shot.mjs <網址，預設 http://localhost:9401> [輸出]`（埠 9402，沒過 exit 1，見 [scripts/verify/README.md](scripts/verify/README.md)）。
 
@@ -81,7 +84,7 @@ Cloudflare 上這支算 Worker 請求，跟 API、測試機道具圖共用免費
 設計：`docs/superpowers/specs/2026-11-03-avatar-sim-design.md`、`docs/superpowers/specs/2026-11-04-avatar-polish-design.md`。驗收：`npx vitest run src/lib/avatar`、`node --test pipeline/lib/avatar.test.mjs`；畫面用 `node scripts/verify/avatar-shot.mjs <網址，預設 http://localhost:9381> [輸出]`（埠 9382，沒過 exit 1，見 [scripts/verify/README.md](scripts/verify/README.md)）。
 「公會徽章」（`/plan/guild`，v1.81）：挑底圖 31 種、圖案 113 種（動物、植物、花紋、文字、其他）各 16 色，徽章即時預覽，隨機一個、下載 PNG（4 倍，不抹糊）、分享連結（手機系統分享，電腦複製網址）。圖從台服客戶端切：`python -E -P scripts/client/guild-mark.py`（用法在檔頭，需 UnityPy、numpy、Pillow），寫出 `public/assets/guild-mark/marks-<雜湊>.png` 圖集跟 `src/lib/guild-mark/marks.json` 索引；圖集檔名帶內容雜湊，`/assets/` 一年快取換檔名就會更新，所以不用動 `meta.json` 的 builtAt。入口兩個：首頁入口清單的「做公會徽章」（v1.97 前是輪播正下方一行小字）、紙娃娃頁副標下方「也可以做公會徽章」；不進導覽列。
 
-「萬聖節任務攻略」（`/event/halloween`，v1.19）：2026 萬聖節「雪原的面具祭典」1～3 章任務照順序（分頁籤切章，預設開最新開放的那章，`#ch1`～`#ch3` 直接開那章）、每日任務、要打的怪去哪張圖打，可以打勾（存在這支裝置的 localStorage）。內容寫死在 `src/lib/halloween.ts`；使用者實玩更正過的事實（第三章行李在冰面Ⅰ積雪、粉末打星光精靈）由測試釘住，這活動道具的 dm 不可信。v1.86 起不在導覽列，收進攻略專區 `/guides`（卡片過了 11/11 23:59 不拿掉、改寫「活動已結束」）；首頁角色列下面的入口卡活動期間才有，過了自動不出現，頁面留著。
+「萬聖節任務攻略」（`/event/halloween`，v1.19）：2026 萬聖節「雪原的面具祭典」1～3 章任務照順序（分頁籤切章，預設開最新開放的那章，`#ch1`～`#ch3` 直接開那章）、每日任務、要打的怪去哪張圖打，可以打勾（存在這支裝置的 localStorage）。內容寫死在 `src/lib/halloween.ts`；使用者實玩更正過的事實（第三章行李在冰面Ⅰ積雪、粉末打星光精靈）由測試釘住，這活動道具的 dm 不可信。v1.86 起不在導覽列，收進攻略專區 `/guides`（卡片過了 11/11 23:59 不拿掉、改寫「活動已結束」）；首頁角色列下面的入口卡活動期間才有，過了自動不出現，頁面留著。v3.40：頁首過了 11/11 寫「活動已結束（11/11）」，下面接現在進行中的活動（沒有就導去攻略專區）；首頁那個位置改成讀攻略文的活動日期，列現在進行中的活動（見「一般攻略文」的 `eventStart`／`eventEnd`）。
 能不能交易看上游道具的 `trade`（`unlimited` 而且沒有 `quest` 標記——上游把任務道具也標成 unlimited，遊戲裡其實不能交易），
 查的是任務原本要的那個編號（同名道具併成一筆時，各編號的狀態在 `tradeVariants`）。建置時 `pipeline/lib/buy-quests.mjs` 挑好寫進 `public/data/buy-quests.json`，
 `verify.mjs` 擋數量不合理、有要打怪的。拍賣價格沒有資料，不寫花費。
@@ -190,7 +193,9 @@ V002 這次才放行的地圖（冰原雪域、廢礦區，以及上面補缺的
 `o` 留著是因為裝備推薦還在用：掉落怪挑一張不是 V002 的地圖來顯示、兩把武器數值完全一樣時先推不是只有 V002 才拿得到的、
 「去哪拿」先推舊地區拿得到的（`closestSource`）。
 
-V002（2026-10-15 開機）現況：等級上限 Lv.120、開放到三轉。
+V003 薪火（2026-12-17 開機）現況：等級上限 Lv.150、開放到三轉（V002 是 Lv.120）。`RELEASE.levelCap` 是 150；
+怪物另外用 `RELEASE.monsterLevelCap: 120` 擋著（上游資料停在 10/15，Lv.140 的殘暴炎魔是改版前的數值、混沌殘暴炎魔還沒開放），
+換成 12/17 之後的客戶端資料後拿掉。
 
 | 地圖 | 狀態 |
 |---|---|
@@ -285,6 +290,51 @@ node scripts/client/wzjs.mjs "$TEMP/skills.bin" 500 skill/5001005/level
   10/24 是 6 個（3048、3050、3104、1119、3079、3069）：遊戲更新客戶端後重抽、重建就會一起對上。
 - 同一包的 `Act` 是任務的獎勵／扣除：`<任務 id>/1/money` 是負的＝交任務時要付（流浪煉金術師的新技術 -1,000,000）。任務卡的獎勵那行只寫正的楓幣，
   要付的寫在「要交的東西」底下（`rewardSummary`、`payText`，跟 /plan/buy 同一句「另外要付 N 楓幣」；沒有要交的道具寫「要付 N 楓幣」）。
+
+#### 客戶端抽檔現況（2027-01-02，v3.41）：3.0.1 客戶端的檔頭被加密，抽不出來
+
+**結論：12/17「V003 薪火」之後的怪物、地圖、道具、任務，現在沒有來源可以補。** 上游 `morrisrrrrrrr-svg` 停在 10/15 的 2.0.0（10/21 後沒再更新），
+原本打算改用這台 Mac 上的客戶端（`~/Games/MapleStoryClassic`，12/24 更新，catalog 檔名 `json_catalog_3.0.1.bin`）自己抽，卡在下面這件事。
+
+看到的證據（都是唯讀統計，指令 `npm run client:check` 重現）：
+
+- `aa/w/` 底下 38 個 `.bundle`（遊戲資料 `json_*` 17 個，加上 atlas、spritesheet、sound、default…全部）開頭 4 個位元組都是 `a4 ac ef 29`，不是 `UnityFS`；
+  `scripts/client/decomp.mjs` 以前直接丟 `not UnityFS`，v3.41 起改成講清楚原因。
+- 接著兩個整數：大檔都是 `4096`、`4112`；小檔 `json_430887…`（1,196 bytes）是 `1099`、`1104`；`default_…`（700 bytes）是 `604`、`608`。
+  第二個數字都是 16 的倍數、比第一個多 1～16，那一段的亂度 7.96 bits/byte → 原本檔案最前面的 4,096 個位元組（UnityFS 檔頭＋區塊表）被區塊加密。
+- 上面「客戶端技能數值」那一節寫的 10/08、10/24 兩次抽檔（在 Windows 跑，10/24 那次是 1.15.3 客戶端）當時還是 `UnityFS`，是之後的客戶端才加的。
+
+**這是遊戲方刻意加的保護，`scripts/client/` 的工具不解密、也不繞過檔頭去掃後面的內容。** 要不要做那件事是使用者的決定（法律與帳號風險要先評估），不是排程或哪個 session 自己決定。
+
+現在站上怎麼處理（v3.38）：
+
+- 等級上限照官方改成 Lv.150，輸入、計算都收；Lv.121 以上的練功圖、點法、必解任務畫面寫「還在整理」（`src/lib/jobs.ts` 的 `PLANNED_LEVEL`）。
+- 怪物只收到 Lv.120（`pipeline/build.mjs` 的 `RELEASE.monsterLevelCap`）：10/15 資料裡 Lv.140 的殘暴炎魔是改版前的數值、混沌殘暴炎魔還沒開放，不放上站。
+- `/updates` 最新還是 2.0.0：沒有新資料就比不出差異，`src/content/patches/` 不寫沒有依據的版本。
+- `data-refresh.yml` 每天兩次只比對上游，上游沒動就「沒變、跳過」；它不會自己發現遊戲改版了（官網公告由 `announce-watch.yml` 另外通知）。
+
+**客戶端改版後的流程**（在這台 Mac）：
+
+```bash
+# 1. 先把遊戲更新到最新，再看抽不抽得出來（只讀每個 bundle 前 12 個位元組）
+npm run client:check                       # 預設找 ~/Games/MapleStoryClassic；別的位置：npm run client:check -- "<客戶端資料夾>"
+```
+
+- **結束碼 1（現在是這個）**：檔頭被加密，到此為止。改版內容只能照官方公告、遊戲內截圖人工整理成攻略文（`src/content/guides/`），資料庫不動。
+- **結束碼 0（哪天恢復成 UnityFS）**：照「客戶端技能數值」那一節用 `decomp.mjs` → `wzjs.mjs` 抽。
+  把抽出來的東西合成 `data/raw/artale.local.json`（`pipeline/fetch-artale.mjs` 有這個檔就不讀上游）的那支腳本**還沒寫**——
+  要先讀得到 3.0.1 的 WZJS 才對得出欄位（上游的欄位長相在 `pipeline/lib/upstream.mjs`，怪物掉落機率客戶端沒有、照實不寫）。寫好之後：
+
+```bash
+npm run data:all          # 重建＋檢查（data:verify）
+npm test                  # 全部測試
+npm run verify:db -- <測試機網址>   # 查資料四頁（合進 dev、測試機建好之後）
+```
+
+  同一個 PR 要做的：`RELEASE.monsterLevelCap` 拿掉、還沒開放的（混沌殘暴炎魔）另外列名單擋、`src/content/patches/<版本>.md` 照差異檔寫四行重點、PR 進 `dev`。
+  抽出來的原始檔（解開的 bundle 幾百 MB）不進版控，只 commit 建置要用的結果，跟 `data/raw/artale.json` 一樣。
+
+還缺什麼才能把資料補到 12/17 之後（擇一）：上游恢復更新；遊戲方把檔頭改回來；或使用者決定另找來源。
 
 #### 上游漏抽的技能欄位（`data/upstream-fallback/skills.json`，v1.00）
 
@@ -453,6 +503,17 @@ Vercel 免費方案不能商用（要放 AdSense），Pro 一個月 US$20；改�
 - **Claude Code 的 Neon 工具**（v1.35）：`.mcp.json` 接 Neon MCP（`https://mcp.neon.tech/mcp`，OAuth，第一次用時跳 Neon 登入，檔案裡沒有金鑰）；
   `.claude/skills/neon/` 是 Neon 官方 agent skill（`skills-lock.json` 記來源與雜湊，`neon skills status`／`neon skills update -y` 檢查更新；裝的時候要 Node 22.20 以上）。
 - **搜尋引擎**：測試機（`APP_ENV` 不是 production）的 `_headers` 整站加 `X-Robots-Tag: noindex`。
+- **安全標頭（v3.37）**：`cache-headers.mjs` 的 `SECURITY_HEADERS`，三個 Worker 的 `_headers` 整站都帶：`Strict-Transport-Security: max-age=31536000`、
+  `X-Content-Type-Options: nosniff`、`Referrer-Policy: strict-origin-when-cross-origin`、`X-Frame-Options: SAMEORIGIN`。
+  **沒有放 Content-Security-Policy**：站上有 GA、AdSense、YouTube 內嵌、綠界／LINE Pay 導頁，整套 CSP 寫錯一條就擋掉其中一樣，要加得一樣一樣測。
+  `Referrer-Policy` 不能改成 `no-referrer`（YouTube 內嵌沒收到來源網域會拒播）。`/api/*` 是 Worker 自己回的，不吃 `_headers`，沒有這四條。
+- **檔名固定的圖的快取（v3.37）**：沒寫規則的路徑 Cloudflare 預設 `max-age=0`，回訪每張都回伺服器問。現在 `public/` 最上層每個資料夾都有規則
+  （`cf/headers.test.ts` 會擋新資料夾沒寫）：影片封面、職業頭像、小地圖、分頁圖示等一天內直接用、七天內先用舊的再背景問；
+  練功場網址帶 `?v=<雜湊>` 的圖（地圖、怪、角色、特效）一年；攻略文的圖見「職業×等級攻略文」那節。要馬上換圖就換檔名或加 `?v=`。
+- **品牌圖（v3.37）**：導覽列楓葉畫 30×30，用 `public/assets/brand/emblem-128.webp`（128×128、16KB，原檔對半平均，網址在 `src/lib/brand.gen.json`），
+  不再載 256×256 的 `public/brand-emblem.png`（125KB；原檔留著給影片片頭、驗收腳本）。首頁角色列還沒選職業時的頭像（60×60）也用這張，
+  3 倍螢幕才另外抓 `emblem-256.webp`（53KB，v3.46；v3.37 漏了這顆，第一次來的人首頁兩張都抓）。分頁圖示 `src/app/favicon.ico`、`icon.png`、
+  `apple-icon.png` 是 256 色調色盤 PNG（77／78／69KB → 27／25／23KB）。楓葉重畫或換圖示後跑 `node scripts/brand-icons.mjs`。
 - **單筆資料頁不給收錄**（v2.85，11/29 AdSense 第二次以「缺乏價值的內容」退件，拍板 A 只留文章跟工具）：`/db/<類別>/<編號>` 全部
   `noindex, follow`（`src/lib/seo.ts` 的 `DETAIL_ROBOTS`）、`sitemap.xml` 不列；頁面照常能看、站內照常連。sitemap 只剩攻略、職業、工具、清單頁。
   v2.43 那支量字數藏薄頁的 `scripts/cf/thin-pages.mjs` 已拿掉。測試：`src/lib/__tests__/db-noindex.test.ts`。
@@ -544,10 +605,10 @@ Vercel 免費方案不能商用（要放 AdSense），Pro 一個月 US$20；改�
   手動做一則（不留言、不改 issue 狀態）：`gh workflow run announce-video.yml -f bulletin_id=<id>`；本機出片：`node pipeline/video/make.mjs <id> --out <資料夾>`（要 ffmpeg）。
   Actions secrets：`AZURE_OPENAI_KEY`（Azure officialpmswedencentral，寫稿、讀圖、轉文字）、`INWORLD_API_KEY`（配音）。
   **自動上傳 YouTube**（v2.24，v2.27 起直接公開）：有 `YT_CLIENT_ID`、`YT_CLIENT_SECRET`、`YT_REFRESH_TOKEN` 就把正片＋Shorts 直接公開傳到楓谷幫手頻道（@maplehelpertw），留言附觀看與 YouTube 工作室連結，失敗不擋發布頁。Google Cloud 專案 `maplehelper-youtube`（clark042007@gmail.com，OAuth 已發布正式版，refresh token 不會 7 天過期）。坑：官方文件說沒過 YouTube 稽核的 API 專案上傳會被鎖私人，11/13 實測沒被鎖（被鎖就送稽核，草稿 `docs/youtube/2026-11-13-api-audit-draft.md`）；頻道沒做電話驗證前不能自訂封面（封面失敗只記 log）。重新授權：`~/.youtube-maplehelper-client.json` 跑一次本機 OAuth 換 refresh token 再 `gh secret set YT_REFRESH_TOKEN`。設計：`docs/superpowers/specs/2026-11-13-announce-video-design.md`。
-- **每日影片**（v2.35，11/17 使用者「一天至少 2 長片 6 短片」）：`.github/workflows/daily-video.yml`（每天台灣 21:30）→ `pipeline/video/daily.mjs`，做隔天那批：「在哪打」（怪物頁）、「怎麼去」（地圖導航）各 1 集正片＋短影音、各 1 個只做短影音（v2.42（11/19 使用者「公告優先，每日縮量」）：YouTube 一天大約只給傳 10 支（11/19 撞到 uploadLimitExceeded），縮成 2 長 4 短（一天 6 支），留 4 支給官網公告片），排程隔天 09:00～21:00 公開，再開 PR 把這批加進官網影片區（`src/lib/videos.ts`，base dev，要自己合）。
+- **每日影片**（v2.35，11/17 使用者「一天至少 2 長片 6 短片」）：`.github/workflows/daily-video.yml`（每天台灣 21:30）→ `pipeline/video/daily.mjs`，做隔天那批：「在哪打」（怪物頁）、「怎麼去」（地圖導航）各 1 集正片＋短影音、各 1 個只做短影音（v2.42（11/19 使用者「公告優先，每日縮量」）：YouTube 一天大約只給傳 10 支（11/19 撞到 uploadLimitExceeded），縮成 2 長 4 短（一天 6 支），留 4 支給官網公告片），排程隔天 09:00～21:00 公開，再開 PR 把這批加進官網影片區（`src/lib/videos.ts`，base dev）。**v3.39 起 PR 自己合**：`addToSite` 先檢查（`siteProblems`：id 11 碼、不重複、每支有封面、原本有的集數都在、`videos.ts` 載得進來），過了就 `gh pr merge --squash --admin` 合進 dev、刪分支，測試機當晚就有；標題跟 commit 用「video:」開頭、不佔版號。合不進去這班紅燈、PR 留著，下一班從最新的 dev 開、把卡著的每日影片 PR（分支 `feat/daily-videos-*`）的集數跟封面一起帶進來，合完關掉舊 PR——最多只會有一個開著。**正式機還是要等 dev release 到 main**。（以前只開不合、每個 PR 各佔一個版號又都改同一個位置，12/6～1/2 堆了 23 個，v3.36 一次補回 112 集，其中 20 集是 v2.97、v3.02 手動併的時候掉的。）
   稿子跟畫面都從正式站那一頁來（`series/shoot.mjs` 開無頭 Chrome 讀 `main` 的字、截卡片；`series/facts.mjs` 照字產稿，不用 LLM 寫）；題目順序 `series/topics.mjs`（怪物照被幾張練功圖推薦、地圖照練功效率，出發點＝最近的城鎮，路線超過 8 段的跳過）；做過的從頻道說明欄 `utm_campaign=mob-<id>／go-<id>` 認，不另外存狀態；同一天重跑看 `made.json` 跳過傳好的時段。
   本機做一個題目：`node pipeline/video/series/make.mjs mob-210100 [--shorts-only] --out <資料夾>`；看明天會挑哪些：`node pipeline/video/daily.mjs --dry-run`。11/17 實測一天傳 10 支（電話驗證後）沒碰到上限。坑：Actions 用 `GITHUB_TOKEN` 開的 PR 不會自動跑「測試」，要手動合。
-  v2.38：排程晚到隔天清晨也做當天（往回推 12 小時算日期），公開時間已過的直接公開；配音點數／額度用完（402、429）整班停下來，**一支都沒做出來就紅燈**（11/18、11/19 Inworld 點數用完卻顯示成功）。配音點數用完要到 Inworld 後台加值，加完 `gh workflow run daily-video.yml` 補跑。 v2.39（11/19 使用者「先換別的 AI 聲音」）：Inworld 回 402 就自動改用 Gemini（`gemini-3.8-flash-tts`、聲音 Puck，`pipeline/video/lib/voice.mjs`），同一次執行之後都用 Gemini、不會一支片兩種聲音；加值後下一次自動回到使用者的聲音。`TTS_PROVIDER=gemini` 可直接指定。公告片、每日影片都吃這條（Actions secret `GEMINI_API_KEY`）。 **v2.48 起備援改 GPT**（11/20 使用者嫌 Gemini 難聽、11/21 泰里片 Gemini 把「用台灣口音…只念內容」指令念進片裡）：402 改用 `gpt-4o-mini-tts` 聲音 shimmer、語速 1.15，口音放 `instructions` 不跟要念的字混；驗音聽到原文沒有的「口音／語氣／只念內容」就重念。`TTS_PROVIDER=gpt` 可直接指定，Actions secret `OPENAI_API_KEY`。同版公告片也做手機版／Beta／搶先體驗（`pick.mjs`）。 v2.49：手動重做公告片（`announce-video.yml` 帶 `bulletin_id` 只建 release 不上傳）驗過聲音後，用 `gh workflow run announce-video.yml -f upload_release=<id> -f hide=<舊片id,...>` 把同一份 release 公開上傳、舊片改私人（不刪）。 v2.40（11/19 使用者「紙娃娃捏好看的、多種一點；封面用這一集最重要的」）：片裡站的角色改用 `pipeline/video/cast`（30 套同系列點裝湊成整套、淺膚色、睜眼；`npm run video:cast` 抽候選、`CAST_KEEP=編號 npm run video:cast` 放進去，說明在 `src/lib/avatar/video-cast.gen.ts`；首頁輪播不動）。封面 `pipeline/video/lib/cover.mjs`：公告＝第一張官方圖、在哪打＝怪物圖、怎麼去＝目的地整張地圖畫面，左邊大標題、左下一個角色，無頭 Chrome 截 1280×720；做不出來才退回正片第 1.5 秒。 **v2.64**：地圖名有半形角括號（組隊訓練場<獎金地點>），YouTube 標題、說明都不收，刺菇菇 11/23～11/25 每班被退 `invalidDescription`、後面的題目全停（第一支有傳成就顯示成功，沒人發現）→ `youtubeText` 一律換全形；一支的標題／說明被退改換下一個題目、後面照做（傳片上限、額度、登入失效才整班停），有任何一支沒做成整班紅燈；`--dry-run`（Actions 的 dry_run）改成真的讀頁面寫稿、檢查標題跟說明合不合規，不配音不上傳。 **v2.69**：YouTube 上傳清單換頁會重疊、擠掉幾支（11/25 頻道 73 支只讀到 68 支），漏的題目被當沒做過而重做（藍寶、紅寶、地鐵一號線[地區03]、地鐵二號線[地區02]、森林迷宮V 各重做一次）→ `channelVideos` 不重複支數不到總數就換一頁幾支再讀補齊，另外把官網影片區 `src/lib/videos.ts` 已經有的題目也算做過。 **v2.65**：「怎麼去」先用 `graph.json` 算段數、只留 2～8 段的（11/25 前 6 個候選全是 15～21 段，兩個時段都空），候選不再只拿前 6 個；時段空著、官網 PR 沒開成也紅燈；同一個時段做片失敗 6 個就放棄。同一晚會跑兩班（Cloudflare 21:30＋GitHub 備援晚幾小時），第二班從頻道每支片的 `status.publishAt`／公開日＋題目種類＋有沒有正片認出那天哪些時段已經有片、只補缺的，都有了就綠燈收工；影片區分支接著加、不再 `push -f`，PR 已經開著就只補說明（11/23、11/24 第一班的 4 筆被第二班蓋掉）。
+  v2.38：排程晚到隔天清晨也做當天（往回推 12 小時算日期），公開時間已過的直接公開；配音點數／額度用完（402、429）整班停下來，**一支都沒做出來就紅燈**（11/18、11/19 Inworld 點數用完卻顯示成功）。配音點數用完要到 Inworld 後台加值，加完 `gh workflow run daily-video.yml` 補跑。 v2.39（11/19 使用者「先換別的 AI 聲音」）：Inworld 回 402 就自動改用 Gemini（`gemini-3.8-flash-tts`、聲音 Puck，`pipeline/video/lib/voice.mjs`），同一次執行之後都用 Gemini、不會一支片兩種聲音；加值後下一次自動回到使用者的聲音。`TTS_PROVIDER=gemini` 可直接指定。公告片、每日影片都吃這條（Actions secret `GEMINI_API_KEY`）。 **v2.48 起備援改 GPT**（11/20 使用者嫌 Gemini 難聽、11/21 泰里片 Gemini 把「用台灣口音…只念內容」指令念進片裡）：402 改用 `gpt-4o-mini-tts` 聲音 shimmer、語速 1.15，口音放 `instructions` 不跟要念的字混；驗音聽到原文沒有的「口音／語氣／只念內容」就重念。`TTS_PROVIDER=gpt` 可直接指定，Actions secret `OPENAI_API_KEY`。同版公告片也做手機版／Beta／搶先體驗（`pick.mjs`）。 v2.49：手動重做公告片（`announce-video.yml` 帶 `bulletin_id` 只建 release 不上傳）驗過聲音後，用 `gh workflow run announce-video.yml -f upload_release=<id> -f hide=<舊片id,...>` 把同一份 release 公開上傳、舊片改私人（不刪）。 v2.40（11/19 使用者「紙娃娃捏好看的、多種一點；封面用這一集最重要的」）：片裡站的角色改用 `pipeline/video/cast`（30 套同系列點裝湊成整套、淺膚色、睜眼；`npm run video:cast` 抽候選、`CAST_KEEP=編號 npm run video:cast` 放進去，說明在 `src/lib/avatar/video-cast.gen.ts`；首頁輪播不動）。封面 `pipeline/video/lib/cover.mjs`：公告＝第一張官方圖、在哪打＝怪物圖、怎麼去＝目的地整張地圖畫面，左邊大標題、左下一個角色，無頭 Chrome 截 1280×720；做不出來才退回正片第 1.5 秒。 **v2.64**：地圖名有半形角括號（組隊訓練場<獎金地點>），YouTube 標題、說明都不收，刺菇菇 11/23～11/25 每班被退 `invalidDescription`、後面的題目全停（第一支有傳成就顯示成功，沒人發現）→ `youtubeText` 一律換全形；一支的標題／說明被退改換下一個題目、後面照做（傳片上限、額度、登入失效才整班停），有任何一支沒做成整班紅燈；`--dry-run`（Actions 的 dry_run）改成真的讀頁面寫稿、檢查標題跟說明合不合規，不配音不上傳。 **v2.69**：YouTube 上傳清單換頁會重疊、擠掉幾支（11/25 頻道 73 支只讀到 68 支），漏的題目被當沒做過而重做（藍寶、紅寶、地鐵一號線[地區03]、地鐵二號線[地區02]、森林迷宮V 各重做一次）→ `channelVideos` 不重複支數不到總數就換一頁幾支再讀補齊，另外把官網影片區 `src/lib/videos.ts` 已經有的題目也算做過。 **v3.42**：那五題各做了兩次，站上同一題出現兩支 → 只留後來正片＋短影音都有的那支（YouTube 上的片沒動）；`addToSite` 遇到站上已經有的題目不再列第二支，`videos.test.ts` 鎖「同一題只列一次」；「做過的題目」除了這台機器上的 `videos.ts` 也讀 dev 上的那份（`siteLists`）——排程跑的是 main，每日影片先合進 dev、release 才到 main，只看 main 那份擋不住最近幾天的。 **v2.65**：「怎麼去」先用 `graph.json` 算段數、只留 2～8 段的（11/25 前 6 個候選全是 15～21 段，兩個時段都空），候選不再只拿前 6 個；時段空著、官網 PR 沒開成也紅燈；同一個時段做片失敗 6 個就放棄。同一晚會跑兩班（Cloudflare 21:30＋GitHub 備援晚幾小時），第二班從頻道每支片的 `status.publishAt`／公開日＋題目種類＋有沒有正片認出那天哪些時段已經有片、只補缺的，都有了就綠燈收工；影片區分支接著加、不再 `push -f`，PR 已經開著就只補說明（11/23、11/24 第一班的 4 筆被第二班蓋掉）。
 
 ## 野王計時
 
@@ -584,6 +645,14 @@ Next.js 16（App Router，全站靜態）、React 19、Tailwind CSS 4、TypeScri
 ```bash
 npm test   # 管線測試（node:test）＋ 路線規劃邏輯測試（vitest）
 ```
+
+**沒有 `npm run lint`（v3.42 拿掉）**：原本是 `next lint`，Next 16 已經把這個指令拿掉，跑了只會回「Invalid project directory provided」，repo 也一直沒有 eslint 設定。
+改用 eslint CLI 要裝 `eslint-config-next`，它要求 TypeScript `<6.1.0`，這個專案用 TypeScript 7，裝不起來（`npm install -D eslint eslint-config-next` 回 ERESOLVE）；硬裝也保證不了解析得對，還會叫我們改一批既有寫法。
+所以先拿掉壞的指令，不留一個跑不動的。型別跟語法照舊由 `next build` 把關（PR 的「測試 / 建置」會跑），只想快速檢查型別跑 `npx tsc --noEmit -p .`。`eslint-config-next` 支援 TypeScript 7 之後再接回來。
+程式裡的 `eslint-disable` 註解先留著，接回來時用得到。
+
+**套件安全通報（v3.42）**：`npm audit --omit=dev`（會跟著網站出去的套件）要是 0。`next` 升到 16.5.3 之後是 0。
+開發用的還剩 `wrangler` 帶的 `ws`（只有本機 `wrangler dev` 會用到，不進網站）：要升 `wrangler` 到 4.177 以上才會消，`wrangler` 是故意鎖版本的部署工具，要升另外開一版驗部署。
 
 開 PR（進 `dev` 或 `main`）和合進 `dev` 之後，GitHub Actions 會自動跑 `npm test`、`next build`，再在同一台機器上開站、
 用無頭 Chrome 量換頁第一格（`scripts/verify/check-first-frame.mjs`，`.github/workflows/test.yml`），
@@ -669,19 +738,28 @@ ChatGPT 查網路主要靠 Bing；IndexNow 讓 Bing（跟 Yandex 等）不用等
   - 站位用地圖 JSON 的真落腳線（maplestory.io GMS/83 的 `footholds`，render 的位移用落腳線校正），所以不會飄空或站進牆；挑到不好看的地方用腳本 `ARTICLES` 的 `cards` 指定平台。角色用 `renderMode=4`（腳在圖正中間），`flipX` 在這個模式不可靠，腳本自己翻。
   - 新文章要在腳本加：寫手外觀 `PERSONAS`（鍵是 `persona.name`）、武器與主圖構圖 `ARTICLES`（武器要是文章寫到的）、新地圖的背景主題 `BACKDROP_OF`、新怪的外觀 `HERO_MOB_LOOK`。腳本會查項目在 `avatar.json`、每件拿掉要真的少東西（maplestory.io 缺圖只會默默不畫）。跑完每張都要用眼睛看。
   - 防呆 `src/lib/__tests__/job-article-images.test.ts`（`articleImageProblems`）：每篇的主圖、小頭像、每個非備案步驟的圖都要在清單裡，清單列的檔案要真的在，主圖寬至少 1200、比例 16:9；真檔尺寸要跟清單一樣、大小不超過上限（`hero` 300KB、路線卡 200KB），手動換圖沒更新清單也擋得到。缺圖不會讓文章下架，只擋合併。
-  - 快取（`cache-headers.mjs`）：`/assets/` 是一年 immutable，但 `/assets/guides/` 檔名固定、重畫就蓋掉原檔，另外設每次回伺服器確認（沒變 304），換圖不用改檔名。
+  - 快取（`cache-headers.mjs`）：`/assets/` 是一年 immutable，但 `/assets/guides/` 檔名固定、重畫就蓋掉原檔，不能放一年；換圖不用改檔名。
+    v3.37 起不再每次回伺服器確認：10 分鐘內直接用，之後一天內先畫手上那張、背景去問（`max-age=600, stale-while-revalidate=86400`）。
+    **換圖後自己驗收要強制重新整理**（或開無痕），不然 10 分鐘內會看到舊圖。
 - **伺服器頁的坑**：`src/lib/job-article.ts`、`static-data.ts` 一路 import 不能碰 `"use client"` 的模組，伺服器拿到的是假值（`LEVEL_CAP` 曾經從 `profile.ts` 來，會算成 NaN，所以搬到 `jobs.ts`），測試有掃。
 
 ### 攻略專區、一般攻略文（v1.88，11/09 使用者選 A 雜誌式）
 
 - **`/guides` 雜誌式列表**（`src/app/guides/GuidesHub.tsx`）：最新一篇大圖在最上面，下面圖上字下的卡片（手機一欄、電腦三欄），分類（`GUIDE_CATEGORIES`：職業攻略、轉職、組隊任務、新手入門、活動，沒有文章的分類不出按鈕）跟標籤（`GUIDE_TAG_FILTERS`）可以篩，兩個都要對上。最下面照舊「依職業看」（`ArticleList`）。
 - **卡片來源** `staticGuideCards()`（`src/lib/static-data.ts`），三種合在一起照日期新到舊：職業×等級攻略文（`jobArticleCard`，標籤：職業群、職業、幾轉、等級段）、一般攻略文（下面）、站上本來就有的攻略頁（`src/lib/guide-pages.ts` 的 `GUIDE_PAGES`：萬聖節、1–30 懶人包、月妙、超綠）。**要加新類型**：一般文章丟 .md；新頁面加進 `GUIDE_PAGES`；新分類加進 `GUIDE_CATEGORIES`。篩選程式（`guide-catalog.ts`）只放瀏覽器要的，`GUIDE_PAGES` 會拉進活動跟懶人包資料，只在伺服器讀。
-- **一般攻略文**：`src/content/guides/<slug>.md` → `/guides/<slug>`（跟職業攻略文同一個路由，`[slug]/page.tsx` 先找 .md 再找職業文），sitemap、llms.txt 自動列。開頭 `---` 設定區：`title`、`description`、`category`、`tags`（逗號分）、`published`、`updated`（YYYY-MM-DD）、`heroAlt`。只認 `##`／`###`、段落、清單、表格、`>` 引言框、`![圖](路徑)`、`---`、`**粗體**`、`[連結](網址)`；`<!-- 註解 -->` 不上頁面；第一行 `#` 大標拿掉（頁面自己畫）。主圖放 `public/assets/guides/<slug>/hero.webp`＋`hero.jpg`（1536×864）。
+- **一般攻略文**：`src/content/guides/<slug>.md` → `/guides/<slug>`（跟職業攻略文同一個路由，`[slug]/page.tsx` 先找 .md 再找職業文），sitemap、llms.txt 自動列。開頭 `---` 設定區：`title`、`description`、`category`、`tags`（逗號分）、`published`、`updated`（YYYY-MM-DD）、`heroAlt`。**活動文（v3.40）再寫 `eventStart`、`eventEnd`**（YYYY-MM-DD，台灣時間；`eventEnd` 是最後一天，攻略寫「到 1/7 23:59」就填 `2027-01-07`；日期照內文或官方公告，查不到就不寫）：卡片上那行寫狀態＋活動期間（「進行中 1/1～1/7」「已結束 12/17～12/30」，還有「還沒開始」「今天最後一天」；v3.45 起不寫文章日期，活動結束後補內容不會讓卡片看起來還在辦）、`/guides` 把進行中的活動排最前、萬聖節頁結束後導去進行中的活動，都照這兩個欄位，時間到了畫面自己換。另外寫 `eventName`（短名）＋`eventHint`（一句這篇幫你解決什麼，兩個要一起寫）的，活動期間會出現在首頁入口清單最上面（最多 2 個、快結束的排前，沒有進行中的就不出現；那一列寫「到 1/7」）。規則在 `src/lib/guide-events.ts`，分類是「活動」的文章沒寫日期、`RELATED_RULES` 的 `until` 跟活動結束對不上，`guide-events.test.ts` 會紅。只認 `##`／`###`、段落、清單、表格、`>` 引言框、`![圖](路徑)`、`---`、`**粗體**`、`[連結](網址)`；`<!-- 註解 -->` 不上頁面；第一行 `#` 大標拿掉（頁面自己畫）。主圖放 `public/assets/guides/<slug>/hero.webp`＋`hero.jpg`（1536×864）。
 - **資料來源標籤**（v2.28）：一般攻略文行內寫 `{{src:game}}`／`{{src:calc}}`／`{{src:legacy}}` 畫成「遊戲資料」「站上計算」「參考舊版資料」（顏色跟職業攻略文同一套）。文章連 `/db/` 單獨頁（道具、任務、怪物、NPC、地圖、技能）的都要真的有那頁，測試擋。
 - **程式產表格的攻略文**（v2.28，系列任務 `quest-line-<第一個任務 id>`、地區懶人包 `quests-<maple-island|victoria|el-nath>`、職業配點 `skill-build-<二轉英文>`）：表格在 md 的 `<!-- gen:<key> -->`～`<!-- /gen -->` 之間，由 `src/lib/guide-gen/` 從 public/data 產；外面是人寫的字。`npm run guide:gen` 全部重產（資料更新後跑；沒重產 `guide-gen.test.ts` 會紅），`npm run guide:gen -- new quest-line 3053`／`new quests victoria`／`new skill-build 130` 建新文章骨架（`<!-- 寫 -->` 的地方要寫完，測試擋）。系列收錄：一般任務用前置串起來 5 個以上，或在 `QUEST_LINE_EXTRA`（有人搜的短系列）；配點照 `mainBuild` 那套（跟首頁升級路線同一套），舊版點法自動標「參考舊版資料」。
 - **互導索引＋延伸閱讀（v2.19）**：職業攻略文結論框上面「<職業>這條線」等級條（照職業線自動接），所有攻略文文末「看完這篇，接著看」＝下一段大卡（職業文）＋3 張相關。相關照 `src/lib/guide-related.ts` 的 `RELATED_RULES`（等級範圍、排序、活動結束日）自動挑；**新的 .md 文章或 `GUIDE_PAGES` 新頁一定要在 `RELATED_RULES` 登記**，不然 `guide-related.test.ts` 紅。要手動指定：.md 設定區 `related: /guides/a, /guide`、職業文 JSON `"related": [...]`，排在自動的前面。
 - **防呆**（`guideProblems`，建置時有錯直接失敗）：**標題、內文都要寫「楓之谷經典版」**（11/09 使用者規則，職業攻略文也一樣，`job-article.ts` 的檢查）、日期格式、文章裡的圖都要存在。測試 `guide-markdown.test.ts` 另驗主圖在、站內 `/guides/` 連結連得到、專區每張卡標題都有「楓之谷經典版」。
 - **卡片主圖**：`scripts/guide-card-heroes.mjs` 產 `GUIDE_PAGES` 跟一般文章的 16:9 主圖（用法寫在檔案開頭）。
+- **卡片小圖（v3.37）**：列表卡片只畫 300 多 px 寬，原本每張都載 1536×864 的主圖（200–294KB，`/guides` 手機一頁光圖 2.4MB）。
+  `scripts/guide-card-thumbs.mjs` 每張主圖另外產 384、768 寬兩張（1536 的 1/4、1/2），放 `public/assets/guide-cards/<slug>.<主圖雜湊前 8 碼>-<寬>.webp`；
+  卡片（`/guides` 大圖跟卡片牆、文末「接著看」）用 `srcset`＋`sizes` 讓瀏覽器挑（`cardSrcSet`，清單裡留著主圖 1536，3 倍螢幕、桌機大圖不會變糊），文章頁照舊用 `hero.webp`。
+  檔名帶主圖雜湊所以吃 `/assets/` 一年長快取。小圖用「對半平均」縮（`scripts/box-shrink.mjs`）：瀏覽器把大圖畫小本來就是先做 1/2、1/4 的版本再微調，
+  存的就是那兩張，畫出來跟載主圖一樣；**不要換成 lanczos 之類的縮法或別的寬度**（會比原本銳利，等於改畫面）。
+  **產主圖的兩支腳本存完會自己重產小圖；手動換 `hero.webp` 要跑 `node scripts/guide-card-thumbs.mjs`**，
+  沒跑那張卡片照舊載主圖（`cardThumbs` 對不上雜湊就不給），`perf-weight.test.ts` 會擋合併。一張主圖多 2 檔，算在主站 19,500 檔上限裡。
 
 ### GA 事件（v1.32）
 

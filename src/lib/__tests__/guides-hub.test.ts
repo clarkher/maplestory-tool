@@ -9,7 +9,7 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { GuidesHub } from "@/app/guides/GuidesHub";
-import { eventStatus } from "@/app/guides/EventStatus";
+import { eventLabel } from "@/lib/guide-events";
 import type { ArticleEntry } from "@/lib/article-entry";
 import { browseOrder, cardExcerpt, filterCards, jobArticleCard, pageCount, sortCards, type GuideCard } from "@/lib/guide-catalog";
 import { GUIDE_PAGES, guidePagesWithDates } from "@/lib/guide-pages";
@@ -33,7 +33,8 @@ const cards: GuideCard[] = sortCards([
   card({ href: "/guides/priest-31-50", title: "楓之谷經典版僧侶 31～50", tags: ["法師", "僧侶", "二轉"], date: "2026-11-05" }),
   ...GUIDE_PAGES,
 ]);
-const props = { cards, jobs, articles: entries };
+// 建置時間給 11/20（萬聖節已結束）：卡片照日期新到舊，不會因為有活動在進行而換順序（那個規則在 guide-events.test.ts）
+const props = { cards, jobs, articles: entries, builtAt: Date.parse("2026-11-20T00:00:00+08:00") };
 const html = renderToString(createElement(GuidesHub, props)).replace(/<!-- -->/g, "");
 
 describe("攻略專區的內容", () => {
@@ -75,7 +76,14 @@ describe("攻略專區的內容", () => {
 
   it("活動、新手、組隊圖解都在卡片裡（萬聖節卡寫到幾號）", () => {
     for (const href of ["/event/halloween", "/guide", "/guide#pq-moon", "/guide#pq-kerning"]) expect(html).toContain(`href="${href}"`);
-    expect(html).toMatch(/到 11\/11 23:59|活動已結束/);
+    // v3.45：活動卡那行寫「已結束」＋活動期間，不寫文章更新日（結束的活動掛著新日期像還在辦）
+    const at = html.indexOf('href="/event/halloween"');
+    const card = html.slice(at, html.indexOf("</a>", at)).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(card).toContain("活動 已結束 10/15～11/11");
+    expect(card).not.toContain("10/29");
+    // 不是活動的卡照舊寫文章日期
+    const job = html.indexOf('href="/guides/priest-31-50"');
+    expect(html.slice(job, html.indexOf("</a>", job))).toContain("11/05");
   });
 
   it("站上攻略頁的標題都有「楓之谷經典版」", () => {
@@ -126,9 +134,12 @@ describe("職業攻略文的卡片", () => {
 });
 
 describe("活動結束後不拿掉卡片、只換字（換字不會讓下面的東西跳）", () => {
-  it("11/11 23:59 前寫到哪天，之後寫已結束", () => {
-    expect(eventStatus(new Date("2026-11-11T23:00:00+08:00").getTime())).toBe("到 11/11 23:59");
-    expect(eventStatus(new Date("2026-11-12T00:00:00+08:00").getTime())).toBe("活動已結束，攻略留著參考");
+  it("萬聖節卡：11/11 前寫到哪天，最後一天講最後一天，之後寫已結束（v3.40 起照卡片自己的活動日期，規則在 guide-events.ts）", () => {
+    const halloween = GUIDE_PAGES.find(page => page.href === "/event/halloween")!.event!;
+    expect(halloween).toEqual({ start: "2026-10-15", end: "2026-11-11" });
+    expect(eventLabel(halloween, new Date("2026-11-10T23:00:00+08:00").getTime())).toBe("到 11/11");
+    expect(eventLabel(halloween, new Date("2026-11-11T23:00:00+08:00").getTime())).toBe("今天最後一天");
+    expect(eventLabel(halloween, new Date("2026-11-12T00:00:00+08:00").getTime())).toBe("活動已結束，攻略留著參考");
   });
 });
 
