@@ -11,7 +11,7 @@
 */
 
 @theme {
-  --font-sans: var(--font-inter), var(--font-noto-tc), ui-sans-serif, system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
 
   /* A 版小圓角：卡片 8px、按鈕與輸入框 6px（rounded-md）、標籤 4px（rounded）；rounded-xl、rounded-2xl 全站自動跟著收小 */
   --radius-card: 0.5rem;

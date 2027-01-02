@@ -31,7 +31,8 @@ describe("字型變數掛在 <html>（v1.93）", () => {
     const html = layout.match(/<html[^>]*>/)![0];
     const body = layout.match(/<body[^>]*>/)![0];
     expect(html).toMatch(/inter\.variable/);
-    expect(html).toMatch(/notoTC\.variable/);
+    // v3.49：中文字型不下載了，layout 不再載 Noto Sans TC
+    expect(layout).not.toMatch(/Noto_Sans_TC|notoTC/);
     expect(body).not.toMatch(/\.variable/);
   });
 });
